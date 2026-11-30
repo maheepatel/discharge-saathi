@@ -84,6 +84,7 @@ Next.js 16 · TypeScript · Tailwind 4 · Zod · Supabase (Postgres + Auth + RLS
 
 | File | What's in it |
 |---|---|
+| [docs/HANDOVER.md](docs/HANDOVER.md) | **Start here**: full context for a new chat or developer |
 | [docs/PRD.md](docs/PRD.md) | Product requirements: features, diagrams, architecture, APIs |
 | [docs/GO_LIVE.md](docs/GO_LIVE.md) | Real database, Google sign-in, staff logins, WhatsApp |
 | [docs/TESTING_PART_A.md](docs/TESTING_PART_A.md) | 15-minute manual test script |
