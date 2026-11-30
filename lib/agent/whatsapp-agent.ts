@@ -116,6 +116,17 @@ async function recipients(patient: PatientRow): Promise<string[]> {
   return [...new Set([patient.phone_e164, ...(data ?? []).map((c) => c.phone_e164 as string)])];
 }
 
+/** A reminder (medicines, doctor visit) as voice + text to the mother and linked family. */
+export async function sendToFamily(patient: PatientRow, text: string, requestId: string): Promise<number> {
+  const audio = await textToSpeech(speakable(text), patient.language, requestId);
+  let delivered = 0;
+  for (const to of await recipients(patient)) {
+    if (audio) await sendAudio(to, audio, "audio/mpeg", requestId);
+    if (await sendText(to, text, requestId)) delivered += 1;
+  }
+  return delivered;
+}
+
 /** Scheduled follow-up (day 1, 3, 7, 14): voice + text check-in to the mother and linked family. Returns how many got it. */
 export async function sendCheckinPrompt(patient: PatientRow, day: number, hospitalName: string, requestId: string): Promise<number> {
   const lang = patient.language;

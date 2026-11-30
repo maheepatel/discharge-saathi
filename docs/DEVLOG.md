@@ -24,6 +24,11 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 30 Nov 2026 (11 PM): automatic reminders + Vercel deploy guide
+- Daily job now also sends **today's medicines** (grouped morning / afternoon / night from the 1-0-1 codes, only courses still running) and the **doctor-visit reminder** the day before and on the day. Voice + text, 4 languages, built from the approved plan by code (`lib/agent/reminders.ts`).
+- Check-in days stay 1, 3, 7, 14 (the database allows only those); the daily medicine reminder covers the days between.
+- `docs/DEPLOY.md`: Vercel steps (env vars, Meta webhook, Supabase redirect). No ngrok once deployed.
+
 ## 30 Nov 2026 (late night): follow-ups really send, loading states
 - "Send day N" now sends the check-in on WhatsApp (voice + text) to the mother and linked family (`sendCheckinPrompt` in `lib/agent/whatsapp-agent.ts`).
 - Daily job `GET /api/cron/checkins` (Bearer `CRON_SECRET`) sends every due day-1/3/7/14 check-in; `vercel.json` runs it 09:00 IST. Outside the 24 h window WhatsApp needs approved templates.

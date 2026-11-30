@@ -84,6 +84,9 @@ Next.js 16 · TypeScript · Tailwind 4 · Zod · Supabase (Postgres + Auth + RLS
 - `pnpm admin`: create the hospital and staff logins (see GO_LIVE)
 - `git config core.hooksPath .githooks`: commit hooks that block secrets and AI co-author lines
 
+## Deploy
+See [docs/DEPLOY.md](docs/DEPLOY.md): Vercel import, env vars, Meta webhook and Supabase redirect. Runs 24/7 with the daily reminder job; no ngrok.
+
 ## Docs
 
 | File | What's in it |
