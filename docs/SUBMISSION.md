@@ -13,7 +13,7 @@ Deadline: **30 Nov 2026, 11:59 PM**. Aim to submit by early evening, since uploa
 
 ### Before making the repo public
 - [x] Secrets audit: no `.env` file or key in any commit on any branch (checked; the pre-commit hook guards new ones)
-- [ ] Merge `part-a` into `main` so the default branch is the full app
+- [x] Merge `part-a` into `main` so the default branch is the full app
 - [ ] GitHub → **Settings → General → Danger zone → Change visibility → Public**
 - [ ] Close the Dependabot PRs without merging (they'd add `dependabot[bot]` as a contributor)
 - [ ] Test on your machine: open Docker Desktop, then `docker compose up --build` → http://localhost:3000
