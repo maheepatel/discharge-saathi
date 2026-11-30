@@ -3,6 +3,7 @@
   .slide .note{font-size:34px;line-height:1.4;max-width:1300px;margin-left:0;text-align:left;color:var(--ink);opacity:.82}
   .slide .h + * + .note,.slide .stats ~ .note,.slide .cards ~ .note,.slide .timeline ~ .note{text-align:left;margin-left:0;font-size:30px}
   .timeline>div{font-size:28px} .card{font-size:30px;min-height:180px} .stats span{font-size:28px}
+  .slide[data-beat=dependencies] .card{font-size:25px;padding:26px 22px}
 </style>
   <section class="slide" data-state="calm" data-beat="cold-open" data-dwell="14">
     <div class="kicker">Bengaluru · day 9 after her C-section</div>
@@ -45,7 +46,7 @@
     <aside class="notes">Doctor dictates; AI fills a strict form; nurse approves; WhatsApp voice agent checks in; signed rules, never the AI, raise red; the dashboard shows red first.</aside>
   </section>
 
-  <section class="slide" data-state="calm" data-beat="stats" data-dwell="18">
+  <section class="slide" data-state="calm" data-beat="stats" data-dwell="19">
     <div class="kicker">Addressable market · bottom-up</div>
     <h2 class="h">54 lakh C-section mothers go home every year.</h2>
     <div class="stats" data-build>
@@ -53,7 +54,7 @@
       <div><strong>21.5%</strong><span>of them are C-sections, and rising</span></div>
       <div><strong>₹108 cr</strong><span>a year at ₹199 per mother, C-section alone</span></div>
     </div>
-    <p class="note">We start with private maternity hospitals, where almost half of births are C-sections. Every other surgery discharge comes next.</p>
+    <p class="note">Users: ward nurses and doctors in private maternity hospitals, and the families of these mothers. Every other surgery discharge comes next.</p>
   </section>
 
   <section class="slide" data-state="alarm" data-beat="risk" data-dwell="10">
@@ -62,10 +63,11 @@
     <p class="note">AI, Indian-language speech and WhatsApp all sit outside our control. So each one has a fallback.</p>
   </section>
 
-  <section class="slide" data-state="calm" data-beat="dependencies" data-dwell="22">
+  <section class="slide" data-state="calm" data-beat="dependencies" data-dwell="28">
     <div class="kicker">Downstream dependencies</div>
     <h2 class="h">Every vendor has a priced fallback.</h2>
     <div class="cards" data-build>
+      <div class="card"><b>Wispr Flow</b>Doctor-side voice typing, no API needed. If it stops, type or upload a photo.</div>
       <div class="card"><b>OpenAI</b>About ₹0.20 per plan. If it fails, the nurse types; rules still run.</div>
       <div class="card"><b>Sarvam</b>About ₹0.50 a page, Indic voice. If it fails, text replies.</div>
       <div class="card"><b>WhatsApp</b>Template approval is slow. Emergencies fall back to SMS.</div>
