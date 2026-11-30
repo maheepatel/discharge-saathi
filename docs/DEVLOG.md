@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · Google sign-in, one-paste DB setup, full go-live guide (`part-a`)
+### 2026-11-30 · `4c7c348` Google sign-in, one-paste DB setup, full go-live guide (`part-a`)
 - **Google sign-in (D12):** `/auth/google` → Supabase OAuth (PKCE) → `/auth/callback`.
   - Only people with a `staff` row get in. Any other Google account is signed straight out with "not registered as hospital staff".
   - It's a plain link, not a form, so our CSP `form-action` rule still holds. `safeNextPath` blocks open redirects (11 tests).
