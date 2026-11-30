@@ -28,14 +28,24 @@ See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/ENGINEERING.md](docs/
 3. Turn on the commit hook once per clone: `git config core.hooksPath .githooks`
 4. Copy the environment file: `cp .env.example .env.local` (it works in demo mode with no keys).
 5. Start the app: `pnpm dev`
-6. Before every pull request: `pnpm verify`
+6. Before every push: `pnpm verify && pnpm build`
+
+## Branches
+
+- `main`: only receives the two merges below, once everything works.
+- `part-a`: staff side (lead). See [docs/team/PART_A_LEAD.md](docs/team/PART_A_LEAD.md).
+- `part-b`: family side (teammate). See [docs/team/PART_B_TEAMMATE.md](docs/team/PART_B_TEAMMATE.md).
+
+Nobody pushes to `main` directly. On merge day, `part-a → main` goes first, then `part-b → main`, then we run the full demo. See [docs/PRD.md §13.3](docs/PRD.md#133-branches-two-part-branches-merged-later).
 
 ## Docs
 
 | File | What's in it |
 |---|---|
 | [docs/PRD.md](docs/PRD.md) | Full product requirements: features, diagrams, tech stack, API contracts, work split |
-| [docs/TEAMMATE_BRIEF.md](docs/TEAMMATE_BRIEF.md) | Part B (family side): everything the teammate builds, tests and ships |
+| [docs/team/PART_A_LEAD.md](docs/team/PART_A_LEAD.md) | Part A (staff side, lead): tasks, tests, branch `part-a` |
+| [docs/team/PART_B_TEAMMATE.md](docs/team/PART_B_TEAMMATE.md) | Part B (family side, teammate): tasks, tests, branch `part-b` |
+| [docs/FILES.md](docs/FILES.md) | Every file: what it does, who owns it, what is left to build |
 | [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md) | Bug, security and bottleneck checks for every file |
 | [docs/BUILD_MAP.md](docs/BUILD_MAP.md) | Architecture, diagrams, files, build order and owners |
 | [docs/SETUP.md](docs/SETUP.md) | Accounts and keys, step by step |

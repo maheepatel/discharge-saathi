@@ -1,21 +1,23 @@
-# Teammate brief: Part B (family side)
+# Part B brief: family side (teammate)
+
+> Your branch: **`part-b`**. Common context for both of us: [PRD.md](../PRD.md). Every file in the repo, with its owner: [FILES.md](../FILES.md). Person A's brief: [PART_A_LEAD.md](PART_A_LEAD.md).
 
 Hi! This is everything you need to build your half of Discharge-Saathi without asking for context. Read it top to bottom once, then work through the tasks in order.
 
-**Your part:** everything the family touches. That means approving the plan, turning it into a Hindi or Tamil voice note, the teach-back question, the web chat, voice check-ins, the benefits answers and WhatsApp.
+**Your part:** everything the family touches. That means approving the plan, turning it into a Hindi or Tamil voice note, the teach-back question, the web chat, voice check-ins, the benefits answers, WhatsApp, and **who is who on WhatsApp** (contacts, join codes, the `/start` page).
 
-**Person A's part:** intake (upload, OCR, Excel), the nurse dashboard, flags, escalation, demo mode, the eval and E2E tests. See [PRD.md §13](PRD.md#13-work-split-two-people-two-parts).
+**Person A's part:** intake (upload, OCR, Excel), the nurse dashboard, flags, escalation, demo mode, the eval and E2E tests. See [PRD.md §13](../PRD.md#13-work-split-two-people-two-parts).
 
 ---
 
 ## 0. Read first (30 minutes)
 
-1. [PRD.md](PRD.md): what we're building and why, with every diagram and the tech stack.
-2. [BUILD_MAP.md](BUILD_MAP.md): files and build order.
-3. [ENGINEERING.md](ENGINEERING.md): the rules we follow (short; every rule is checked).
-4. [THREAT_MODEL.md](THREAT_MODEL.md): T1, T2, T3, T5, T10 and T11 are yours.
-5. [vendor-notes/SARVAM.md](vendor-notes/SARVAM.md): the speech API details you'll need.
-6. [QA_CHECKLIST.md](QA_CHECKLIST.md): run it on every file before you push.
+1. [PRD.md](../PRD.md): what we're building and why, with every diagram and the tech stack. Read §8.4 (staff vs family) and §8.5 (website and entry) closely: they are yours to build.
+2. [BUILD_MAP.md](../BUILD_MAP.md): files and build order.
+3. [ENGINEERING.md](../ENGINEERING.md): the rules we follow (short; every rule is checked).
+4. [THREAT_MODEL.md](../THREAT_MODEL.md): T1, T2, T3, T5, T10 and T11 are yours.
+5. [vendor-notes/SARVAM.md](../vendor-notes/SARVAM.md): the speech API details you'll need.
+6. [QA_CHECKLIST.md](../QA_CHECKLIST.md): run it on every file before you push.
 
 ## 1. Setup (20 minutes)
 
@@ -24,6 +26,7 @@ git clone <repo-url> discharge-saathi && cd discharge-saathi
 git config user.name "Your Name"            # your own GitHub identity
 git config user.email "your-github-email"
 git config core.hooksPath .githooks         # blocks AI co-author lines
+git checkout part-b                         # your branch, never main
 pnpm install
 cp .env.example .env.local                  # works with no keys (DEMO_MODE=true)
 pnpm dev                                    # http://localhost:3000
@@ -93,13 +96,23 @@ export async function startCheckin(ctx: SendContext, patientId: string, day: 1 |
 // evidence: { transcriptExcerpt: string (≤ 200 chars, Aadhaar stripped), photoPath?: string, reasons: string[] }
 ```
 
-In demo mode, add `checkins` and `messages` arrays to `demoStore()` in `lib/demo/store.ts`. That file is shared, so tell the lead in your PR.
+Also yours, called by Person A:
+
+```ts
+// lib/identity/join-code.ts: A's printable discharge card calls it
+export async function issueJoinCode(staff: StaffContext, patientId: string): Promise<{ code: string; expiresAt: string; startUrl: string }>;
+
+// lib/channels/send.ts: A's escalation calls it. No patient name in the text.
+export async function sendStaffAlert(ctx: SendContext, staffUserId: string, text: string): Promise<void>;
+```
+
+In demo mode, add `checkins` and `messages` arrays to `demoStore()` in `lib/demo/store.ts`. That file is shared, so tell the lead before you push it.
 
 ---
 
 ## 5. Your tasks, in order
 
-Each task is one branch and one pull request. Branch names: `feat/b1-approve`, `feat/b2-home-plan`, and so on. For each one: tests first for safety logic, then code, then `pnpm verify`, then a manual browser check, then the QA checklist, then the PR.
+All tasks happen on your `part-b` branch, one task at a time and in order. For each one: tests first for safety logic, then code, then `pnpm verify` and `pnpm build`, then a manual browser check, then the QA checklist, then commit and push to `part-b`.
 
 ### B1. Editable confirm screen + Approve (≈ 1.5 h)
 
@@ -210,7 +223,40 @@ Each task is one branch and one pull request. Branch names: `feat/b1-approve`, `
 - OGG/Opus → WAV needs ffmpeg. If there's no worker in time, send text-only replies on WhatsApp and keep voice on web chat. Say so in the demo.
 - Use Cloudflare Tunnel (`cloudflared tunnel --url http://localhost:3000`) for the webhook URL while developing.
 - **Tests:** GET verify (good and bad token); POST with a bad signature → 401; a duplicate message id processed once.
-- If it doesn't work by the end of the timebox, stop and polish B4 instead.
+- **Sender routing** (`lib/identity/resolve-sender.ts`, pure and fully unit-tested): follow the flowchart in PRD §8.4 exactly.
+  - `metadata.phone_number_id` → hospital; unknown → ignore.
+  - The sender is in `patient_contacts` → the family agent (several patients → ask which).
+  - The sender is a staff phone → "please use the dashboard".
+  - Otherwise → the generic reply + an `unmatched_senders` upsert. **Never store a stranger's message content.**
+- If it doesn't work by the end of the timebox, stop and polish B4 instead. Routing and join codes still get built and tested, because the web chat and start page use them.
+
+### B8. Join codes, `/start` page and contacts (≈ 1.5 h)
+
+**Goal:** a family can link their WhatsApp number to the patient safely, and opt in, using the card the nurse hands them.
+
+**Files**
+- Migration: [`supabase/migrations/0002_identity_and_whatsapp.sql`](../../supabase/migrations/0002_identity_and_whatsapp.sql) (already written, **not yet run**). Run `supabase db reset` (or apply it in the Supabase SQL editor on a scratch project) and fix anything that fails **before** writing code on top of it.
+- `lib/identity/join-code.ts`:
+  - `issueJoinCode()`: 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O/1/I/L), using `crypto.randomInt`. Store `sha256(code + server pepper)` only. Expires in 14 days. The plan must be approved, otherwise 409.
+  - `redeemJoinCode(hospitalId, code, senderPhone)`: looked up by hash. It refuses if the code is used, expired or `attempts >= 5`. On success: `used_at`, `used_by_phone_e164`, a `patient_contacts` row (`verified_by: "join_code"`, `whatsapp_opt_in_at: now()`).
+- `app/api/patients/[id]/join-code/route.ts`: POST, nurse or doctor, `rateLimit("ai", userId)`.
+- `app/start/[code]/page.tsx`: public and server-rendered.
+  - It checks the code's **format only** (no database hit, so it can't be used to test codes) and shows the hospital name plus the Hindi/Tamil "how it works" text from `content/templates/`.
+  - The "Open WhatsApp" button links to `https://wa.me/<number>?text=START%20<code>`.
+  - It also links to the web chat as a backup.
+  - **No patient name or data on this page.** `robots: noindex`.
+- The primary contact: when a plan is approved (B1), insert the intake phone as a `patient_contacts` row with `verified_by: "nurse"`, `is_primary: true`.
+- In demo mode, keep `contacts` and `joinCodes` arrays in `demoStore()`.
+
+**Tests first** (`tests/unit/identity.test.ts`)
+- Codes use only the allowed alphabet, are 8 long, and differ across 1,000 draws.
+- Redeem works once; a second redeem fails; an expired code fails; after 5 failed tries for a code it is locked.
+- `resolveSender`: contact → family; two patients → "ask which"; staff number → dashboard reply; stranger → generic reply; unknown hospital number → ignore.
+- The start page with a malformed code shows "ask for a new card" and makes no database call.
+
+**Manual check:**
+1. Approve a plan, then `POST /api/patients/<id>/join-code` → open `/start/<code>` at 360 px width.
+2. Simulate an inbound `START <code>` in the web chat or webhook test → a contact row appears and the welcome message is sent.
 
 ---
 
@@ -227,25 +273,28 @@ Each task is one branch and one pull request. Branch names: `feat/b1-approve`, `
    - Oversized body → 413.
    - 30 fast requests → 429.
 6. **Logs:** watch the `pnpm dev` terminal. No names, phones, transcripts or plan text may appear.
-7. **Production build:** run `pnpm build` once per PR. Next catches things `dev` doesn't.
-8. Run [QA_CHECKLIST.md](QA_CHECKLIST.md) on every file you changed.
+7. **Production build:** run `pnpm build` before every push. Next catches things `dev` doesn't.
+8. Run [QA_CHECKLIST.md](../QA_CHECKLIST.md) on every file you changed.
 
 ## 7. Git workflow
 
+You work on **`part-b`** the whole time. Person A works on `part-a`. We merge both into `main` together at the end, once everything works (PRD §13.3).
+
 ```bash
-git checkout main && git pull
-git checkout -b feat/b1-approve
-# … work, with small commits …
-git add <files>                    # never `git add .env*`
-git commit -m "feat: approve route with idempotent lock"
-pnpm verify && pnpm build
-git push -u origin feat/b1-approve
-gh pr create --fill                # or open the PR on github.com
+git checkout part-b
+git pull origin part-b             # start of every session
+# … work on one task (B1, B2 …), with small commits …
+pnpm verify && pnpm build          # before every push
+git add <files>                    # never `git add .env*` or `git add .`
+git commit -m "feat(b1): approve route with idempotent lock"
+git push origin part-b             # push at least every couple of hours
 ```
 
-- `main` is protected: a PR, one review from the lead and green CI.
-- Rebase on `main` before asking for review if `main` moved: `git pull --rebase origin main`.
-- PR description: what it does, files touched, how you tested it, and screenshots for UI.
+- **Never push to `main`.** Never force-push `part-b` after Person A has pulled it.
+- One task = a few commits starting with `feat(bN):`, `fix(bN):` or `test(bN):`, so the history reads task by task.
+- Need something from `part-a` (a shared file A changed)? Run `git pull origin part-a` into `part-b` and fix any conflicts there. Then `pnpm verify`.
+- Changing a **shared file** (PRD §13.1)? Tell A first, change it in one small commit, and push straight away.
+- **Merge day:** open the PR `part-b → main` with what's done, how you tested it, and screenshots. A reviews it; you review A's `part-a → main`.
 - Never commit `.env.local`, real patient data, audio of real people, or keys. CI runs gitleaks.
 
 ## 8. Definition of done (every task)
@@ -257,7 +306,7 @@ gh pr create --fill                # or open the PR on github.com
 - [ ] No PHI in logs; Aadhaar stripped; `server-only` on modules that read secrets
 - [ ] Failure paths send the holding message and raise an amber flag
 - [ ] QA checklist done for each changed file
-- [ ] PR open with a test note, reviewed by the lead
+- [ ] Pushed to `part-b`, and the task is ticked in the progress table below
 
 ## 9. When you're stuck
 
@@ -265,3 +314,16 @@ gh pr create --fill                # or open the PR on github.com
 - Check `docs/DECISIONS.md`: the answer may already be recorded.
 - A bug that took more than 30 minutes goes into `docs/LEARNINGS.md`: the symptom, the cause and the fix.
 - Message the lead with the requestId, the exact steps and what you expected. Never paste keys or patient data.
+
+## 10. Progress table (update as you push)
+
+| Task | Status | Commit | Notes |
+|---|---|---|---|
+| B1 Approve | ⬜ | | |
+| B2 Home plan + TTS | ⬜ | | |
+| B3 Teach-back | ⬜ | | |
+| B4 Web chat + STT | ⬜ | | |
+| B5 Check-in conversation | ⬜ | | |
+| B6 Benefits wiring | ⬜ | | |
+| B7 WhatsApp + sender routing | ⬜ | | |
+| B8 Join codes + /start + contacts | ⬜ | | |

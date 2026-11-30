@@ -6,7 +6,7 @@
 | Status | Build in progress (steps 0–1 done, step 3 partly done) |
 | Event | Scaler × Wispr Flow "India Runs on Voice", Round 2 |
 | Team | Person A (lead) and Person B (teammate). Only these two commit to the repo. |
-| Read with | [BUILD_MAP.md](BUILD_MAP.md), [TEAMMATE_BRIEF.md](TEAMMATE_BRIEF.md), [ENGINEERING.md](ENGINEERING.md), [THREAT_MODEL.md](THREAT_MODEL.md), [DECISIONS.md](DECISIONS.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
+| Read with | [team/PART_A_LEAD.md](team/PART_A_LEAD.md), [team/PART_B_TEAMMATE.md](team/PART_B_TEAMMATE.md), [FILES.md](FILES.md), [BUILD_MAP.md](BUILD_MAP.md), [ENGINEERING.md](ENGINEERING.md), [THREAT_MODEL.md](THREAT_MODEL.md), [DECISIONS.md](DECISIONS.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 
 ---
 
@@ -130,6 +130,17 @@ Status: ✅ done · 🟡 partly done · ⬜ not started. Owner: A or B (see §13
 ### F12. Legal and trust 🟡 (A)
 - `/privacy` and `/terms` stubs are live. Before any real patient, they need a real grievance email and a legal review.
 - Consent is recorded at discharge (`consents` table). A STOP reply stops messages.
+
+### F13. Website, family entry and identity ⬜ (A: public site + card, B: start page + join codes + routing)
+- **Public site:** `/` explains the product, the safety model and the demo, with links to `/privacy`, `/terms`, contact and staff sign-in.
+- **Discharge card:** after approval, the nurse prints a card with the hospital's WhatsApp number, a QR code for `/start/<code>`, the code in large type, and "Emergency: call 108".
+- **Start page:** `/start/<code>` shows the hospital's name and a Hindi/Tamil explanation, plus an "Open WhatsApp" deep link with `START <code>`. No patient data. Invalid or expired codes show "Ask the ward desk for a new card".
+- **Sender routing:** inbound WhatsApp goes through the flow in §8.4. Only verified contacts reach the family agent.
+- **Done when:**
+  - A new phone that sends `START <code>` becomes a contact and gets the welcome note.
+  - A reused or expired code is refused.
+  - A stranger's message gets the generic reply with no data.
+  - A staff number is told to use the dashboard.
 
 ## 7. User flows
 
@@ -289,6 +300,87 @@ flowchart TB
   META[Meta webhook] --> V
 ```
 
+### 8.4 Who is who: staff vs family
+
+The two sides never share a door. **Staff work only in the signed-in web app.** **Families talk only to the WhatsApp agent** (or the web chat link in the demo). Nobody can become "staff" by sending a WhatsApp message.
+
+| | Hospital side (staff) | Patient side (family) |
+|---|---|---|
+| Who | Doctor, nurse, admin | Patient and up to a few family contacts |
+| Where | Web app: `/login`, `/intake`, `/confirm`, `/dashboard` | WhatsApp agent; `/family/<token>` web chat as backup |
+| Identity | Supabase Auth email + password → row in `staff` (`hospital_id`, `role`) | Phone number in `patient_contacts`, added by a nurse or by a one-time join code |
+| Proof | Session cookie, checked on the server every request (`requireStaff`) | WhatsApp sender number + Meta signature on the webhook; web chat uses a signed, expiring link token |
+| Can do | Doctor: dictate, approve. Nurse: approve, call, mark Called. Admin: manage staff and rulebook (later). | Hear their own plan, answer check-ins, send photos, ask questions about their own case |
+| Can never | Reach a family before approval | See any other patient, change the plan, or trigger staff actions |
+| WhatsApp use | **Outbound only:** escalation alerts to the ward phone or the on-duty nurse (`staff.receives_escalations`). Inbound messages from a staff number get "Please use the dashboard" and no data. | Two-way |
+
+**How an inbound WhatsApp message is routed:**
+
+```mermaid
+flowchart TD
+  M[Inbound WhatsApp message] --> S{X-Hub-Signature-256<br/>valid?}
+  S -- no --> R401[401, drop]
+  S -- yes --> H{metadata.phone_number_id<br/>→ which hospital?}
+  H -- unknown --> DROP[200, ignore, log count]
+  H -- found --> D{message.id<br/>seen before?}
+  D -- yes --> OK[200, skip duplicate]
+  D -- no --> J{Text is START + join code?}
+  J -- yes --> JC[Check code hash, expiry, attempts<br/>→ create patient_contact<br/>+ record WhatsApp opt-in]
+  J -- no --> C{Sender in patient_contacts<br/>for this hospital?}
+  C -- one patient --> FAM[Family agent:<br/>check-in / question / photo]
+  C -- several patients --> ASK[Ask: which patient?<br/>buttons with first names]
+  C -- none --> ST{Sender is a staff phone?}
+  ST -- yes --> USE[Reply: please use the dashboard]
+  ST -- no --> UNK[Reply: ask the ward desk for your card<br/>+ unmatched_senders row, no content stored]
+```
+
+**Why a phone number alone is not enough:** numbers get shared, recycled and SIM-swapped. So:
+- A number is linked to a patient only by a nurse at discharge (the number typed on intake becomes the primary contact) or by the single-use join code on the discharge card.
+- The agent only ever talks about that one patient's approved plan.
+- The agent never asks for OTPs, money or Aadhaar (T10).
+- Anything clinical still goes to a nurse, who calls back on the number the hospital has on file.
+
+**Roles in code:** `requireStaff({ roles: ["nurse", "doctor"] })` on approve; `["nurse"]` on Called; all staff on intake and the dashboard. Family routes never call `requireStaff`. They check the link token or the webhook signature, then use the server-only admin client scoped to that one patient.
+
+Schema for all of this: [`supabase/migrations/0002_identity_and_whatsapp.sql`](../supabase/migrations/0002_identity_and_whatsapp.sql), covering `patient_contacts`, `join_codes`, `unmatched_senders`, `hospitals.whatsapp_phone_number_id`, `staff.phone_e164` and the `audit_log` insert policy.
+
+### 8.5 Do we build a website? Yes, a small one with three doors
+
+The WhatsApp agent can't be the only entry point:
+- **Meta requires opt-in** before a business can message someone first. Each family needs a way to say "yes, message me".
+- **Families need to find the right number**, and it has to be the hospital's verified number, not a scammer's.
+- **Judges, hospitals and staff need a page** to land on.
+
+| Door | Path | For | What it does | Owner |
+|---|---|---|---|---|
+| 1. Public site | `/` (+ `/privacy`, `/terms`) | Hospitals, judges, the public | What it is, how it works, the safety model, a demo video, a contact link | A |
+| 2. Family start page | `/start/<code>` (QR on the discharge card) | Families | Hospital name, how it works in Hindi/Tamil, a consent line and a **"Open WhatsApp"** button: `https://wa.me/<hospital number>?text=START%20<code>`. Backup link to the web chat. | B |
+| 3. Staff portal | `/login` → `/dashboard` | Doctors, nurses | The existing staff app | A |
+
+**The family journey:**
+
+```mermaid
+sequenceDiagram
+  participant N as Nurse
+  participant App
+  participant F as Family phone
+  participant WA as WhatsApp agent
+  N->>App: Approve plan
+  App->>App: Create join code (hash stored, 14-day expiry)
+  App->>N: Printable discharge card with QR + code
+  N->>F: Hands over the card
+  F->>App: Scan QR → /start/K7P2QX (no patient data shown)
+  F->>WA: Tap "Open WhatsApp" → sends "START K7P2QX"
+  WA->>App: Webhook: code valid, phone matches or is new
+  App->>App: patient_contacts row + whatsapp_opt_in_at
+  App->>F: Welcome voice note + teach-back question
+```
+
+**Rules for the start page:**
+- It shows **no patient data**, only the hospital's name and number.
+- The code is random (8 characters, no look-alike letters), single-use, expires in 14 days, and allows 5 tries.
+- Only its hash is stored.
+
 ## 9. Data model
 
 ```mermaid
@@ -302,6 +394,26 @@ erDiagram
   patients ||--|| consents : gives
   checkins ||--o{ flags : raises
   hospitals ||--o{ audit_log : records
+  patients ||--o{ patient_contacts : "reachable at"
+  patients ||--o{ join_codes : "card codes"
+  hospitals ||--o{ unmatched_senders : "unknown numbers"
+  patient_contacts {
+    uuid id
+    uuid patient_id
+    text phone_e164
+    text relation
+    timestamptz whatsapp_opt_in_at
+    text verified_by "nurse | join_code"
+    bool is_primary
+  }
+  join_codes {
+    uuid id
+    uuid patient_id
+    text code_hash
+    timestamptz expires_at
+    timestamptz used_at
+    int attempts
+  }
   patients {
     uuid id
     uuid hospital_id
@@ -351,7 +463,7 @@ erDiagram
   }
 ```
 
-Source of truth: [`supabase/migrations/0001_init.sql`](../supabase/migrations/0001_init.sql). RLS is on for every table, and staff see only their hospital's rows. Family endpoints use server code with the secret key, after their own checks. Media sits in the private `patient-media` bucket and is deleted after 30 days.
+Source of truth: [`supabase/migrations/0001_init.sql`](../supabase/migrations/0001_init.sql) and [`0002_identity_and_whatsapp.sql`](../supabase/migrations/0002_identity_and_whatsapp.sql) (0002 is not yet run against a live database; B runs `supabase db reset` first). RLS is on for every table, and staff see only their hospital's rows. Family endpoints use server code with the secret key, after their own checks. Media sits in the private `patient-media` bucket and is deleted after 30 days.
 
 ## 10. Sarvam Vision for document photos (researched 30 Nov 2026)
 
@@ -468,6 +580,9 @@ All routes use `withRoute`. Errors are always `{ error: string, requestId: strin
 | `/api/family/[patientId]/message` | POST | link token | multipart: `audio?`, `photo?`, `text?`, `token` | 200 `{reply: {text, audioUrl}}` | B | ⬜ |
 | `/api/whatsapp/webhook` | GET / POST | Meta signature | Meta payload | 200 fast | B | ⬜ |
 | `/api/flags/[id]/called` | POST | nurse | `{}` | 200 | A | ⬜ |
+| `/api/patients/[id]/join-code` | POST | nurse/doctor | `{}` | 201 `{code, expiresAt, startUrl}` (plan must be approved) | B | ⬜ |
+| `/start/[code]` | GET (page) | public | none | Start page or "ask for a new card" | B | ⬜ |
+| `/card/[patientId]` | GET (page) | staff | none | Printable discharge card with QR | A | ⬜ |
 
 ## 13. Work split: two people, two parts
 
@@ -482,6 +597,8 @@ flowchart LR
     A4[Dashboard flags + Called]
     A5[Escalation]
     A6[Demo mode, eval, Playwright]
+    A7[Public site + discharge card with QR]
+    A8[Staff escalation alerts]
   end
   subgraph B["Part B: family side (teammate)"]
     B1[Confirm edit + Approve]
@@ -490,10 +607,13 @@ flowchart LR
     B4[Web chat + STT]
     B5[Answer extraction + triage wiring]
     B6[Benefits Q&A wiring]
-    B7[WhatsApp channel]
+    B7[WhatsApp channel + sender routing]
+    B8[Join codes + /start page]
   end
   B5 -- writes checkins + flags --> A4
-  A3 -- calls sendCheckin --> B4
+  A3 -- calls startCheckin --> B4
+  A7 -- prints code from --> B8
+  A8 -- sends through --> B7
 ```
 
 ### 13.1 File ownership
@@ -503,14 +623,17 @@ flowchart LR
 | Intake | A | `lib/intake/*`, `lib/ocr/*`, `app/api/intake/*`, `app/(staff)/intake/*` |
 | Dashboard and flags | A | `app/(staff)/dashboard/*`, `app/api/flags/*`, `lib/escalation.ts`, `lib/db/queries.ts` |
 | Check-in trigger | A | `app/api/checkins/*` |
+| Public site and discharge card | A | `app/page.tsx`, `app/(staff)/card/[patientId]/*` (printable card with QR) |
+| Staff alerts | A | `lib/escalation.ts` (calls B's `sendStaffAlert`) |
 | Demo, eval, E2E | A | `lib/demo/canned.ts`, `tests/eval/*`, `tests/e2e/*`, `playwright.config.ts` |
 | Confirm and approve | B | `app/(staff)/confirm/*`, `app/api/plans/*`, `lib/db/approve.ts` |
 | AI for families | B | `lib/ai/simplify-plan.ts`, `lib/ai/extract-answer.ts`, `lib/ai/classify-question.ts` |
 | Speech | B | `lib/speech/stt.ts`, `lib/speech/tts.ts` |
 | Channels | B | `lib/channels/types.ts`, `web.ts`, `whatsapp.ts`, `send.ts`, `lib/checkins/conversation.ts` |
-| Family UI and APIs | B | `app/family/*`, `app/api/family/*`, `app/api/whatsapp/*` |
+| Family UI and APIs | B | `app/family/*`, `app/start/*`, `app/api/family/*`, `app/api/whatsapp/*` |
+| Family identity | B | `lib/identity/join-code.ts`, `lib/identity/resolve-sender.ts`, `lib/family/link-token.ts` |
 | Content | B (A reviews) | `content/templates/*`, `content/synonyms/*` |
-| **Shared: change only by PR with the other's review** | both | `lib/ai/schemas.ts`, `lib/db/types.ts`, `lib/config/*`, `lib/http/*`, `supabase/migrations/*`, `content/rules/*`, `package.json` |
+| **Shared: change only with the other's review** | both | `lib/ai/schemas.ts`, `lib/db/types.ts`, `lib/config/*`, `lib/http/*`, `supabase/migrations/*`, `content/rules/*`, `package.json` |
 
 ### 13.2 Contracts between the parts (agree before coding)
 
@@ -526,11 +649,52 @@ export function sendToFamily(staffOrSystem: SendContext, patientId: string, msg:
 // lib/checkins/conversation.ts (B); A's trigger route calls it
 export function startCheckin(ctx: SendContext, patientId: string, day: 1 | 3 | 7 | 14): Promise<{ checkinId: string }>;
 
+// lib/identity/join-code.ts (B); A's discharge card page calls it after approval
+export function issueJoinCode(staff: StaffContext, patientId: string): Promise<{ code: string; expiresAt: string; startUrl: string }>;
+
+// lib/channels/send.ts (B); A's escalation calls it. Text-only alert, no patient
+// name: "Red flag, Ward 4, patient ****0001, rule R1. Open the dashboard."
+export function sendStaffAlert(ctx: SendContext, staffUserId: string, text: string): Promise<void>;
+
 // Flags (B writes them, A reads them): use the flags table shape in 0001_init.sql.
 // evidence: { transcript_excerpt: string (≤ 200 chars), photo_path?: string, rule_reasons: string[] }
 ```
 
-### 13.3 Timeline (today, deadline 30 Nov)
+### 13.3 Branches: two part branches, merged later
+
+```mermaid
+gitGraph
+  commit id: "9d85e75 initial"
+  commit id: "team docs + 0002"
+  branch part-a
+  checkout main
+  branch part-b
+  checkout part-a
+  commit id: "A: upload + OCR"
+  commit id: "A: dashboard flags"
+  checkout part-b
+  commit id: "B: approve"
+  commit id: "B: home plan + TTS"
+  checkout part-a
+  merge part-b id: "sync contracts (optional)"
+  checkout main
+  merge part-a
+  merge part-b
+  commit id: "release"
+```
+
+- **`part-a`** is Person A's branch and **`part-b`** is Person B's. Nobody pushes to `main` directly.
+- Commit small and often on your own branch, and push at least every couple of hours so the other person can see progress.
+- If you need something the other side has built (a contract, a shared file), pull their branch into yours: `git pull origin part-b` (or `part-a`). Don't copy files by hand.
+- A **shared file** (§13.1) is changed by only one person at a time. Say so before you start, and push it straight away.
+- **Merge day:**
+  1. Each person runs `pnpm verify` and `pnpm build` and the full QA checklist on their branch.
+  2. Open two PRs, `part-a → main` and `part-b → main`.
+  3. Each person reviews the other's PR.
+  4. Merge `part-a` first, then rebase or merge `part-b` on the new `main`, fix any conflicts, re-run verify, and merge.
+  5. Then click through the full demo on `main`.
+
+### 13.4 Timeline (today, deadline 30 Nov)
 
 ```mermaid
 gantt

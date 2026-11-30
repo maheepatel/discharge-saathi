@@ -234,7 +234,7 @@ discharge-saathi/
 
 A = lead, B = teammate. Each step is one pull request.
 
-> **Updated 30 Nov 2026:** steps 0–2 are done and step 3 is partly done (dictation). The remaining work is split by side, so each person owns separate files: **A** = steps 3, 6, 8 (intake, dashboard, demo/eval); **B** = steps 4, 5, 7 (approve, family chat, WhatsApp). The current split, file ownership and contracts are in [PRD.md §13](PRD.md#13-work-split-two-people-two-parts); B's full brief is [TEAMMATE_BRIEF.md](TEAMMATE_BRIEF.md). The table below is the original plan.
+> **Updated 30 Nov 2026:** steps 0–2 are done and step 3 is partly done (dictation). The remaining work is split by side, so each person owns separate files: **A** = steps 3, 6, 8 (intake, dashboard, demo/eval); **B** = steps 4, 5, 7 (approve, family chat, WhatsApp). The current split, file ownership and contracts are in [PRD.md §13](PRD.md#13-work-split-two-people-two-parts); the briefs are [team/PART_A_LEAD.md](team/PART_A_LEAD.md) and [team/PART_B_TEAMMATE.md](team/PART_B_TEAMMATE.md). The table below is the original plan.
 
 | # | Step | Owner | Done when |
 |---|---|---|---|
