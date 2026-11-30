@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · OpenAI provider, A1 complete, A2 Excel import, A3 check-in trigger (`part-a`)
+### 2026-11-30 · `d29f238` OpenAI provider, A1 complete, A2 Excel import, A3 check-in trigger (`part-a`)
 - **OpenAI** is the default model (D10): `lib/ai/openai.ts` (Chat Completions, strict `json_schema`, `store: false`, plain `fetch`, 6 tests).
   - Settings: `OPENAI_MODEL` (default `gpt-5-mini`) and `LLM_PROVIDER` (`auto`/`openai`/`anthropic`).
   - The AI now runs in demo mode when a key is set (demo data is made up).
