@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · Login-first route guard, Supabase setup fixes (`part-a`)
+### 2026-11-30 · `d2df0f7` Login-first route guard, Supabase setup fixes (`part-a`)
 - **Your error 1, `Invalid path specified in request URL`:** `NEXT_PUBLIC_SUPABASE_URL` ended in `/rest/v1/`.
   - Fixed that one line in `.env.local`. The app (`env.ts`) and `scripts/admin.mjs` now keep only the origin, so it can't recur.
   - The admin script now prints errors cleanly instead of crashing Node on Windows.
