@@ -177,8 +177,8 @@ git push origin part-a
 | A1 Upload + Sarvam OCR | ✅ | 5127c4e + this push | Live-tested: OpenAI on text, Sarvam OCR → OpenAI on a photo |
 | A2 Excel import | ✅ | this push | CSV + XLSX live-tested; batch insert (2 DB calls) |
 | A3 Check-in trigger | ✅ | this push | Uses `lib/stubs/part-b.ts` until B's `startCheckin` lands (records, doesn't send) |
-| A4 Dashboard flags + Called | ⬜ | | |
-| A5 Escalation + staff alerts | ⬜ | | needs B's `sendStaffAlert` |
-| A6 Public site + discharge card | ⬜ | | needs B's `issueJoinCode`; QR package needs OK |
-| A7 Demo, eval, Playwright | ⬜ | | Playwright needs OK |
+| A4 Dashboard flags + Called | ✅ | this push | Red-first cards, Mark called, live refresh 5 s |
+| A5 Escalation + staff alerts | ✅ | this push | Sweep every 30 s from the dashboard; alert is a stub until B |
+| A6 Public site + discharge card | 🟡 | this push | Public site done; card waits on the QR package OK + B's `issueJoinCode` |
+| A7 Demo, eval, Playwright | 🟡 | this push | Demo replies + scenario eval done; Playwright needs OK |
 | A8 Deploy + submission | ⬜ | | both |

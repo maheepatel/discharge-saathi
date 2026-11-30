@@ -77,7 +77,7 @@ export async function createDraft(staff: StaffContext, d: NewDraft): Promise<{ p
   return { patientId };
 }
 
-export type DraftView = { patient: PatientRow; rawText: string | null; fields: PlanFields; approved: boolean };
+export type DraftView = { patient: PatientRow; rawText: string | null; fields: PlanFields; approved: boolean; hasPlan: boolean };
 
 // The latest plan for a patient in this hospital, or null (also for other hospitals).
 export async function getLatestPlan(staff: StaffContext, patientId: string): Promise<DraftView | null> {
@@ -110,7 +110,10 @@ export async function getLatestPlan(staff: StaffContext, patientId: string): Pro
       plan = pl.data ?? undefined;
     }
   }
-  if (!patient || !plan) return null;
+  if (!patient) return null;
+  if (!plan) {
+    return { patient: PatientRowSchema.parse(patient), rawText: null, fields: emptyPlanFields(), approved: false, hasPlan: false };
+  }
   // A plan saved under an older schema must not crash the review screen:
   // show it empty and flagged so the nurse re-checks against the original.
   const parsedFields = PlanFieldsSchema.safeParse(plan.fields);
@@ -119,6 +122,7 @@ export async function getLatestPlan(staff: StaffContext, patientId: string): Pro
     rawText: plan.raw_text,
     fields: parsedFields.success ? parsedFields.data : { ...emptyPlanFields(), uncertain: ["all"] },
     approved: plan.approved_at !== null,
+    hasPlan: true,
   };
 }
 

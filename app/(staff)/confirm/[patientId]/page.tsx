@@ -1,17 +1,27 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon } from "@/app/components/icons";
-import { Banner, Card, Chip, PageHeader, STEPS, Stepper, cx } from "@/app/components/ui";
+import { Banner, ButtonLink, Card, Chip, PageHeader, STEPS, Stepper, cx } from "@/app/components/ui";
 import { requireStaffPage } from "@/lib/auth/guard";
 import { LANGUAGE_INFO } from "@/lib/config/constants";
 import { getLatestPlan } from "@/lib/db/plans";
+import { DEMO_HOSPITAL } from "@/lib/demo/fixtures";
+import { doseCode } from "@/lib/text/dose-code";
 import { maskPhone } from "@/lib/text/normalize";
 
-export const metadata = { title: "Review draft" };
+export const metadata = { title: "Discharge summary" };
 
+const fmtDate = (iso: string | null) =>
+  iso
+    ? new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(
+        new Date(`${iso}T00:00:00Z`),
+      )
+    : "—";
 
-// Review screen: each part of the plan as its own card, next to the original.
-// Editing and Approve come in build step B1 (Part B).
+// The draft shown the way hospitals print a discharge summary: patient block,
+// a ℞ table with 1-0-1 dosing, then care sections, beside the original text.
+// Editing and Approve come in task B1 (Part B).
 export default async function ConfirmPage({ params }: { params: Promise<{ patientId: string }> }) {
   const staff = await requireStaffPage();
   const { patientId } = await params;
@@ -21,167 +31,211 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
   const unsure = new Set(fields.uncertain);
   const checkAll = unsure.has("all");
   const flagged = (key: string) => checkAll || [...unsure].some((u) => u === key || u.startsWith(`${key}.`));
+  const hospital = staff.mode === "demo" ? DEMO_HOSPITAL.name : "Discharge summary";
 
   return (
     <main className="space-y-6">
-      <Stepper steps={STEPS} current={2} />
+      <Stepper steps={STEPS} current={draft.approved ? 3 : 2} />
       <PageHeader
-        eyebrow="Review draft"
+        eyebrow={draft.approved ? "Approved plan" : "Review draft"}
         title={patient.display_name}
-        meta={
-          <>
-            <Chip tone="neutral" icon={<Icon.Globe size={14} />}>
-              {LANGUAGE_INFO[patient.language].label}
-            </Chip>
-            <Chip tone="neutral" icon={<Icon.Phone size={14} />}>
-              {maskPhone(patient.phone_e164)}
-            </Chip>
-            <Chip tone="neutral" icon={<Icon.Calendar size={14} />}>
-              Discharged {patient.discharge_date}
-            </Chip>
-            {draft.approved ? <Chip tone="green">Approved</Chip> : <Chip tone="amber">Not sent to family</Chip>}
-          </>
-        }
+        meta={draft.approved ? <Chip tone="green">Approved</Chip> : <Chip tone="amber">Not sent to family</Chip>}
       />
 
-      {fields.medicines.length === 0 ? (
-        <Banner tone="red" title="Nothing could be read automatically">
-          Fill the plan from the original before approving.
-        </Banner>
-      ) : checkAll ? (
-        <Banner tone="amber" title="Check every field against the original">
-          Fields marked “Check” need a closer look.
-        </Banner>
-      ) : null}
-
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <div className="space-y-4">
-          <FieldCard icon={<Icon.Pill />} title="Medicines" count={fields.medicines.length} flagged={flagged("medicines")}>
-            {fields.medicines.length ? (
-              <ul className="divide-y divide-line">
-                {fields.medicines.map((m, i) => (
-                  <li key={i} className="flex flex-wrap items-center gap-2 py-2.5 first:pt-0 last:pb-0">
-                    <span className="mr-auto font-semibold">{m.name}</span>
-                    <Pill label="Dose" value={m.dose} />
-                    <Pill label="When" value={m.frequency} />
-                    <Pill label="Days" value={m.days ? String(m.days) : null} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Missing />
-            )}
-          </FieldCard>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FieldCard icon={<Icon.Bandage />} title="Wound care" flagged={flagged("woundCare")}>
-              <Bullets items={fields.woundCare} />
-            </FieldCard>
-            <FieldCard icon={<Icon.Alert />} title="Warning signs" flagged={flagged("warningSigns")} tone="red">
-              <Bullets items={fields.warningSigns} />
-            </FieldCard>
-            <FieldCard icon={<Icon.Activity />} title="Activity & diet" flagged={flagged("activity")}>
-              <Bullets items={fields.activity} />
-            </FieldCard>
-            <FieldCard icon={<Icon.Calendar />} title="Follow-up" flagged={flagged("followUpDate")}>
-              {fields.followUpDate || fields.followUpWith ? (
-                <div>
-                  {fields.followUpDate ? <p className="text-lg font-bold tabular-nums">{fields.followUpDate}</p> : null}
-                  {fields.followUpWith ? <p className="text-sm text-muted">{fields.followUpWith}</p> : null}
-                </div>
-              ) : (
-                <Missing />
-              )}
-            </FieldCard>
-          </div>
-
-          {fields.notes ? (
-            <FieldCard icon={<Icon.Note />} title="Notes">
-              <p className="text-sm">{fields.notes}</p>
-            </FieldCard>
-          ) : null}
-        </div>
-
-        <Card className="h-fit p-5 lg:sticky lg:top-24">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-muted">
-            <Icon.File size={18} /> Original
-          </h2>
-          <p className="mt-3 max-h-[70vh] overflow-auto text-sm leading-relaxed whitespace-pre-wrap">
-            {rawText ?? "(uploaded document)"}
-          </p>
+      {!draft.hasPlan ? (
+        <Card className="flex flex-col items-start gap-3 p-6">
+          <p className="font-semibold">No plan yet</p>
+          <p className="text-sm text-muted">This patient was added from a list. Dictate or upload the discharge summary to create the plan.</p>
+          <ButtonLink href="/intake">
+            <Icon.Plus size={18} /> Add the plan
+          </ButtonLink>
         </Card>
-      </div>
+      ) : (
+        <>
+          {fields.medicines.length === 0 ? (
+            <Banner tone="red" title="Nothing could be read automatically">
+              {fields.notes ?? "Fill the plan from the original before approving."}
+            </Banner>
+          ) : checkAll ? (
+            <Banner tone="amber" title="Check every field against the original">
+              Marked rows need a closer look.
+            </Banner>
+          ) : null}
+
+          <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+            <Card className="overflow-hidden">
+              <div className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-ink/80 px-5 py-4 sm:px-6">
+                <div>
+                  <p className="text-xs font-semibold tracking-widest text-muted uppercase">{hospital}</p>
+                  <h2 className="mt-0.5 text-xl font-bold tracking-tight">Discharge Summary</h2>
+                </div>
+                <p className="text-sm text-muted">
+                  Date of discharge <span className="font-semibold text-ink tabular-nums">{fmtDate(patient.discharge_date)}</span>
+                </p>
+              </div>
+
+              <dl className="grid grid-cols-2 border-b border-line text-sm sm:grid-cols-3">
+                <Cell label="Patient" value={patient.display_name} />
+                <Cell label="Procedure" value={fields.procedure === "c-section" ? "LSCS (C-section)" : "Other"} flagged={flagged("procedure")} />
+                <Cell label="Language" value={LANGUAGE_INFO[patient.language].label} />
+                <Cell label="WhatsApp" value={maskPhone(patient.phone_e164)} mono />
+                <Cell label="Follow-up" value={fields.followUpDate ? fmtDate(fields.followUpDate) : "—"} flagged={flagged("followUpDate")} />
+                <Cell label="Review at" value={fields.followUpWith ?? "—"} />
+              </dl>
+
+              <section className="px-5 py-5 sm:px-6" aria-labelledby="rx">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 id="rx" className="flex items-baseline gap-2 font-bold">
+                    <span className="font-serif text-2xl leading-none text-brand">℞</span> Medicines
+                    <span className="text-sm font-normal text-muted tabular-nums">({fields.medicines.length})</span>
+                  </h3>
+                  <p className="text-xs text-muted">
+                    <span className="font-mono font-semibold text-ink">1-0-1</span> = Morning · Afternoon · Night
+                  </p>
+                </div>
+
+                {fields.medicines.length ? (
+                  <>
+                    <table className="hidden w-full border-collapse text-sm sm:table">
+                      <thead>
+                        <tr className="border-y border-line bg-paper text-left text-xs tracking-wide text-muted uppercase">
+                          <th className="w-8 px-2 py-2 font-semibold">#</th>
+                          <th className="px-2 py-2 font-semibold">Medicine</th>
+                          <th className="px-2 py-2 font-semibold">Dose</th>
+                          <th className="px-2 py-2 text-center font-semibold">Frequency</th>
+                          <th className="px-2 py-2 font-semibold">Food</th>
+                          <th className="px-2 py-2 text-right font-semibold">Duration</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {fields.medicines.map((m, i) => {
+                          const d = doseCode(m.frequency);
+                          const rowFlag = flagged(`medicines.${i}`);
+                          return (
+                            <tr key={i} className={cx("border-b border-line align-top", rowFlag && "bg-amber-50/60")}>
+                              <td className="px-2 py-2.5 text-muted tabular-nums">{i + 1}</td>
+                              <td className="px-2 py-2.5 font-semibold">{m.name}</td>
+                              <td className="px-2 py-2.5 tabular-nums">{m.dose ?? <Missing />}</td>
+                              <td className="px-2 py-2.5 text-center">
+                                {d.code ? (
+                                  <span className="inline-block rounded-md bg-teal-50 px-2 py-0.5 font-mono text-base font-bold tracking-wider text-brand">
+                                    {d.code}
+                                  </span>
+                                ) : (
+                                  <Missing />
+                                )}
+                                {m.frequency ? <p className="mt-0.5 text-xs text-muted">{m.frequency}</p> : null}
+                              </td>
+                              <td className="px-2 py-2.5 text-xs text-muted">{d.food ?? "—"}</td>
+                              <td className="px-2 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">
+                                {m.days ? `${m.days} days` : <Missing />}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+
+                    <ol className="divide-y divide-line border-y border-line sm:hidden">
+                      {fields.medicines.map((m, i) => {
+                        const d = doseCode(m.frequency);
+                        return (
+                          <li key={i} className={cx("flex items-center gap-3 py-3", flagged(`medicines.${i}`) && "bg-amber-50/60")}>
+                            <span className="w-5 text-sm text-muted tabular-nums">{i + 1}</span>
+                            <div className="min-w-0 flex-1">
+                              <p className="font-semibold">{m.name}</p>
+                              <p className="text-xs text-muted">
+                                {[m.dose, m.days ? `${m.days} days` : null, d.food].filter(Boolean).join(" · ") || "—"}
+                              </p>
+                            </div>
+                            <span className="rounded-md bg-teal-50 px-2 py-1 font-mono text-sm font-bold text-brand">{d.code ?? "?"}</span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </>
+                ) : (
+                  <Missing />
+                )}
+              </section>
+
+              <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2">
+                <Section title="Wound care" icon={<Icon.Bandage size={18} />} items={fields.woundCare} flagged={flagged("woundCare")} />
+                <Section title="Return to hospital if" icon={<Icon.Alert size={18} />} items={fields.warningSigns} flagged={flagged("warningSigns")} tone="red" />
+                <Section title="Activity & diet" icon={<Icon.Activity size={18} />} items={fields.activity} flagged={flagged("activity")} />
+                <Section title="Emergency" icon={<Icon.Phone size={18} />} items={["Call 108 for heavy bleeding, fainting or trouble breathing"]} tone="red" />
+              </div>
+
+              {fields.notes ? (
+                <div className="border-t border-line px-5 py-4 text-sm sm:px-6">
+                  <p className="text-xs font-semibold tracking-wide text-muted uppercase">Notes</p>
+                  <p className="mt-1">{fields.notes}</p>
+                </div>
+              ) : null}
+            </Card>
+
+            <Card className="h-fit p-5 xl:sticky xl:top-24">
+              <details open className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-muted">
+                  <Icon.File size={18} /> Original text
+                  <Icon.ChevronRight size={16} className="ml-auto transition group-open:rotate-90" />
+                </summary>
+                <p className="mt-3 max-h-[70vh] overflow-auto text-sm leading-relaxed whitespace-pre-wrap">
+                  {rawText ?? "The original was a scan or PDF. Compare with the paper copy."}
+                </p>
+              </details>
+            </Card>
+          </div>
+        </>
+      )}
+
+      <p className="text-sm">
+        <Link href="/dashboard" className="font-semibold text-brand hover:underline">
+          ← Back to dashboard
+        </Link>
+      </p>
     </main>
   );
 }
 
-function FieldCard({
-  icon,
-  title,
-  count,
-  flagged,
-  tone,
-  children,
-}: {
-  icon: ReactNode;
-  title: string;
-  count?: number;
-  flagged?: boolean;
-  tone?: "red";
-  children: ReactNode;
-}) {
+function Cell({ label, value, flagged, mono }: { label: string; value: string; flagged?: boolean; mono?: boolean }) {
   return (
-    <Card className={cx("p-4", flagged && "ring-2 ring-amber-flag/40")}>
-      <div className="mb-3 flex items-center gap-2">
-        <span
-          className={cx(
-            "grid size-8 place-items-center rounded-lg",
-            tone === "red" ? "bg-red-50 text-red-flag" : "bg-teal-50 text-brand",
-          )}
-        >
-          {icon}
-        </span>
-        <h2 className="font-semibold">{title}</h2>
-        {count !== undefined ? <span className="text-sm text-muted tabular-nums">{count}</span> : null}
+    <div className={cx("border-r border-b border-line px-4 py-2.5", flagged && "bg-amber-50/60")}>
+      <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">{label}</dt>
+      <dd className={cx("mt-0.5 truncate font-semibold", mono && "font-mono text-xs tabular-nums")}>{value}</dd>
+    </div>
+  );
+}
+
+function Section({ title, icon, items, flagged, tone }: { title: string; icon: ReactNode; items: string[]; flagged?: boolean; tone?: "red" }) {
+  return (
+    <section className={cx("bg-white px-5 py-4 sm:px-6", flagged && "bg-amber-50/60")}>
+      <h3 className={cx("flex items-center gap-2 text-sm font-bold", tone === "red" && "text-red-flag")}>
+        {icon} {title}
         {flagged ? (
           <span className="ml-auto">
             <Chip tone="amber">Check</Chip>
           </span>
         ) : null}
-      </div>
-      {children}
-    </Card>
-  );
-}
-
-function Pill({ label, value }: { label: string; value: string | null }) {
-  return (
-    <span
-      className={cx(
-        "inline-flex items-baseline gap-1 rounded-lg px-2 py-1 text-xs",
-        value ? "bg-paper" : "bg-amber-50 text-amber-flag",
+      </h3>
+      {items.length ? (
+        <ul className="mt-2 space-y-1 text-sm">
+          {items.map((x, i) => (
+            <li key={i} className="flex gap-2">
+              <span className={cx("mt-2 size-1.5 shrink-0 rounded-full", tone === "red" ? "bg-red-flag" : "bg-muted/60")} aria-hidden />
+              {x}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2">
+          <Missing />
+        </p>
       )}
-    >
-      <span className="text-muted">{label}</span>
-      <span className="font-semibold">{value ?? "?"}</span>
-    </span>
-  );
-}
-
-function Bullets({ items }: { items: string[] }) {
-  if (!items.length) return <Missing />;
-  return (
-    <ul className="space-y-1.5 text-sm">
-      {items.map((x, i) => (
-        <li key={i} className="flex gap-2">
-          <span className="mt-2 size-1.5 shrink-0 rounded-full bg-muted/60" aria-hidden />
-          {x}
-        </li>
-      ))}
-    </ul>
+    </section>
   );
 }
 
 function Missing() {
-  return <p className="text-sm text-muted italic">Not in the original</p>;
+  return <span className="text-sm text-muted italic">Not in the original</span>;
 }

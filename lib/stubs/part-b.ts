@@ -18,3 +18,10 @@ export async function startCheckin(
   if ("checkinId" in r) log.info("checkin_recorded_stub", { requestId, checkinId: r.checkinId, day, sent: false });
   return r;
 }
+
+// TEMPORARY stand-in for Part B's `sendStaffAlert` (lib/channels/send.ts).
+// Logs that an alert would go out; Part B sends it on WhatsApp to staff with
+// receives_escalations. Never put a patient name in `text`.
+export async function sendStaffAlert(staff: StaffContext, text: string, requestId: string): Promise<void> {
+  log.warn("staff_alert_stub", { requestId, hospital: staff.hospitalId, length: text.length, sent: false });
+}

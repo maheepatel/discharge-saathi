@@ -30,8 +30,14 @@ export const FlagRowSchema = z.object({
   created_at: z.string(),
   called_at: z.string().nullable(),
   escalated_at: z.string().nullable(),
+  called_by: z.string().nullable().optional(),
+  evidence: z
+    .object({ transcriptExcerpt: z.string().max(200).optional(), reasons: z.array(z.string()).optional(), photoPath: z.string().optional() })
+    .catch({})
+    .optional(),
 });
 export type FlagRow = z.infer<typeof FlagRowSchema>;
+export type FlagView = FlagRow & { patientName: string };
 
 export const PLAN_SOURCES = ["upload", "excel", "dictation"] as const;
 

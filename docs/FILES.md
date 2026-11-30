@@ -18,6 +18,7 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `docs/team/PART_A_LEAD.md` | **Person A's brief**: tasks A1–A8, files, tests, git workflow | A |
 | `docs/team/PART_B_TEAMMATE.md` | **Person B's brief**: tasks B1–B8, files, tests, git workflow | B |
 | `docs/FILES.md` | This index | Shared |
+| `docs/TESTING_PART_A.md` | Step-by-step manual tests for Part A + file list | A |
 | `docs/DEVLOG.md` | Development history, newest first; add an entry with every push | Shared |
 | `docs/BUILD_MAP.md` | Original architecture, files and build order | Shared |
 | `docs/SETUP.md` | Accounts and keys, step by step (Anthropic, Sarvam, Supabase, Meta, Vercel) | Shared |

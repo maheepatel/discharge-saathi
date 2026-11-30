@@ -16,7 +16,12 @@ import { requireStaffPage } from "@/lib/auth/guard";
 import { LANGUAGE_INFO as LANGUAGE } from "@/lib/config/constants";
 import { dueCheckinDay } from "@/lib/checkins/schedule";
 import { sentCheckinDays } from "@/lib/db/checkins";
-import { listOpenFlags, listPatients } from "@/lib/db/queries";
+import { listPatients } from "@/lib/db/queries";
+import { DEMO_SCENARIOS } from "@/lib/demo/canned";
+import { minutesWaiting } from "@/lib/flags/core";
+import { listOpenFlagViews } from "@/lib/flags/flags";
+import type { FlagView } from "@/lib/db/types";
+import { AutoRefresh, CalledButton, DemoTools } from "./live";
 import { CheckinButton } from "./checkin-button";
 import type { PatientRow, PatientStatus } from "@/lib/db/types";
 import { maskPhone } from "@/lib/text/normalize";
@@ -48,7 +53,7 @@ function todayLabel(now: number): string {
 
 export default async function DashboardPage() {
   const staff = await requireStaffPage();
-  const [patients, flags] = await Promise.all([listPatients(staff), listOpenFlags(staff)]);
+  const [patients, flags] = await Promise.all([listPatients(staff), listOpenFlagViews(staff)]);
   const now = requestTime();
   const sent = await sentCheckinDays(staff, patients.map((p) => p.id));
   const red = flags.filter((f) => f.level === "red");
@@ -61,7 +66,12 @@ export default async function DashboardPage() {
       <PageHeader
         eyebrow={todayLabel(now)}
         title="Ward dashboard"
-        meta={<span>Red first · a red case not called in 2 h escalates</span>}
+        meta={
+          <>
+            <AutoRefresh />
+            <span>Red first · a red case not called in 2 h escalates</span>
+          </>
+        }
         action={
           <ButtonLink href="/intake">
             <Icon.Plus size={18} /> New discharge
@@ -88,8 +98,21 @@ export default async function DashboardPage() {
             title="All clear"
             hint="No one needs a call. Red and amber check-ins appear here, red first."
           />
-        ) : null}
+        ) : (
+          <div className="grid gap-3 lg:grid-cols-2">
+            {flags.map((f) => (
+              <FlagCard key={f.id} f={f} now={now} />
+            ))}
+          </div>
+        )}
       </section>
+
+      {staff.mode === "demo" ? (
+        <DemoTools
+          patients={patients.filter((p) => p.status !== "draft").map((p) => ({ id: p.id, name: p.display_name }))}
+          scenarios={DEMO_SCENARIOS.map((x) => ({ id: x.id, label: x.label }))}
+        />
+      ) : null}
 
       {drafts.length > 0 ? (
         <section aria-labelledby="drafts" className="space-y-3">
@@ -179,5 +202,40 @@ function PatientRowView({ p, day, due }: { p: PatientRow; day: number; due: 1 | 
         {due ? <CheckinButton patientId={p.id} day={due} /> : null}
       </span>
     </div>
+  );
+}
+
+function FlagCard({ f, now }: { f: FlagView; now: number }) {
+  const red = f.level === "red";
+  const mins = minutesWaiting(f.created_at, now);
+  const waited = mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`;
+  return (
+    <article className={`rounded-2xl border-l-4 bg-white p-4 shadow-xs ring-1 ring-line ${red ? "border-l-red-flag" : "border-l-amber-flag"}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Chip tone={red ? "red" : "amber"}>{red ? "Red · call now" : "Amber · check"}</Chip>
+        {f.escalated_at ? <Chip tone="red">Escalated</Chip> : null}
+        <span className="ml-auto text-xs text-muted tabular-nums">waiting {waited}</span>
+      </div>
+      <Link href={`/confirm/${f.patient_id}`} className="mt-2 block text-lg font-bold hover:text-brand">
+        {f.patientName}
+      </Link>
+      {f.evidence?.reasons?.length ? (
+        <ul className="mt-1 space-y-0.5 text-sm">
+          {f.evidence.reasons.map((r, i) => (
+            <li key={i} className="flex gap-2">
+              <span className={`mt-2 size-1.5 shrink-0 rounded-full ${red ? "bg-red-flag" : "bg-amber-flag"}`} aria-hidden />
+              {r}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {f.evidence?.transcriptExcerpt ? (
+        <p className="mt-2 rounded-lg bg-paper px-3 py-2 text-sm text-muted italic">“{f.evidence.transcriptExcerpt}”</p>
+      ) : null}
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <span className="font-mono text-xs text-muted">{f.rule_ids.join(" · ")}</span>
+        <CalledButton flagId={f.id} />
+      </div>
+    </article>
   );
 }

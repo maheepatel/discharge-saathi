@@ -30,6 +30,16 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
+### 2026-11-30 · A4 flags, A5 escalation, A6 public site, hospital-style summary (`part-a`)
+- **Bug fixed:** seeded demo patients gave a 404 because they had no plan. They now have approved plans, and a patient without a plan shows a "No plan yet" card instead of a 404.
+- **Discharge summary** redesigned like a hospital printout: patient block, ℞ table with **1-0-1** codes (`lib/text/dose-code.ts`, 20 tests), food column, duration, and a red "Return to hospital if" box. Stacked rows on phones.
+- **A4:** red-first flag cards with the reason, the family's words, the rule and **Mark called** (idempotent). The dashboard refreshes every 5 s while visible.
+- **A5:** escalation sweep every 30 s (`/api/escalation/run`); a red flag not called in 2 h (2 min in demo) gets an "Escalated" chip, and an alert goes through the `sendStaffAlert` stub.
+- **A6:** public homepage: headline, a live-looking dashboard slice, 5 steps, safety, languages.
+- **A7 (part):** demo replies (`lib/demo/canned.ts`) and the **Simulate family reply** demo tool (demo mode only), run through the real emergency check and rules. Each scenario is tested to give its expected level.
+- `docs/TESTING_PART_A.md`: a 15-minute manual test script plus the Part A file list.
+- Tests: 216 passing.
+
 ### 2026-11-30 · `d29f238` OpenAI provider, A1 complete, A2 Excel import, A3 check-in trigger (`part-a`)
 - **OpenAI** is the default model (D10): `lib/ai/openai.ts` (Chat Completions, strict `json_schema`, `store: false`, plain `fetch`, 6 tests).
   - Settings: `OPENAI_MODEL` (default `gpt-5-mini`) and `LLM_PROVIDER` (`auto`/`openai`/`anthropic`).
