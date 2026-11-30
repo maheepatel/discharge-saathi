@@ -1,0 +1,60 @@
+{
+  "procedure": "c-section",
+  "version": "0.1.0-demo",
+  "signedBy": "DEMO - must be replaced by the treating surgeon before any real use",
+  "signedOn": "2026-11-30",
+  "required": ["fever", "woundDischarge", "pain"],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        { "field": "fever", "op": "eq", "value": true },
+        { "field": "woundDischarge", "op": "eq", "value": true }
+      ],
+      "reason": "Fever with fluid from the stitches: possible wound infection"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [{ "field": "pain", "op": "gte", "value": 7 }],
+      "reason": "Severe pain, 7 or more out of 10"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [{ "field": "bleeding", "op": "eq", "value": true }],
+      "reason": "Bleeding from the wound"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [{ "field": "fever", "op": "eq", "value": true }],
+      "reason": "Fever"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [{ "field": "woundDischarge", "op": "eq", "value": true }],
+      "reason": "Fluid from the stitches"
+    },
+    {
+      "id": "A3",
+      "level": "amber",
+      "all": [{ "field": "woundRedness", "op": "eq", "value": true }],
+      "reason": "Redness around the stitches"
+    },
+    {
+      "id": "A4",
+      "level": "amber",
+      "all": [{ "field": "pain", "op": "gte", "value": 4 }],
+      "reason": "Moderate pain, 4 to 6 out of 10"
+    },
+    {
+      "id": "A5",
+      "level": "amber",
+      "all": [{ "field": "medicinesTaken", "op": "eq", "value": false }],
+      "reason": "Medicines not taken"
+    }
+  ]
+}

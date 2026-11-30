@@ -1,0 +1,36 @@
+# Decisions
+
+Short records of choices that shape the code. Newest first.
+
+## D8. Sarvam Vision as OCR pre-pass for photos and Indic scans
+Sarvam Document AI (model `sarvam-vision`) parses PDF, JPG, PNG and TIFF in 23 languages, including Hindi and Tamil, for ₹0.50 a page. It is an async job API (upload, submit, poll, download). Documents stay on Sarvam's side for 8 days, and the processing region is not confirmed.
+- **Decision:** photos and Hindi/Tamil or handwritten scans go through Sarvam Vision Parse first. Claude then structures the text into `PlanFields`. Typed English PDFs and DOCX go straight to Claude (D3).
+- **Guards:**
+  - Behind `OCR_PROVIDER=sarvam|claude`; the default is `claude` until tested on real samples.
+  - A 60 s polling cap; fall back to Claude vision on failure.
+  - Demo data only until Sarvam confirms region and retention in writing.
+- **No new dependency:** REST with `fetch`. Ask before adding the `sarvamai` SDK.
+
+## D7. TypeScript 6.0 and ESLint 9, not the newest majors
+`eslint-config-next` 16.4 (typescript-eslint 8.74, eslint-plugin-react 7.37) supports only TypeScript below 6.1 and ESLint 9. We pinned `typescript ~6.0` and `eslint ^9`. Move up when `eslint-config-next` supports TypeScript 7 and ESLint 10.
+
+## D6. WhatsApp audio needs a transcode step
+Sarvam speech-to-text works best on 16 kHz mono WAV, and its text-to-speech outputs WAV or MP3, never Opus. WhatsApp voice notes are OGG/Opus.
+- **Decision:** transcode inbound OGG to WAV before speech-to-text. Send replies as MP3 audio messages for the MVP.
+- **Later:** a proper OGG/Opus voice note through a small ffmpeg worker.
+- **In demo mode:** the web chat records WAV in the browser, so no transcode is needed.
+
+## D5. Voice notes are capped at 30 seconds
+Sarvam's REST speech-to-text rejects audio longer than 30 seconds. Check-in questions are short, so we ask families to keep replies short. A longer note gets the reply "please send it in two parts" instead of the batch API.
+
+## D4. Speech-to-text routes Hindi to Wispr Flow when we have API access
+`lib/speech/router.ts` sends Hindi to the Wispr Flow API when `WISPR_API_KEY` is set, and everything else to Sarvam. If Wispr fails, the same request falls back to Sarvam. Text-to-speech is always Sarvam, because Flow has none.
+
+## D3. PDFs and images go straight to Claude
+Claude reads PDFs and images natively, so we don't need PDF or OCR libraries. That removes dependencies, which shrinks the supply-chain risk. Word files go through `mammoth`, and Excel files through a small, maintained reader.
+
+## D2. Triage rules are JSON validated by Zod, not YAML
+JSON needs no extra parser and imports type-safely. `parseRulebook` rejects unknown fields and duplicate ids. A clinician signs each rulebook: the `signedBy` and `signedOn` fields are required.
+
+## D1. The model never makes a safety decision
+Claude fills strict schemas. Code decides red, amber or green, benefit answers come from a cited table, and the family hears only approved templates and the approved plan.

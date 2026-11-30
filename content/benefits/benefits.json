@@ -1,0 +1,94 @@
+{
+  "version": "0.1.0",
+  "reviewedOn": "2026-11-29",
+  "reviewNote": "Re-check every row against the current NHA, IRDAI and state documents before real use. Some rules were read from state-hosted copies because nha.gov.in blocked automated reading.",
+  "helplines": {
+    "pmjay": "14555",
+    "insurance": "155255",
+    "consumer": "1915",
+    "emergency": "108"
+  },
+  "entries": [
+    {
+      "intent": "pmjay_extra_charge",
+      "certainty": "high",
+      "helpline": "pmjay",
+      "source": "PM-JAY Claims Adjudication FAQ Q17-19 (SHA Uttarakhand copy); NHA Empanelment Guidelines v3.0",
+      "sourceUrl": "https://sha.uk.gov.in/ScannedDocs/WebSite/Uploads/CLAIM_ADJ/Claims%20Adjudication%20FAQs.pdf",
+      "answer": {
+        "hi-IN": "Ayushman Bharat mein discharge ke 15 din tak dawai, jaanch aur follow-up package mein shamil hain, aur operation se judi takleef ka ilaaj bhi. Iske liye paise na dein. Ayushman Mitra desk se baat karein ya 14555 par call karein. Agar paise de diye hain to raseed sambhal kar rakhein.",
+        "ta-IN": "ஆயுஷ்மான் பாரத் திட்டத்தில் டிஸ்சார்ஜ் ஆன 15 நாள் வரை மருந்து, பரிசோதனை, ஃபாலோ-அப் அனைத்தும் சேர்க்கப்பட்டுள்ளன. அறுவை சிகிச்சையால் வரும் பிரச்சனைக்கான சிகிச்சையும் சேரும். இதற்கு பணம் கொடுக்க வேண்டாம். ஆயுஷ்மான் மித்ரா மையத்தில் கேளுங்கள் அல்லது 14555 அழையுங்கள். பணம் கொடுத்திருந்தால் ரசீதை வைத்துக்கொள்ளுங்கள்."
+      }
+    },
+    {
+      "intent": "insurance_post_discharge",
+      "certainty": "depends",
+      "helpline": "insurance",
+      "source": "IRDAI standard definitions; Arogya Sanjeevani policy wording",
+      "sourceUrl": "https://bimabharosa.irdai.gov.in",
+      "answer": {
+        "hi-IN": "Zyadatar health insurance policy discharge ke baad 30 se 60 din tak ka kharcha deti hain. Yeh aapki policy par nirbhar hai. Apni bima company ko call karein. Mana karein to Bima Bharosa 155255 par shikayat karein.",
+        "ta-IN": "பெரும்பாலான காப்பீட்டு பாலிசிகள் டிஸ்சார்ஜுக்குப் பின் 30 முதல் 60 நாள் வரை செலவை ஏற்கும். இது உங்கள் பாலிசியைப் பொறுத்தது. உங்கள் காப்பீட்டு நிறுவனத்தை அழையுங்கள். மறுத்தால் பீமா பரோசா 155255 இல் புகார் செய்யுங்கள்."
+      }
+    },
+    {
+      "intent": "insurance_discharge_delay",
+      "certainty": "high",
+      "helpline": "insurance",
+      "source": "IRDAI Health Insurance Master Circular, 29 May 2024, paras 15-17",
+      "sourceUrl": "https://irdai.gov.in",
+      "answer": {
+        "hi-IN": "Bima company ko hospital ki request ke 3 ghante ke andar final approval dena hota hai. Usse zyada der hui to us der ka extra kharcha bima company deti hai, aap nahi.",
+        "ta-IN": "மருத்துவமனை கோரிய 3 மணி நேரத்துக்குள் காப்பீட்டு நிறுவனம் இறுதி ஒப்புதல் தர வேண்டும். தாமதமானால் அதனால் வரும் கூடுதல் கட்டணத்தை காப்பீட்டு நிறுவனமே செலுத்த வேண்டும், நீங்கள் அல்ல."
+      }
+    },
+    {
+      "intent": "no_scheme_infection",
+      "certainty": "never_promise",
+      "helpline": "consumer",
+      "source": "Consumer Protection Act 2019; National Consumer Helpline",
+      "sourceUrl": "https://consumerhelpline.gov.in/public/contact",
+      "answer": {
+        "hi-IN": "Bina kisi yojana ya bima ke, kanoon ke hisaab se yeh ilaaj apne aap muft nahi hota. Hospital se likhit mein fees maaf karne ki request karein. Sarkari hospital mein ilaaj muft hai. Laaparwahi lage to 1915 par salah lein.",
+        "ta-IN": "எந்தத் திட்டமோ காப்பீடோ இல்லையென்றால், சட்டப்படி இந்த சிகிச்சை தானாக இலவசம் ஆகாது. கட்டணத் தள்ளுபடியை எழுத்துமூலம் கேளுங்கள். அரசு மருத்துவமனையில் சிகிச்சை இலவசம். அலட்சியம் என்று தோன்றினால் 1915 அழைத்து ஆலோசனை பெறுங்கள்."
+      }
+    },
+    {
+      "intent": "records_access",
+      "certainty": "high",
+      "helpline": "consumer",
+      "source": "Charter of Patients' Rights item iii; IMC Regulations 2002, 1.3.2",
+      "sourceUrl": "https://clinicalestablishments.mohfw.gov.in/sites/default/files/2023-06/3181.pdf",
+      "answer": {
+        "hi-IN": "Aapko apne records, reports aur itemised bill ki copy lene ka haq hai. Likhit request ke 72 ghante ke andar doctor ko records dene hote hain.",
+        "ta-IN": "உங்கள் பதிவுகள், அறிக்கைகள், விரிவான பில் நகல்களைப் பெற உங்களுக்கு உரிமை உண்டு. எழுத்துமூல கோரிக்கையிலிருந்து 72 மணி நேரத்துக்குள் மருத்துவர் பதிவுகளைத் தர வேண்டும்."
+      }
+    },
+    {
+      "intent": "pharmacy_choice",
+      "certainty": "high",
+      "helpline": "consumer",
+      "source": "Charter of Patients' Rights item xv; PIB (Jan Aushadhi)",
+      "sourceUrl": "https://clinicalestablishments.mohfw.gov.in/sites/default/files/2023-06/3181.pdf",
+      "answer": {
+        "hi-IN": "Nahi, aap dawai kahin se bhi le sakte hain. Jan Aushadhi Kendra par dawaiyan aam taur par 50 se 80 pratishat sasti hoti hain.",
+        "ta-IN": "இல்லை, மருந்தை எங்கு வேண்டுமானாலும் வாங்கலாம். ஜன் ஔஷதி மையங்களில் மருந்துகள் பொதுவாக 50 முதல் 80 சதவீதம் மலிவு."
+      }
+    },
+    {
+      "intent": "govt_csection_free",
+      "certainty": "depends",
+      "helpline": "pmjay",
+      "source": "JSSK (National Health Mission)",
+      "sourceUrl": "https://nhm.gov.in",
+      "answer": {
+        "hi-IN": "Sarkari hospital mein delivery, C-section, dawai, jaanch, khoon, khana aur ghar tak transport muft hai. Bimar bachche ka ilaaj ek saal tak muft hai. JSY aur PMMVY ki rakam ke liye apni ASHA didi se poochhein.",
+        "ta-IN": "அரசு மருத்துவமனையில் பிரசவம், சிசேரியன், மருந்து, பரிசோதனை, ரத்தம், உணவு, வீட்டுக்கு வாகனம் அனைத்தும் இலவசம். நோயுற்ற குழந்தைக்கு ஒரு வயது வரை சிகிச்சை இலவசம். உதவித் தொகைக்கு உங்கள் ஆஷா பணியாளரிடம் கேளுங்கள்."
+      }
+    }
+  ],
+  "fallback": {
+    "hi-IN": "Iske baare mein pakki jaankari ke liye hospital ke help desk se baat karein, ya Ayushman Bharat ke liye 14555 par call karein.",
+    "ta-IN": "இதைப் பற்றிய சரியான தகவலுக்கு மருத்துவமனை உதவி மையத்தைக் கேளுங்கள், அல்லது ஆயுஷ்மான் பாரத்துக்கு 14555 அழையுங்கள்."
+  }
+}

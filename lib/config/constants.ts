@@ -1,0 +1,44 @@
+// One place for every model name, limit and timing rule.
+
+export const MODEL = {
+  // Default per the Claude API guidance. Change here only.
+  extraction: "claude-opus-5-5",
+  // Non-streaming default; leaves room for adaptive thinking plus the JSON.
+  maxTokens: 16_000,
+  // Opus 5.5 defaults to "medium"; set explicitly so a default change can't move it.
+  effort: "medium",
+  timeoutMs: 60_000,
+} as const;
+
+export const LIMITS = {
+  uploadMaxBytes: 10 * 1024 * 1024,
+  // Sarvam's REST speech-to-text fails above 30 s; longer notes need its batch API.
+  audioMaxSeconds: 30,
+  // Sarvam Bulbul REST text limit per request.
+  ttsMaxChars: 2500,
+  homePlanMaxSentences: 8,
+  whatsappTextMaxChars: 4096,
+  sttMinConfidence: 0.6,
+  sttMaxRetries: 2,
+} as const;
+
+export const TIMING = {
+  // A red flag nobody marks as called within this window escalates to the ward phone.
+  escalateAfterMs: 2 * 60 * 60 * 1000,
+  escalateAfterMsDemo: 2 * 60 * 1000,
+  checkinDays: [1, 3, 7, 14] as const,
+  retentionDays: 30,
+} as const;
+
+// Sarvam models and voices. Speaker IDs must match the model or the API returns 400.
+export const SARVAM = {
+  baseUrl: "https://api.sarvam.ai",
+  sttModel: "saaras:v3",
+  sttMode: "codemix",
+  ttsModel: "bulbul:v4-flash",
+  speakers: { "hi-IN": "aparna_hi_customer", "ta-IN": "gokul_ta_narration" },
+  ttsSampleRate: 16000,
+} as const;
+
+export const LANGUAGES = ["hi-IN", "ta-IN"] as const;
+export type Language = (typeof LANGUAGES)[number];

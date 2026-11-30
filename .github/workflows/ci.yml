@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege: CI only reads the repo.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEMO_MODE: "true"
+    steps:
+      # TODO(launch): pin each action to a full commit SHA (see LAUNCH.md).
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Dependency audit (high and above fails)
+        run: pnpm audit --prod --audit-level high
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan for leaked secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Static analysis (no telemetry)
+        run: semgrep scan --metrics=off --error --config p/javascript --config p/typescript --config p/react --config p/secrets --config p/security-audit
+
+  rls-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Every table must enable row level security
+        run: |
+          fail=0
+          for t in $(grep -hoiE 'create table (public\.)?[a-z_]+' supabase/migrations/*.sql | awk '{print $3}' | sed 's/public\.//'); do
+            if ! grep -qiE "alter table (public\.)?${t} +enable row level security" supabase/migrations/*.sql; then
+              echo "Table ${t} has no ENABLE ROW LEVEL SECURITY" >&2; fail=1
+            fi
+          done
+          if grep -qiE 'using \(true\)' supabase/migrations/*.sql; then
+            echo "Found USING (true) in a policy" >&2; fail=1
+          fi
+          exit $fail
+
+  commit-authors:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject AI co-author lines
+        run: |
+          if git log --format=%B "origin/${{ github.base_ref }}..HEAD" | grep -Eiq '^co-authored-by:.*(claude|anthropic|openai|chatgpt|copilot|gemini|cursor|codex)'; then
+            echo "A commit in this PR credits an AI tool as co-author. Remove it." >&2
+            exit 1
+          fi

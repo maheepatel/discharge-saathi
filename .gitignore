@@ -1,0 +1,42 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# build and test output
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# env: real values never leave your machine
+.env
+.env.*
+!.env.example
+
+# local supabase
+supabase/.temp/
+supabase/.branches/
+
+# patient data must never be committed, even test exports
+*.wav.local
+/exports/
+/uploads/
+
+# os and editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# deploy
+.vercel/
+
+# local tool config
+.claude/
