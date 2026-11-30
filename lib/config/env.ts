@@ -31,6 +31,9 @@ const EnvSchema = z
     WHATSAPP_APP_SECRET: optional,
     WHATSAPP_VERIFY_TOKEN: optional,
 
+    // "sarvam" sends photos and scans to Sarvam Vision first (D8); "claude" reads them directly.
+    OCR_PROVIDER: z.enum(["claude", "sarvam"]).default("claude"),
+
     AI_DAILY_CALL_LIMIT: z.coerce.number().int().positive().default(500),
 
     // Signs demo-mode staff sessions. Optional locally (a random per-process

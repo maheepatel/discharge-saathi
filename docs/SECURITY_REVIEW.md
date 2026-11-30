@@ -33,3 +33,15 @@ None of these is an attack. They are convenience features with side effects we d
 - Storage is private; media is served only through short-lived signed URLs.
 - PHI is never logged. Phone numbers are masked, and OTP- and Aadhaar-like numbers are redacted.
 - CI: lint, typecheck, tests, `pnpm audit`, gitleaks, Semgrep with `--metrics=off`, and an RLS lint on migrations.
+
+## Addendum, 30 Nov 2026: Leonxlnx/taste-skill (v2.5.1, MIT)
+
+Cloned read-only with `--depth 1` into `_toolkits/taste-skill`, outside the repo; git hooks were disabled for the clone. Nothing from it was run.
+
+- **Stop hook** in the `SKILL.md` frontmatter: it runs `node scripts/gate.mjs --hook claude` on every agent stop (10-minute timeout). Installing it with `npx skills add` would turn this on for all sessions.
+- The run procedure has the agent execute its `.mjs` scripts, drive a headless Chrome with its own profile, copy its `assets/` into the project, and search the web live for photos.
+- `install.sh` makes symlinks into `~/.claude/skills` and `~/.codex/skills`; we found no network calls in it.
+- **Decision:**
+  - Not installed, and no scripts run.
+  - Its design rules are applied by hand and summarised in `docs/AI_PRACTICES.md` §7.
+  - Before running any of its scripts: read `scripts/gate.mjs`, `consistency.mjs`, `photos.mjs` and `.github/workflows/check-skills.yml` first.

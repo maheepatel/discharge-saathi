@@ -1,7 +1,8 @@
+import { PageHeader, Stepper } from "@/app/components/ui";
 import { requireStaffPage } from "@/lib/auth/guard";
-import { DictationForm } from "./dictation-form";
+import { IntakeForm } from "./intake-form";
 
-export const metadata = { title: "Intake" };
+export const metadata = { title: "New discharge" };
 
 // Today in India (IST), as YYYY-MM-DD.
 function istToday(): string {
@@ -11,13 +12,10 @@ function istToday(): string {
 export default async function IntakePage() {
   await requireStaffPage();
   return (
-    <main className="max-w-3xl">
-      <h1 className="text-2xl font-bold">New discharge</h1>
-      <p className="mt-1 text-sm text-muted">
-        Dictate with Wispr Flow into the box, or paste the discharge summary text. A nurse checks every field before
-        anything is sent. Don&apos;t include Aadhaar numbers: they are removed automatically.
-      </p>
-      <DictationForm today={istToday()} />
+    <main className="mx-auto max-w-3xl space-y-6">
+      <Stepper steps={["Patient", "Plan", "Review", "Approve"]} current={0} />
+      <PageHeader eyebrow="Step 1 of 4" title="New discharge" meta={<span>About 1 minute · Aadhaar numbers are removed automatically</span>} />
+      <IntakeForm today={istToday()} />
     </main>
   );
 }

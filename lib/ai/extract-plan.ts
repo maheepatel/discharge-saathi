@@ -19,7 +19,10 @@ export type ExtractionInput =
 export type ExtractionResult =
   | { ok: true; fields: PlanFields; engine: "claude" | "demo" }
   // Never a guess: the nurse fills the draft by hand and sees why.
-  | { ok: false; fields: PlanFields; reason: "quota" | "refusal" | "truncated" | "invalid" | "api_error" };
+  | { ok: false; fields: PlanFields; reason: ExtractionFailure };
+
+export type ExtractionFailure = "quota" | "refusal" | "truncated" | "invalid" | "api_error" | "no_key";
+
 
 const SYSTEM = `You extract structured fields from Indian hospital discharge summaries and doctors' dictation for a nurse to review.
 
@@ -57,7 +60,7 @@ export async function extractPlan(
 ): Promise<ExtractionResult> {
   // Demo mode, or no key yet: the keyword reader (text only).
   if (env.DEMO_MODE || !env.ANTHROPIC_API_KEY) {
-    if (input.kind !== "text") return { ok: false, fields: emptyPlanFields(), reason: "invalid" };
+    if (input.kind !== "text") return { ok: false, fields: { ...emptyPlanFields(), uncertain: ["all"] }, reason: "no_key" };
     return { ok: true, fields: sanitizePlanFields(demoExtractPlan(input.text)), engine: "demo" };
   }
 

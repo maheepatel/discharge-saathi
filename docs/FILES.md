@@ -21,6 +21,7 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `docs/BUILD_MAP.md` | Original architecture, files and build order | Shared |
 | `docs/SETUP.md` | Accounts and keys, step by step (Anthropic, Sarvam, Supabase, Meta, Vercel) | Shared |
 | `docs/ENGINEERING.md` | How we write, test and review code | Shared |
+| `docs/AI_PRACTICES.md` | Best practices for AI systems, agents, voice, memory, security and UI, mapped to our code | Shared |
 | `docs/QA_CHECKLIST.md` | Bug, security and bottleneck checks for every file | Shared |
 | `docs/THREAT_MODEL.md` | Risks T1–T15 and the control for each | Shared |
 | `docs/DECISIONS.md` | Why things are the way they are (D1–D8) | Shared |
@@ -63,15 +64,15 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `app/login/page.tsx`, `login-form.tsx`, `actions.ts` | Staff sign-in (demo button or email + password), sign-out | A | ✅ |
 | `app/(staff)/layout.tsx` | Staff header + session guard for all staff pages | A | ✅ |
 | `app/(staff)/dashboard/page.tsx` | Ward dashboard: flag counts + patients | A | 🟡 (flags in A4) |
-| `app/(staff)/intake/page.tsx`, `dictation-form.tsx` | New discharge: dictation / paste | A | ✅ |
-| `app/(staff)/intake/upload-form.tsx` | ⬜ File and photo upload | A | ⬜ A1 |
+| `app/(staff)/intake/page.tsx`, `intake-form.tsx` | New discharge: patient + dictate/paste or upload (photos shrunk in the browser) | A | ✅ |
+| `app/components/ui.tsx`, `icons.tsx` | Shared UI kit: cards, chips, stat tiles, stepper, check-in dots, icons | Shared | ✅ |
 | `app/(staff)/confirm/[patientId]/page.tsx` | Review draft (read-only today) | B | 🟡 (edit + approve in B1) |
 | `app/(staff)/confirm/[patientId]/plan-editor.tsx` | ⬜ Editable fields | B | ⬜ B1 |
 | `app/(staff)/card/[patientId]/page.tsx` | ⬜ Printable discharge card with QR | A | ⬜ A6 |
 | `app/family/[patientId]/page.tsx`, `chat.tsx` | ⬜ Family web chat | B | ⬜ B4 |
 | `app/start/[code]/page.tsx` | ⬜ Family start page → WhatsApp deep link | B | ⬜ B8 |
 | `app/api/intake/dictation/route.ts` | Dictation → draft plan | A | ✅ |
-| `app/api/intake/upload/route.ts` | ⬜ File → (OCR) → draft | A | ⬜ A1 |
+| `app/api/intake/upload/route.ts` | File → (OCR) → draft | A | ✅ |
 | `app/api/intake/excel/route.ts` | ⬜ Excel/CSV → drafts | A | ⬜ A2 |
 | `app/api/plans/[id]/approve/route.ts` | ⬜ Lock plan, build home plan | B | ⬜ B1 |
 | `app/api/patients/[id]/join-code/route.ts` | ⬜ Issue a card code | B | ⬜ B8 |
@@ -114,9 +115,11 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `lib/ai/extract-answer.ts` | ⬜ Transcript → CheckinAnswers | B | ⬜ B5 |
 | `lib/ai/classify-question.ts` | ⬜ Question → benefit intent / care / other | B | ⬜ B6 |
 | `lib/intake/sanitize.ts` | `stripAadhaar`, `normalizeIndianPhone` | Shared | ✅ |
-| `lib/intake/validate-upload.ts` | ⬜ Magic bytes + size | A | ⬜ A1 |
-| `lib/intake/parse-docx.ts`, `parse-excel.ts` | ⬜ DOCX text, Excel rows | A | ⬜ A1/A2 |
-| `lib/ocr/sarvam-vision.ts` | ⬜ Sarvam Document AI client | A | ⬜ A1 |
+| `lib/intake/validate-upload.ts` | Magic bytes + size | A | ✅ |
+| `lib/intake/read-upload.ts`, `notes.ts` | Picks DOCX / OCR / direct; failure notes for the nurse | A | ✅ |
+| `lib/intake/parse-docx.ts` | DOCX → text | A | ✅ |
+| `lib/intake/parse-excel.ts` | ⬜ Excel rows | A | ⬜ A2 |
+| `lib/ocr/sarvam-vision.ts` | Sarvam Document AI client (REST, 60 s cap) | A | ✅ |
 | `lib/triage/rules-engine.ts`, `types.ts` | `triage()` and the rulebook schema: **the safety core** | Shared (tests required) | ✅ |
 | `lib/triage/emergency.ts` | Emergency words → instant red | Shared | ✅ |
 | `lib/benefits/lookup.ts` | Cited benefit answers | Shared | ✅ |
@@ -158,7 +161,8 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `tests/unit/plan-schema.test.ts` | Plan schema, Aadhaar strip, phones, quota, demo extractor | A |
 | `tests/unit/text-and-router.test.ts`, `whatsapp-signature.test.ts` | Text helpers, STT routing, HMAC | B |
 | `tests/stubs/server-only.ts` | Lets tests import server modules | Shared |
-| `tests/unit/upload.test.ts`, `excel.test.ts`, `escalation.test.ts`, `flags.test.ts` | ⬜ | A |
+| `tests/unit/upload.test.ts`, `sarvam-vision.test.ts`, `read-upload.test.ts` | Upload checks, OCR client, read paths | A |
+| `tests/unit/excel.test.ts`, `escalation.test.ts`, `flags.test.ts` | ⬜ | A |
 | `tests/unit/approve.test.ts`, `conversation.test.ts`, `identity.test.ts`, `link-token.test.ts`, `home-plan.test.ts` | ⬜ | B |
 | `tests/eval/triage-eval.ts` | ⬜ 40 replies, ≥ 90% | A |
 | `tests/e2e/demo-flow.spec.ts` | ⬜ Playwright demo path | A |

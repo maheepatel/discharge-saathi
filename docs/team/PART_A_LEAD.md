@@ -173,7 +173,8 @@ git push origin part-a
 |---|---|---|---|
 | Steps 0–1 shell, auth, dashboard list | ✅ | 9d85e75 | on main |
 | Dictation intake + Claude extraction | ✅ | 9d85e75 | live key path untested |
-| A1 Upload + Sarvam OCR | ⬜ | | |
+| UI foundation (ui.tsx, icons, dashboard, intake, review) | ✅ | (this push) | shared with part-b |
+| A1 Upload + Sarvam OCR | ✅ | (this push) | Live Sarvam + Claude paths need keys to test |
 | A2 Excel import | ⬜ | | |
 | A3 Check-in trigger | ⬜ | | needs B's `startCheckin` |
 | A4 Dashboard flags + Called | ⬜ | | |

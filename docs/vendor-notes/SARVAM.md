@@ -28,7 +28,11 @@ Read from Sarvam's official skills repo (github.com/sarvamai/skills) on 29 Nov 2
 
 ## Document AI / Sarvam Vision (OCR), read 30 Nov 2026 from docs.sarvam.ai
 - Namespace `doc_ai`, model `sarvam-vision` (3B VLM). Operations: Parse (→ Markdown or HTML + page JSON), Extract (→ JSON/CSV/XLSX), Split, Classify.
-- Async flow: `POST /doc-ai/v1/job/upload`, `POST /doc-ai/v1/job/parse`, poll status, then results or ZIP download. The raw HTTP paths for status and download were not confirmed (docs show SDK methods only); check before coding.
+- REST flow (confirmed 30 Nov from docs.sarvam.ai api-reference + how-to/parse; used in `lib/ocr/sarvam-vision.ts`):
+  1. `POST /doc-ai/v1/job/parse`, multipart: `file` (or `upload_ids`), `language` (`en-IN`/`hi-IN`/…; default `indic`), `output_format` `md`|`html`|`json` (not "markdown"), `content_type` `printed`|`handwritten`|`mixed`. Don't send `model`. The response gives `job_id`.
+  2. `GET /doc-ai/v1/job/{id}/status` → `pending`, `running`, then `completed`, `partially_completed`, `failed` or `rejected`.
+  3. `GET /doc-ai/v1/job/{id}/results` → JSON `documents[].pages[].blocks[] {text, reading_order, coordinates}` (gzip; fetch decompresses). Tables come back as HTML.
+  4. ZIP alternative: `GET /doc-ai/v1/job/{id}/download-url`.
 - Inputs: PDF, PNG, JPG/JPEG, TIFF, DOCX, or a ZIP of page images. Parse: 20 pages and 100 MiB per job. GIF is rejected.
 - Languages: 23, including `hi-IN`, `ta-IN`, `en-IN`. Handwriting is listed as a use case, but accuracy is not stated.
 - Price: Parse ₹0.50/page; Extract ₹1.00 (basic) or ₹2.50 (advanced) per page.

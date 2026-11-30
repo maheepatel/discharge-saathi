@@ -117,24 +117,33 @@ export function withinDischargeWindow(date: string, now = Date.now()): boolean {
   return Number.isFinite(t) && t >= now - 60 * DAY_MS && t <= now + 7 * DAY_MS;
 }
 
+// The patient fields every intake route shares.
+const patientFields = {
+  displayName: z.string().trim().min(1).max(80),
+  phone: z
+    .string()
+    .max(20)
+    .transform((v, ctx) => {
+      const e164 = normalizeIndianPhone(v);
+      if (!e164) {
+        ctx.addIssue({ code: "custom", message: "Enter a 10-digit Indian mobile number" });
+        return z.NEVER;
+      }
+      return e164;
+    }),
+  language: z.enum(LANGUAGES),
+  // Up to 60 days back (late entry) and 7 days ahead (planned discharge).
+  dischargeDate: z.iso.date().refine(withinDischargeWindow, "Discharge date must be within the last 60 days or next 7"),
+};
+
 export const IntakeDictationSchema = z
-  .object({
-    displayName: z.string().trim().min(1).max(80),
-    phone: z
-      .string()
-      .max(20)
-      .transform((v, ctx) => {
-        const e164 = normalizeIndianPhone(v);
-        if (!e164) {
-          ctx.addIssue({ code: "custom", message: "Enter a 10-digit Indian mobile number" });
-          return z.NEVER;
-        }
-        return e164;
-      }),
-    language: z.enum(LANGUAGES),
-    // Up to 60 days back (late entry) and 7 days ahead (planned discharge).
-    dischargeDate: z.iso.date().refine(withinDischargeWindow, "Discharge date must be within the last 60 days or next 7"),
-    text: z.string().trim().min(20).max(30_000),
-  })
+  .object({ ...patientFields, text: z.string().trim().min(20).max(30_000) })
   .strict();
 export type IntakeDictation = z.infer<typeof IntakeDictationSchema>;
+
+// Upload: the same patient fields as multipart text fields, plus the language
+// the document is written in (an OCR hint; English by default).
+export const IntakeUploadFieldsSchema = z
+  .object({ ...patientFields, docLanguage: z.enum(["en-IN", "hi-IN", "ta-IN"]).default("en-IN") })
+  .strict();
+export type IntakeUploadFields = z.infer<typeof IntakeUploadFieldsSchema>;

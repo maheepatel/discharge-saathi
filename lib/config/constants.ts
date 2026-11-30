@@ -11,7 +11,11 @@ export const MODEL = {
 } as const;
 
 export const LIMITS = {
+  // Storage bucket cap. One request is smaller: Vercel rejects bodies over
+  // 4.5 MB, so the upload form shrinks photos in the browser first.
   uploadMaxBytes: 10 * 1024 * 1024,
+  uploadRequestMaxBytes: 4 * 1024 * 1024,
+  docxMaxTextChars: 30_000,
   // Sarvam's REST speech-to-text fails above 30 s; longer notes need its batch API.
   audioMaxSeconds: 30,
   // Sarvam Bulbul REST text limit per request.

@@ -1,12 +1,17 @@
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { Icon } from "@/app/components/icons";
+import { Banner, Card, Chip, PageHeader, Stepper, cx } from "@/app/components/ui";
 import { requireStaffPage } from "@/lib/auth/guard";
 import { getLatestPlan } from "@/lib/db/plans";
 import { maskPhone } from "@/lib/text/normalize";
 
 export const metadata = { title: "Review draft" };
 
-// Read-only review: fields next to the original. Editing and Approve come in
-// build step 4.
+const LANGUAGE = { "hi-IN": "Hindi", "ta-IN": "Tamil" } as const;
+
+// Review screen: each part of the plan as its own card, next to the original.
+// Editing and Approve come in build step B1 (Part B).
 export default async function ConfirmPage({ params }: { params: Promise<{ patientId: string }> }) {
   const staff = await requireStaffPage();
   const { patientId } = await params;
@@ -14,101 +19,169 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
   if (!draft) notFound();
   const { patient, fields, rawText } = draft;
   const unsure = new Set(fields.uncertain);
-  const allUnsure = unsure.has("all");
+  const checkAll = unsure.has("all");
+  const flagged = (key: string) => checkAll || [...unsure].some((u) => u === key || u.startsWith(`${key}.`));
 
   return (
-    <main>
-      <h1 className="text-2xl font-bold">Review: {patient.display_name}</h1>
-      <p className="mt-1 text-sm text-muted">
-        {patient.language === "hi-IN" ? "Hindi" : "Tamil"} · {maskPhone(patient.phone_e164)} · discharged{" "}
-        {patient.discharge_date} · {draft.approved ? "Approved" : "Not approved: nothing has been sent"}
-      </p>
-      {allUnsure || fields.medicines.length === 0 ? (
-        <p className="mt-4 rounded-lg border border-amber-flag/30 bg-amber-50 p-3 text-sm text-amber-flag">
-          {fields.medicines.length === 0
-            ? "No fields could be read automatically. Fill the plan from the original before approving."
-            : "Every field needs checking against the original."}
-        </p>
+    <main className="space-y-6">
+      <Stepper steps={["Patient", "Plan", "Review", "Approve"]} current={2} />
+      <PageHeader
+        eyebrow="Review draft"
+        title={patient.display_name}
+        meta={
+          <>
+            <Chip tone="neutral" icon={<Icon.Globe size={14} />}>
+              {LANGUAGE[patient.language]}
+            </Chip>
+            <Chip tone="neutral" icon={<Icon.Phone size={14} />}>
+              {maskPhone(patient.phone_e164)}
+            </Chip>
+            <Chip tone="neutral" icon={<Icon.Calendar size={14} />}>
+              Discharged {patient.discharge_date}
+            </Chip>
+            {draft.approved ? <Chip tone="green">Approved</Chip> : <Chip tone="amber">Not sent to family</Chip>}
+          </>
+        }
+      />
+
+      {fields.medicines.length === 0 ? (
+        <Banner tone="red" title="Nothing could be read automatically">
+          Fill the plan from the original before approving.
+        </Banner>
+      ) : checkAll ? (
+        <Banner tone="amber" title="Check every field against the original">
+          Fields marked “Check” need a closer look.
+        </Banner>
       ) : null}
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="fields-h" className="rounded-lg border border-line bg-white p-5">
-          <h2 id="fields-h" className="font-semibold">
-            Extracted plan
-          </h2>
-          <dl className="mt-4 space-y-4 text-sm">
-            <Row label="Procedure" flagged={unsure.has("procedure")}>
-              {fields.procedure === "c-section" ? "C-section" : "Other"}
-            </Row>
-            <Row label="Medicines" flagged={[...unsure].some((u) => u.startsWith("medicines"))}>
-              {fields.medicines.length ? (
-                <ul className="space-y-1">
-                  {fields.medicines.map((m, i) => (
-                    <li key={i}>
-                      <span className="font-medium">{m.name}</span>
-                      {[m.dose, m.frequency, m.days ? `${m.days} days` : null].filter(Boolean).length
-                        ? ` · ${[m.dose, m.frequency, m.days ? `${m.days} days` : null].filter(Boolean).join(" · ")}`
-                        : ""}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <Empty />
-              )}
-            </Row>
-            <Row label="Wound care" flagged={unsure.has("woundCare")}>
-              <List items={fields.woundCare} />
-            </Row>
-            <Row label="Warning signs" flagged={unsure.has("warningSigns")}>
-              <List items={fields.warningSigns} />
-            </Row>
-            <Row label="Activity" flagged={unsure.has("activity")}>
-              <List items={fields.activity} />
-            </Row>
-            <Row label="Follow-up" flagged={unsure.has("followUpDate")}>
+      <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+        <div className="space-y-4">
+          <FieldCard icon={<Icon.Pill />} title="Medicines" count={fields.medicines.length} flagged={flagged("medicines")}>
+            {fields.medicines.length ? (
+              <ul className="divide-y divide-line">
+                {fields.medicines.map((m, i) => (
+                  <li key={i} className="flex flex-wrap items-center gap-2 py-2.5 first:pt-0 last:pb-0">
+                    <span className="mr-auto font-semibold">{m.name}</span>
+                    <Pill label="Dose" value={m.dose} />
+                    <Pill label="When" value={m.frequency} />
+                    <Pill label="Days" value={m.days ? String(m.days) : null} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Missing />
+            )}
+          </FieldCard>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FieldCard icon={<Icon.Bandage />} title="Wound care" flagged={flagged("woundCare")}>
+              <Bullets items={fields.woundCare} />
+            </FieldCard>
+            <FieldCard icon={<Icon.Alert />} title="Warning signs" flagged={flagged("warningSigns")} tone="red">
+              <Bullets items={fields.warningSigns} />
+            </FieldCard>
+            <FieldCard icon={<Icon.Activity />} title="Activity & diet" flagged={flagged("activity")}>
+              <Bullets items={fields.activity} />
+            </FieldCard>
+            <FieldCard icon={<Icon.Calendar />} title="Follow-up" flagged={flagged("followUpDate")}>
               {fields.followUpDate || fields.followUpWith ? (
-                [fields.followUpDate, fields.followUpWith].filter(Boolean).join(" · ")
+                <div>
+                  {fields.followUpDate ? <p className="text-lg font-bold tabular-nums">{fields.followUpDate}</p> : null}
+                  {fields.followUpWith ? <p className="text-sm text-muted">{fields.followUpWith}</p> : null}
+                </div>
               ) : (
-                <Empty />
+                <Missing />
               )}
-            </Row>
-            {fields.notes ? <Row label="Notes">{fields.notes}</Row> : null}
-          </dl>
-        </section>
-        <section aria-labelledby="orig-h" className="rounded-lg border border-line bg-white p-5">
-          <h2 id="orig-h" className="font-semibold">
-            Original
+            </FieldCard>
+          </div>
+
+          {fields.notes ? (
+            <FieldCard icon={<Icon.Note />} title="Notes">
+              <p className="text-sm">{fields.notes}</p>
+            </FieldCard>
+          ) : null}
+        </div>
+
+        <Card className="h-fit p-5 lg:sticky lg:top-24">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-muted">
+            <Icon.File size={18} /> Original
           </h2>
-          <p className="mt-4 text-sm leading-relaxed whitespace-pre-wrap">{rawText ?? "(uploaded document)"}</p>
-        </section>
+          <p className="mt-3 max-h-[70vh] overflow-auto text-sm leading-relaxed whitespace-pre-wrap">
+            {rawText ?? "(uploaded document)"}
+          </p>
+        </Card>
       </div>
     </main>
   );
 }
 
-function Row({ label, flagged, children }: { label: string; flagged?: boolean; children: React.ReactNode }) {
+function FieldCard({
+  icon,
+  title,
+  count,
+  flagged,
+  tone,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  count?: number;
+  flagged?: boolean;
+  tone?: "red";
+  children: ReactNode;
+}) {
   return (
-    <div>
-      <dt className="text-xs font-semibold tracking-wide text-muted uppercase">
-        {label}
-        {flagged ? <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 normal-case text-amber-flag">check</span> : null}
-      </dt>
-      <dd className="mt-1">{children}</dd>
-    </div>
+    <Card className={cx("p-4", flagged && "ring-2 ring-amber-flag/40")}>
+      <div className="mb-3 flex items-center gap-2">
+        <span
+          className={cx(
+            "grid size-8 place-items-center rounded-lg",
+            tone === "red" ? "bg-red-50 text-red-flag" : "bg-teal-50 text-brand",
+          )}
+        >
+          {icon}
+        </span>
+        <h2 className="font-semibold">{title}</h2>
+        {count !== undefined ? <span className="text-sm text-muted tabular-nums">{count}</span> : null}
+        {flagged ? (
+          <span className="ml-auto">
+            <Chip tone="amber">Check</Chip>
+          </span>
+        ) : null}
+      </div>
+      {children}
+    </Card>
   );
 }
 
-function List({ items }: { items: string[] }) {
-  if (!items.length) return <Empty />;
+function Pill({ label, value }: { label: string; value: string | null }) {
   return (
-    <ul className="list-disc space-y-1 pl-5">
+    <span
+      className={cx(
+        "inline-flex items-baseline gap-1 rounded-lg px-2 py-1 text-xs",
+        value ? "bg-paper" : "bg-amber-50 text-amber-flag",
+      )}
+    >
+      <span className="text-muted">{label}</span>
+      <span className="font-semibold">{value ?? "?"}</span>
+    </span>
+  );
+}
+
+function Bullets({ items }: { items: string[] }) {
+  if (!items.length) return <Missing />;
+  return (
+    <ul className="space-y-1.5 text-sm">
       {items.map((x, i) => (
-        <li key={i}>{x}</li>
+        <li key={i} className="flex gap-2">
+          <span className="mt-2 size-1.5 shrink-0 rounded-full bg-muted/60" aria-hidden />
+          {x}
+        </li>
       ))}
     </ul>
   );
 }
 
-function Empty() {
-  return <span className="text-muted">Not found in the original</span>;
+function Missing() {
+  return <p className="text-sm text-muted italic">Not in the original</p>;
 }
