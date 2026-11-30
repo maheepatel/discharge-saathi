@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { Icon } from "@/app/components/icons";
+import { goToLoginIfSignedOut } from "@/app/components/session";
 import { Banner, Button, Chip, cx } from "@/app/components/ui";
 
 type Result = { created: number; rejected: { row: number; reason: string }[] };
@@ -33,6 +34,7 @@ export function ExcelImport() {
       const fd = new FormData();
       fd.append("file", file, file.name);
       const res = await fetch("/api/intake/excel", { method: "POST", body: fd });
+      if (goToLoginIfSignedOut(res)) return;
       const data = (await res.json().catch(() => ({}))) as Partial<Result> & { error?: string };
       if (!res.ok) return setError(data.error ?? "Could not import the list.");
       setResult({ created: data.created ?? 0, rejected: data.rejected ?? [] });

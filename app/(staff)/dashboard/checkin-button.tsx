@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/app/components/icons";
+import { goToLoginIfSignedOut } from "@/app/components/session";
 
 // Demo button: send the due check-in now. A real scheduler replaces it later.
 export function CheckinButton({ patientId, day }: { patientId: string; day: 1 | 3 | 7 | 14 }) {
@@ -19,6 +20,7 @@ export function CheckinButton({ patientId, day }: { patientId: string; day: 1 | 
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ day }),
       });
+      if (goToLoginIfSignedOut(res)) return;
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
         setState("error");

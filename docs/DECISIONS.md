@@ -2,6 +2,10 @@
 
 Short records of choices that shape the code. Newest first.
 
+## D13. Sign in before anything; deny by default at the front door
+- `proxy.ts` + `routeAccess()`: a short public allow-list; everything else needs a staff session (real mode checks it with Supabase on every request). Pages and APIs still check again themselves, so a proxy mistake can't open data.
+- New routes are protected automatically; making one public is a deliberate code change with a test.
+
 ## D12. Google sign-in for staff, allow-listed by the staff table
 - Staff can use **Continue with Google** (Supabase OAuth, PKCE). Google only proves the email; access still needs a `staff` row made by an admin (`pnpm admin staff --google`). Anyone else is signed out at the callback.
 - Email + password stays as a fallback. Families never log in.

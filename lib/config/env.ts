@@ -27,7 +27,10 @@ const EnvSchema = z
     SARVAM_API_KEY: optional,
     WISPR_API_KEY: optional,
 
-    NEXT_PUBLIC_SUPABASE_URL: optional.refine((v) => v === undefined || URL.canParse(v), "must be a URL"),
+    // Keep only the origin: a copied ".../rest/v1/" suffix breaks every call.
+    NEXT_PUBLIC_SUPABASE_URL: optional
+      .refine((v) => v === undefined || URL.canParse(v), "must be a URL like https://<ref>.supabase.co")
+      .transform((v) => (v === undefined ? v : new URL(v).origin)),
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: optional,
     SUPABASE_SECRET_KEY: optional,
 

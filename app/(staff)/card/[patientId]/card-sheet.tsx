@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/app/components/icons";
+import { goToLoginIfSignedOut } from "@/app/components/session";
 import { Banner, Button } from "@/app/components/ui";
 import { LANGUAGE_INFO, type Language } from "@/lib/config/constants";
 
@@ -29,6 +30,7 @@ export function CardSheet({ patientId }: { patientId: string }) {
     setBusy(true);
     setError(null);
     const res = await fetch(`/api/patients/${patientId}/card`, { method: "POST" }).catch(() => null);
+    if (goToLoginIfSignedOut(res)) return;
     const data = (await res?.json().catch(() => ({}))) as Partial<Card> & { error?: string };
     setBusy(false);
     if (!res?.ok || !data.code) return setError(data?.error ?? "Could not create the card.");

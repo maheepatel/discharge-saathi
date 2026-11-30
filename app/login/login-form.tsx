@@ -5,7 +5,7 @@ import { signIn, signInDemo, type LoginState } from "./actions";
 
 const initial: LoginState = { error: null };
 
-export function LoginForm({ demoMode }: { demoMode: boolean }) {
+export function LoginForm({ demoMode, next }: { demoMode: boolean; next: string }) {
   const [state, formAction, pending] = useActionState(signIn, initial);
   const [demoState, demoAction, demoPending] = useActionState(signInDemo, initial);
   const error = demoMode ? demoState.error : state.error;
@@ -13,6 +13,7 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
   if (demoMode) {
     return (
       <form action={demoAction} className="space-y-4">
+        <input type="hidden" name="next" value={next} />
         <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-flag ring-1 ring-inset ring-amber-flag/25">
           Demo mode: made-up patients only. No real data, no messages sent.
         </p>
@@ -34,6 +35,7 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
 
   return (
     <form action={formAction} className="space-y-4">
+      <input type="hidden" name="next" value={next} />
       <div>
         <label htmlFor="email" className="block text-sm font-medium">
           Work email

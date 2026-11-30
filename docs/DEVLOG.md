@@ -30,6 +30,20 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
+### 2026-11-30 · Login-first route guard, Supabase setup fixes (`part-a`)
+- **Your error 1, `Invalid path specified in request URL`:** `NEXT_PUBLIC_SUPABASE_URL` ended in `/rest/v1/`.
+  - Fixed that one line in `.env.local`. The app (`env.ts`) and `scripts/admin.mjs` now keep only the origin, so it can't recur.
+  - The admin script now prints errors cleanly instead of crashing Node on Windows.
+- **Your error 2, `permission denied for table hospitals`:** newer Supabase projects don't grant API access to tables made in the SQL Editor.
+  - New migration `0005_api_grants.sql`: `service_role` (server) gets full access; `authenticated` (staff) gets select/insert/update, still limited by RLS to their hospital; `anon` gets nothing. It's in `setup-all.sql` too. **Run 0005 once in the SQL Editor.**
+- **Login before anything (D13):** `proxy.ts` is now the front door, with the rules in `lib/auth/route-access.ts` (deny by default, 24 tests).
+  - Public: `/`, `/login`, `/privacy`, `/terms`, `/auth/*`, `/start/*`. Self-authenticating: the WhatsApp webhook and family link APIs.
+  - Every other page → `/login?next=…`; every other API → 401. Real mode verifies the Supabase session (`getUser`) on each request.
+  - After sign-in (demo, email or Google) you go back to the page you wanted (`safeNextPath`).
+  - If a session ends mid-task, any 401 from the page's own requests sends you to sign in (`goToLoginIfSignedOut`).
+  - Tested live in real mode: `/dashboard`, `/intake`, `/card/…` and unknown pages redirect; staff APIs give 401; public pages give 200; the login screen shows "Please sign in to continue".
+- Tests: 254.
+
 ### 2026-11-30 · `4c7c348` Google sign-in, one-paste DB setup, full go-live guide (`part-a`)
 - **Google sign-in (D12):** `/auth/google` → Supabase OAuth (PKCE) → `/auth/callback`.
   - Only people with a `staff` row get in. Any other Google account is signed straight out with "not registered as hospital staff".

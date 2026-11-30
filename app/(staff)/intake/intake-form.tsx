@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/app/components/icons";
+import { goToLoginIfSignedOut } from "@/app/components/session";
 import { Banner, Button, Card, Chip, cx } from "@/app/components/ui";
 import { LANGUAGE_INFO, LANGUAGES, type Language } from "@/lib/config/constants";
 import { extractPatientDetails } from "@/lib/intake/patient-details";
@@ -142,6 +143,7 @@ export function IntakeForm({ today }: { today: string }) {
         res = await fetch("/api/intake/upload", { method: "POST", body: upload });
       }
 
+      if (goToLoginIfSignedOut(res)) return;
       const data = ((await res.json().catch(() => ({}))) ?? {}) as ApiError & { patientId?: string };
       if (!res.ok || !data.patientId) {
         setError(explain(data, "Could not create the draft."));

@@ -2,16 +2,17 @@ import { redirect } from "next/navigation";
 import { Icon } from "@/app/components/icons";
 import { SiteFooter } from "@/app/components/site-footer";
 import { Banner, Card } from "@/app/components/ui";
-import { LOGIN_ERRORS, type LoginError } from "@/lib/auth/redirect";
+import { LOGIN_ERRORS, safeNextPath, type LoginError } from "@/lib/auth/redirect";
 import { env } from "@/lib/config/env";
 import { getStaff } from "@/lib/http/require-staff";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Staff sign in" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  if (await getStaff()) redirect("/dashboard");
-  const { error } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
+  const { error, next: rawNext } = await searchParams;
+  const next = safeNextPath(rawNext);
+  if (await getStaff()) redirect(next);
   const message = error && error in LOGIN_ERRORS ? LOGIN_ERRORS[error as LoginError] : null;
 
   return (
@@ -22,6 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <Icon.Plus size={22} strokeWidth={2.5} />
           </span>
           <h1 className="mt-4 text-2xl font-bold tracking-tight">Staff sign in</h1>
+          {rawNext ? <p className="mt-1 text-sm font-medium text-amber-flag">Please sign in to continue.</p> : null}
           <p className="mt-1 mb-6 text-sm text-muted">For ward nurses and doctors. Families don&apos;t need an account.</p>
           {message ? (
             <div className="mb-4">
@@ -32,7 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <>
               {/* A plain link (not a form) so the CSP form-action rule allows the hop to Google. */}
               <a
-                href="/auth/google"
+                href={`/auth/google?next=${encodeURIComponent(next)}`}
                 className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white font-semibold transition hover:-translate-y-px hover:border-ink/25"
               >
                 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden>
@@ -48,7 +50,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               </div>
             </>
           ) : null}
-          <LoginForm demoMode={env.DEMO_MODE} />
+          <LoginForm demoMode={env.DEMO_MODE} next={next} />
         </Card>
         <ul className="mt-6 grid gap-2 text-sm text-muted sm:grid-cols-3">
           <li className="flex items-center gap-2"><Icon.Shield size={16} /> Nurse approves first</li>

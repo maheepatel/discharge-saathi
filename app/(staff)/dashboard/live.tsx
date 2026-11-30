@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/app/components/icons";
+import { goToLoginIfSignedOut } from "@/app/components/session";
 
 /** Refreshes the dashboard every 5 s while visible; runs the escalation sweep every 30 s. */
 export function AutoRefresh() {
@@ -12,7 +13,10 @@ export function AutoRefresh() {
     const timer = setInterval(async () => {
       if (document.visibilityState !== "visible") return;
       ticks += 1;
-      if (ticks % 6 === 0) await fetch("/api/escalation/run", { method: "POST" }).catch(() => {});
+      if (ticks % 6 === 0) {
+        const res = await fetch("/api/escalation/run", { method: "POST" }).catch(() => null);
+        if (goToLoginIfSignedOut(res)) return;
+      }
       router.refresh();
     }, 5000);
     return () => clearInterval(timer);
@@ -34,6 +38,7 @@ export function CalledButton({ flagId }: { flagId: string }) {
       onClick={async () => {
         setState("saving");
         const res = await fetch(`/api/flags/${flagId}/called`, { method: "POST" }).catch(() => null);
+        if (goToLoginIfSignedOut(res)) return;
         if (!res?.ok) return setState("error");
         router.refresh();
       }}
@@ -61,6 +66,7 @@ export function DemoTools({ patients, scenarios }: { patients: { id: string; nam
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ patientId, scenario }),
     }).catch(() => null);
+    if (goToLoginIfSignedOut(res)) return;
     const data = (await res?.json().catch(() => ({}))) as { level?: string; rules?: string[]; error?: string } | undefined;
     setBusy(false);
     if (!res?.ok) return setMsg(data?.error ?? "Could not simulate.");

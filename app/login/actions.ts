@@ -10,6 +10,7 @@ import { clientIp } from "@/lib/http/client-ip";
 import { HttpError } from "@/lib/http/errors";
 import { rateLimit } from "@/lib/http/rate-limit";
 import { log } from "@/lib/log";
+import { safeNextPath } from "@/lib/auth/redirect";
 
 export type LoginState = { error: string | null };
 
@@ -49,15 +50,15 @@ export async function signIn(_prev: LoginState, form: FormData): Promise<LoginSt
     log.warn("login_failed", { code: error.code ?? "unknown" });
     return { error: BAD_LOGIN };
   }
-  redirect("/dashboard");
+  redirect(safeNextPath(String(form.get("next") ?? "")));
 }
 
-export async function signInDemo(): Promise<LoginState> {
+export async function signInDemo(_prev: LoginState, form: FormData): Promise<LoginState> {
   const limited = await limitByIp();
   if (limited) return { error: limited };
   if (!env.DEMO_MODE) return { error: "Demo sign-in is turned off." };
   (await cookies()).set(DEMO_COOKIE, issueDemoSessionToken(), demoCookieOptions);
-  redirect("/dashboard");
+  redirect(safeNextPath(String(form.get("next") ?? "")));
 }
 
 export async function signOut(): Promise<void> {

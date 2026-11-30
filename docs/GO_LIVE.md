@@ -20,7 +20,7 @@
    - **Database password:** click **Generate**, then save it in your password manager
    - **Region:** **South Asia (Mumbai)**, so data stays in India
    - Click **Create new project** and wait about 2 minutes.
-3. Left sidebar → **Project Settings** (gear) → **Data API** → copy the **Project URL**.
+3. Left sidebar → **Project Settings** (gear) → **Data API** → copy the **Project URL**. Keep only `https://<ref>.supabase.co`, **without** `/rest/v1/` (the app now strips it anyway).
 4. **Project Settings → API Keys**:
    - **Publishable key** (`sb_publishable_…`) → copy
    - **Secret keys** → **Reveal** → copy (`sb_secret_…`)
@@ -163,6 +163,15 @@ Also put the test number on your hospital: Supabase **Table Editor → hospitals
 - A family's opt-in recorded (the discharge-card `START` code does this).
 
 ---
+
+## Troubleshooting
+
+| Error | Cause | Fix |
+|---|---|---|
+| `Invalid path specified in request URL` | The URL has `/rest/v1/` on the end | Use only `https://<ref>.supabase.co` (fixed automatically now) |
+| `permission denied for table …` | New Supabase projects don't grant API access to SQL-created tables | Run `supabase/migrations/0005_api_grants.sql` in the SQL Editor (already inside `setup-all.sql` for new projects) |
+| Google: "isn't registered as hospital staff" | No `staff` row for that email | `pnpm admin staff … --email <that email> --google` |
+| Google: `redirect_uri_mismatch` | The Google client is missing the Supabase callback | Add `https://<ref>.supabase.co/auth/v1/callback` in Google Cloud → Credentials |
 
 ## Before any real patient (not optional)
 - [ ] A clinician signs `content/rules/c-section.json` (marked DEMO today)

@@ -3,12 +3,13 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { env } from "@/lib/config/env";
+import { DEMO_COOKIE } from "@/lib/auth/cookies";
 import { signDemoSession, verifyDemoSession } from "@/lib/auth/demo-session";
 import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import { STAFF_ROLES, type StaffContext } from "@/lib/db/types";
 import { DEMO_STAFF } from "@/lib/demo/fixtures";
 
-export const DEMO_COOKIE = "ds_demo_session";
+export { DEMO_COOKIE };
 export const DEMO_SESSION_MS = 8 * 60 * 60 * 1000;
 
 // Random per process when DEMO_SESSION_SECRET isn't set. Kept on globalThis so
