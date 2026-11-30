@@ -73,7 +73,7 @@ Next.js 16 (App Router, Turbopack, `proxy.ts`) · TypeScript strict · Tailwind 
   - Webhook with signature check.
   - Sender → patient, approved plans only.
   - Voice → Sarvam STT → strict answers → rules → voice + text reply → flag.
-  - Tested pieces: Sarvam TTS ↔ STT, webhook handshake, signature refusal. **Not yet tested end to end from a phone.**
+  - **Tested end to end from a real phone (30 Nov):** "Hi" → Hindi voice note + text check-in.
 - Docker, judge README (env var names, never values), 10-slide explanatory deck (`deck/`, corporate style, no citations on slides), video script.
 
 ## 7. Pending
@@ -103,5 +103,6 @@ Next.js 16 (App Router, Turbopack, `proxy.ts`) · TypeScript strict · Tailwind 
 - Vercel request body limit is 4.5 MB: photos are shrunk in the browser.
 - WhatsApp free-form replies work only for 24 h after the family writes. Outside that window, use approved templates. The temporary token expires every 24 h.
 - Python heredocs eat `\b` and `\d` in regexes (they become control characters). Edit TS regexes with the Edit tool, then check for chr(8).
+- No WhatsApp messages arriving although Verify works? The WhatsApp account must list *your* app in `GET /{WABA_ID}/subscribed_apps`; fix with `POST /{WABA_ID}/subscribed_apps`. The webhook "Test" button sends a fake sample, not a real message. ngrok's address changes on every restart: update the Callback URL.
 - Sarvam TTS: send `model` and `output_audio_codec: "mp3"` (WhatsApp can't play WAV). Doc AI: `output_format: "md"`, not "markdown".
 - gpt-5 models: use `max_completion_tokens` and `reasoning_effort`; low effort made intake 4× faster.

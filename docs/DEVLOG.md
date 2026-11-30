@@ -24,6 +24,11 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 30 Nov 2026 (night): WhatsApp works end to end from a real phone
+- "Hi" to the test number +1 555 182 6105 → Hindi voice note + text check-in arrived on the owner's phone.
+- Fix was on Meta's side, not code: the WhatsApp account was linked only to Meta's own sample app. `POST /{WABA_ID}/subscribed_apps` linked our app; after that real messages reached the webhook.
+- Switched to a long-lived token (about 60 days) instead of the 24 h one.
+
 ## 30 Nov 2026 (evening): hands-free voice, readable WhatsApp, SMS fallback, samples, deck v2
 - **Hands-free intake:** say it once and every field fills: name spoken first ("Priya Sharma, 98765…") now fills too. Ending with "create draft", "submit", "done" or "bas" submits by itself. The box refocuses when you come back to the window. Spoken dose codes ("one-zero-one") read as 1-0-1.
 - **QR flow:** the card's QR opens WhatsApp with `START <code>` typed. The agent redeems the code (`redeemJoinCode`), links the phone as a family contact, sends a welcome, the medicine table and the first check-in question.
