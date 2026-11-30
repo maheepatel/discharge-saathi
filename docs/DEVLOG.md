@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · A4 flags, A5 escalation, A6 public site, hospital-style summary (`part-a`)
+### 2026-11-30 · `7c93580` A4 flags, A5 escalation, A6 public site, hospital-style summary (`part-a`)
 - **Bug fixed:** seeded demo patients gave a 404 because they had no plan. They now have approved plans, and a patient without a plan shows a "No plan yet" card instead of a 404.
 - **Discharge summary** redesigned like a hospital printout: patient block, ℞ table with **1-0-1** codes (`lib/text/dose-code.ts`, 20 tests), food column, duration, and a red "Return to hospital if" box. Stacked rows on phones.
 - **A4:** red-first flag cards with the reason, the family's words, the rule and **Mark called** (idempotent). The dashboard refreshes every 5 s while visible.
