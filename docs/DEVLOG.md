@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · Round 2 submission kit: Docker, README, deck, WhatsApp check (`part-a`)
+### 2026-11-30 · `3c145fa` Round 2 submission kit: Docker, README, deck, WhatsApp check (`part-a`)
 - **Docker:**
   - `Dockerfile` (multi-stage, Next.js `standalone`, non-root user, healthcheck), `docker-compose.yml` (no keys needed; optional `.env` at runtime) and `.dockerignore` (keeps every `.env*` out of the image).
   - `/api/health` (public). The production server was tested locally: health 200, home 200, `/dashboard` → login redirect, assets and security headers OK. Docker Desktop wasn't running, so `docker compose up` itself is still to be run.
