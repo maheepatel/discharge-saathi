@@ -2,6 +2,11 @@
 
 Short records of choices that shape the code. Newest first.
 
+## D9. Four languages; dictation fills the form
+- **Languages:** Hindi, Tamil, Kannada and English. Kannada text falls back to English wherever a reviewed translation doesn't exist yet. We never ship machine-translated medical text unreviewed.
+- **Wispr Flow** is used as a system-wide dictation app: it types into the focused box, so the app needs no SDK.
+- **Patient details** are read from the dictation by a pure, keyless parser in the browser. It only suggests: every filled field is tagged, and hand edits always win. No AI call is needed, so it's free, instant and private.
+
 ## D8. Sarvam Vision as OCR pre-pass for photos and Indic scans
 Sarvam Document AI (model `sarvam-vision`) parses PDF, JPG, PNG and TIFF in 23 languages, including Hindi and Tamil, for ₹0.50 a page. It is an async job API (upload, submit, poll, download). Documents stay on Sarvam's side for 8 days, and the processing region is not confirmed.
 - **Decision:** photos and Hindi/Tamil or handwritten scans go through Sarvam Vision Parse first. Claude then structures the text into `PlanFields`. Typed English PDFs and DOCX go straight to Claude (D3).

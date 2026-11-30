@@ -1,14 +1,14 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Icon } from "@/app/components/icons";
-import { Banner, Card, Chip, PageHeader, Stepper, cx } from "@/app/components/ui";
+import { Banner, Card, Chip, PageHeader, STEPS, Stepper, cx } from "@/app/components/ui";
 import { requireStaffPage } from "@/lib/auth/guard";
+import { LANGUAGE_INFO } from "@/lib/config/constants";
 import { getLatestPlan } from "@/lib/db/plans";
 import { maskPhone } from "@/lib/text/normalize";
 
 export const metadata = { title: "Review draft" };
 
-const LANGUAGE = { "hi-IN": "Hindi", "ta-IN": "Tamil" } as const;
 
 // Review screen: each part of the plan as its own card, next to the original.
 // Editing and Approve come in build step B1 (Part B).
@@ -24,14 +24,14 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
 
   return (
     <main className="space-y-6">
-      <Stepper steps={["Patient", "Plan", "Review", "Approve"]} current={2} />
+      <Stepper steps={STEPS} current={2} />
       <PageHeader
         eyebrow="Review draft"
         title={patient.display_name}
         meta={
           <>
             <Chip tone="neutral" icon={<Icon.Globe size={14} />}>
-              {LANGUAGE[patient.language]}
+              {LANGUAGE_INFO[patient.language].label}
             </Chip>
             <Chip tone="neutral" icon={<Icon.Phone size={14} />}>
               {maskPhone(patient.phone_e164)}

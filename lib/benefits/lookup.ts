@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LANGUAGES, type Language } from "@/lib/config/constants";
+import type { Language } from "@/lib/config/constants";
 
 // Benefit answers come ONLY from this cited table. The model's job is limited
 // to picking an intent from BENEFIT_INTENTS; it never writes the answer.
@@ -16,9 +16,23 @@ export const BENEFIT_INTENTS = [
 ] as const;
 export type BenefitIntent = (typeof BENEFIT_INTENTS)[number];
 
-const Localized = z.object(
-  Object.fromEntries(LANGUAGES.map((l) => [l, z.string().min(10)])) as Record<Language, z.ZodString>,
-);
+// Hindi, Tamil and English are required. Kannada is optional until a reviewed
+// translation exists; a missing language falls back to English.
+const Localized = z
+  .object({
+    "hi-IN": z.string().min(10),
+    "ta-IN": z.string().min(10),
+    "en-IN": z.string().min(10),
+    "kn-IN": z.string().min(10).optional(),
+  })
+  .strict();
+type LocalizedText = z.infer<typeof Localized>;
+
+function pick(t: LocalizedText, lang: Language): { text: string; language: Language } {
+  const text = t[lang];
+  return text ? { text, language: lang } : { text: t["en-IN"], language: "en-IN" };
+}
+
 
 const EntrySchema = z
   .object({
@@ -49,6 +63,8 @@ export type BenefitAnswer = {
   source: string | null;
   sourceUrl: string | null;
   certainty: "high" | "depends" | "never_promise" | "fallback";
+  /** The language the text is actually in (English when a translation is missing). */
+  language: Language;
 };
 
 export function parseBenefitsTable(raw: unknown): BenefitsTable {
@@ -64,11 +80,11 @@ export function parseBenefitsTable(raw: unknown): BenefitsTable {
 export function lookupBenefit(table: BenefitsTable, intent: BenefitIntent, lang: Language): BenefitAnswer {
   const entry = intent === "unknown" ? undefined : table.entries.find((e) => e.intent === intent);
   if (!entry) {
-    return { intent: "unknown", text: table.fallback[lang], source: null, sourceUrl: null, certainty: "fallback" };
+    return { intent: "unknown", ...pick(table.fallback, lang), source: null, sourceUrl: null, certainty: "fallback" };
   }
   return {
     intent: entry.intent,
-    text: entry.answer[lang],
+    ...pick(entry.answer, lang),
     source: entry.source,
     sourceUrl: entry.sourceUrl,
     certainty: entry.certainty,

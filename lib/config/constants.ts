@@ -40,9 +40,22 @@ export const SARVAM = {
   sttModel: "saaras:v3",
   sttMode: "codemix",
   ttsModel: "bulbul:v4-flash",
-  speakers: { "hi-IN": "aparna_hi_customer", "ta-IN": "gokul_ta_narration" },
+  // kn-IN and en-IN voices: pick a bulbul:v4 speaker ID from docs.sarvam.ai before
+  // use (a wrong ID returns 400). null = no voice yet; send text only.
+  speakers: { "hi-IN": "aparna_hi_customer", "ta-IN": "gokul_ta_narration", "kn-IN": null, "en-IN": null } as Record<
+    Language,
+    string | null
+  >,
   ttsSampleRate: 16000,
 } as const;
 
-export const LANGUAGES = ["hi-IN", "ta-IN"] as const;
+export const LANGUAGES = ["hi-IN", "ta-IN", "kn-IN", "en-IN"] as const;
 export type Language = (typeof LANGUAGES)[number];
+
+// One source for how each language is shown on every screen.
+export const LANGUAGE_INFO: Record<Language, { label: string; native: string; short: string }> = {
+  "hi-IN": { label: "Hindi", native: "हिंदी", short: "हिं" },
+  "ta-IN": { label: "Tamil", native: "தமிழ்", short: "த" },
+  "kn-IN": { label: "Kannada", native: "ಕನ್ನಡ", short: "ಕ" },
+  "en-IN": { label: "English", native: "English", short: "En" },
+};

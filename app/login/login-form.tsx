@@ -13,13 +13,13 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
   if (demoMode) {
     return (
       <form action={demoAction} className="space-y-4">
-        <p className="rounded-lg border border-amber-flag/30 bg-amber-50 p-3 text-sm text-amber-flag">
+        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-flag ring-1 ring-inset ring-amber-flag/25">
           Demo mode: made-up patients only. No real data, no messages sent.
         </p>
         <button
           type="submit"
           disabled={demoPending}
-          className="h-12 w-full rounded-lg bg-brand font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+          className="h-12 w-full rounded-xl bg-brand font-semibold text-white transition hover:-translate-y-px hover:bg-brand-dark active:translate-y-px disabled:opacity-60"
         >
           {demoPending ? "Signing in…" : "Continue as demo nurse"}
         </button>
@@ -44,7 +44,7 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
           type="email"
           autoComplete="username"
           required
-          className="mt-1 h-12 w-full rounded-lg border border-line bg-white px-3"
+          className="mt-1 h-12 w-full rounded-xl border border-line bg-white px-3 focus:border-brand"
         />
       </div>
       <div>
@@ -58,7 +58,7 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
           autoComplete="current-password"
           required
           minLength={8}
-          className="mt-1 h-12 w-full rounded-lg border border-line bg-white px-3"
+          className="mt-1 h-12 w-full rounded-xl border border-line bg-white px-3 focus:border-brand"
         />
       </div>
       {error ? (
@@ -69,7 +69,7 @@ export function LoginForm({ demoMode }: { demoMode: boolean }) {
       <button
         type="submit"
         disabled={pending}
-        className="h-12 w-full rounded-lg bg-brand font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+        className="h-12 w-full rounded-xl bg-brand font-semibold text-white transition hover:-translate-y-px hover:bg-brand-dark active:translate-y-px disabled:opacity-60"
       >
         {pending ? "Signing in…" : "Sign in"}
       </button>

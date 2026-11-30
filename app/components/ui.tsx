@@ -170,6 +170,9 @@ export function Banner({ tone, title, children }: { tone: "amber" | "red" | "bra
 
 // ---------- Steps ----------
 
+/** The intake journey, shown the same on every screen. */
+export const STEPS = ["Plan", "Patient", "Review", "Approve"] as const;
+
 export function Stepper({ steps, current }: { steps: readonly string[]; current: number }) {
   return (
     <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label="Progress">

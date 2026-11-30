@@ -18,6 +18,7 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `docs/team/PART_A_LEAD.md` | **Person A's brief**: tasks A1–A8, files, tests, git workflow | A |
 | `docs/team/PART_B_TEAMMATE.md` | **Person B's brief**: tasks B1–B8, files, tests, git workflow | B |
 | `docs/FILES.md` | This index | Shared |
+| `docs/DEVLOG.md` | Development history, newest first; add an entry with every push | Shared |
 | `docs/BUILD_MAP.md` | Original architecture, files and build order | Shared |
 | `docs/SETUP.md` | Accounts and keys, step by step (Anthropic, Sarvam, Supabase, Meta, Vercel) | Shared |
 | `docs/ENGINEERING.md` | How we write, test and review code | Shared |
@@ -118,6 +119,7 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `lib/intake/validate-upload.ts` | Magic bytes + size | A | ✅ |
 | `lib/intake/read-upload.ts`, `notes.ts` | Picks DOCX / OCR / direct; failure notes for the nurse | A | ✅ |
 | `lib/intake/parse-docx.ts` | DOCX → text | A | ✅ |
+| `lib/intake/patient-details.ts` | Name, phone, language, discharge date from dictation (keyless) | A | ✅ |
 | `lib/intake/parse-excel.ts` | ⬜ Excel rows | A | ⬜ A2 |
 | `lib/ocr/sarvam-vision.ts` | Sarvam Document AI client (REST, 60 s cap) | A | ✅ |
 | `lib/triage/rules-engine.ts`, `types.ts` | `triage()` and the rulebook schema: **the safety core** | Shared (tests required) | ✅ |
@@ -148,6 +150,7 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 |---|---|---|---|
 | `supabase/migrations/0001_init.sql` | Tables, RLS, private storage bucket | Shared | ✅ |
 | `supabase/migrations/0002_identity_and_whatsapp.sql` | Contacts, join codes, unmatched senders, hospital WhatsApp number, staff alert phone, audit insert policy | Shared | 🟡 written, **not yet run** |
+| `supabase/migrations/0003_more_languages.sql` | Kannada + English allowed on patients | Shared | 🟡 not yet run |
 | `supabase/seed.sql` | Made-up hospital and patients | Shared | ✅ |
 
 ## 7. Tests (`tests/`)

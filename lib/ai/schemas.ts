@@ -144,6 +144,6 @@ export type IntakeDictation = z.infer<typeof IntakeDictationSchema>;
 // Upload: the same patient fields as multipart text fields, plus the language
 // the document is written in (an OCR hint; English by default).
 export const IntakeUploadFieldsSchema = z
-  .object({ ...patientFields, docLanguage: z.enum(["en-IN", "hi-IN", "ta-IN"]).default("en-IN") })
+  .object({ ...patientFields, docLanguage: z.enum(["en-IN", "hi-IN", "ta-IN", "kn-IN"]).default("en-IN") })
   .strict();
 export type IntakeUploadFields = z.infer<typeof IntakeUploadFieldsSchema>;

@@ -9,7 +9,7 @@ import { z } from "zod";
 
 const BASE = "https://api.sarvam.ai/doc-ai/v1";
 
-export type OcrLanguage = "en-IN" | "hi-IN" | "ta-IN";
+export type OcrLanguage = "en-IN" | "hi-IN" | "ta-IN" | "kn-IN";
 export type OcrResult = { ok: true; text: string; partial: boolean } | { ok: false; reason: "timeout" | "api_error" | "empty" };
 
 const SubmitSchema = z.object({ job_id: z.string().min(1) });

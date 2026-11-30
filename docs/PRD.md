@@ -14,7 +14,7 @@
 
 **One line:** a voice-first follow-up assistant that walks families through post-discharge recovery in Hindi and Tamil and alerts the ward nurse the moment something looks wrong.
 
-Discharge-Saathi turns a hospital discharge summary into a nurse-approved care plan. The family hears it as WhatsApp voice notes in Hindi or Tamil, answers voice check-ins on days 1, 3, 7 and 14, and gets warning signs flagged red, amber or green by rules the surgeon signed. Nurses see red cases first.
+Discharge-Saathi turns a hospital discharge summary into a nurse-approved care plan. The family hears it as WhatsApp voice notes in Hindi, Tamil, Kannada or English, answers voice check-ins on days 1, 3, 7 and 14, and gets warning signs flagged red, amber or green by rules the surgeon signed. Nurses see red cases first.
 
 We start with one procedure, the C-section, because it is common, has clear warning signs (fever, wound discharge, bleeding, pain) and a defined follow-up window.
 

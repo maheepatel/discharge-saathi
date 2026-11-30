@@ -1,7 +1,7 @@
 {
   "version": "0.1.0",
   "reviewedOn": "2026-11-29",
-  "reviewNote": "Re-check every row against the current NHA, IRDAI and state documents before real use. Some rules were read from state-hosted copies because nha.gov.in blocked automated reading.",
+  "reviewNote": "Re-check every row against the current NHA, IRDAI and state documents before real use. Some rules were read from state-hosted copies because nha.gov.in blocked automated reading. English answers added 30 Nov 2026 (translated from the Hindi; re-check). Kannada answers are not written yet: Kannada falls back to English until a reviewed translation is added.",
   "helplines": {
     "pmjay": "14555",
     "insurance": "155255",
@@ -17,7 +17,8 @@
       "sourceUrl": "https://sha.uk.gov.in/ScannedDocs/WebSite/Uploads/CLAIM_ADJ/Claims%20Adjudication%20FAQs.pdf",
       "answer": {
         "hi-IN": "Ayushman Bharat mein discharge ke 15 din tak dawai, jaanch aur follow-up package mein shamil hain, aur operation se judi takleef ka ilaaj bhi. Iske liye paise na dein. Ayushman Mitra desk se baat karein ya 14555 par call karein. Agar paise de diye hain to raseed sambhal kar rakhein.",
-        "ta-IN": "ஆயுஷ்மான் பாரத் திட்டத்தில் டிஸ்சார்ஜ் ஆன 15 நாள் வரை மருந்து, பரிசோதனை, ஃபாலோ-அப் அனைத்தும் சேர்க்கப்பட்டுள்ளன. அறுவை சிகிச்சையால் வரும் பிரச்சனைக்கான சிகிச்சையும் சேரும். இதற்கு பணம் கொடுக்க வேண்டாம். ஆயுஷ்மான் மித்ரா மையத்தில் கேளுங்கள் அல்லது 14555 அழையுங்கள். பணம் கொடுத்திருந்தால் ரசீதை வைத்துக்கொள்ளுங்கள்."
+        "ta-IN": "ஆயுஷ்மான் பாரத் திட்டத்தில் டிஸ்சார்ஜ் ஆன 15 நாள் வரை மருந்து, பரிசோதனை, ஃபாலோ-அப் அனைத்தும் சேர்க்கப்பட்டுள்ளன. அறுவை சிகிச்சையால் வரும் பிரச்சனைக்கான சிகிச்சையும் சேரும். இதற்கு பணம் கொடுக்க வேண்டாம். ஆயுஷ்மான் மித்ரா மையத்தில் கேளுங்கள் அல்லது 14555 அழையுங்கள். பணம் கொடுத்திருந்தால் ரசீதை வைத்துக்கொள்ளுங்கள்.",
+        "en-IN": "Under Ayushman Bharat, medicines, tests and follow-up for 15 days after discharge are part of the package, and so is treatment for problems from the operation. Do not pay for these. Talk to the Ayushman Mitra desk or call 14555. If you have already paid, keep the receipt."
       }
     },
     {
@@ -28,7 +29,8 @@
       "sourceUrl": "https://bimabharosa.irdai.gov.in",
       "answer": {
         "hi-IN": "Zyadatar health insurance policy discharge ke baad 30 se 60 din tak ka kharcha deti hain. Yeh aapki policy par nirbhar hai. Apni bima company ko call karein. Mana karein to Bima Bharosa 155255 par shikayat karein.",
-        "ta-IN": "பெரும்பாலான காப்பீட்டு பாலிசிகள் டிஸ்சார்ஜுக்குப் பின் 30 முதல் 60 நாள் வரை செலவை ஏற்கும். இது உங்கள் பாலிசியைப் பொறுத்தது. உங்கள் காப்பீட்டு நிறுவனத்தை அழையுங்கள். மறுத்தால் பீமா பரோசா 155255 இல் புகார் செய்யுங்கள்."
+        "ta-IN": "பெரும்பாலான காப்பீட்டு பாலிசிகள் டிஸ்சார்ஜுக்குப் பின் 30 முதல் 60 நாள் வரை செலவை ஏற்கும். இது உங்கள் பாலிசியைப் பொறுத்தது. உங்கள் காப்பீட்டு நிறுவனத்தை அழையுங்கள். மறுத்தால் பீமா பரோசா 155255 இல் புகார் செய்யுங்கள்.",
+        "en-IN": "Most health insurance policies cover costs for 30 to 60 days after discharge. It depends on your policy. Call your insurance company. If they refuse, complain to Bima Bharosa on 155255."
       }
     },
     {
@@ -39,7 +41,8 @@
       "sourceUrl": "https://irdai.gov.in",
       "answer": {
         "hi-IN": "Bima company ko hospital ki request ke 3 ghante ke andar final approval dena hota hai. Usse zyada der hui to us der ka extra kharcha bima company deti hai, aap nahi.",
-        "ta-IN": "மருத்துவமனை கோரிய 3 மணி நேரத்துக்குள் காப்பீட்டு நிறுவனம் இறுதி ஒப்புதல் தர வேண்டும். தாமதமானால் அதனால் வரும் கூடுதல் கட்டணத்தை காப்பீட்டு நிறுவனமே செலுத்த வேண்டும், நீங்கள் அல்ல."
+        "ta-IN": "மருத்துவமனை கோரிய 3 மணி நேரத்துக்குள் காப்பீட்டு நிறுவனம் இறுதி ஒப்புதல் தர வேண்டும். தாமதமானால் அதனால் வரும் கூடுதல் கட்டணத்தை காப்பீட்டு நிறுவனமே செலுத்த வேண்டும், நீங்கள் அல்ல.",
+        "en-IN": "The insurance company must give final approval within 3 hours of the hospital's request. If it takes longer, the insurance company pays the extra cost of the delay, not you."
       }
     },
     {
@@ -50,7 +53,8 @@
       "sourceUrl": "https://consumerhelpline.gov.in/public/contact",
       "answer": {
         "hi-IN": "Bina kisi yojana ya bima ke, kanoon ke hisaab se yeh ilaaj apne aap muft nahi hota. Hospital se likhit mein fees maaf karne ki request karein. Sarkari hospital mein ilaaj muft hai. Laaparwahi lage to 1915 par salah lein.",
-        "ta-IN": "எந்தத் திட்டமோ காப்பீடோ இல்லையென்றால், சட்டப்படி இந்த சிகிச்சை தானாக இலவசம் ஆகாது. கட்டணத் தள்ளுபடியை எழுத்துமூலம் கேளுங்கள். அரசு மருத்துவமனையில் சிகிச்சை இலவசம். அலட்சியம் என்று தோன்றினால் 1915 அழைத்து ஆலோசனை பெறுங்கள்."
+        "ta-IN": "எந்தத் திட்டமோ காப்பீடோ இல்லையென்றால், சட்டப்படி இந்த சிகிச்சை தானாக இலவசம் ஆகாது. கட்டணத் தள்ளுபடியை எழுத்துமூலம் கேளுங்கள். அரசு மருத்துவமனையில் சிகிச்சை இலவசம். அலட்சியம் என்று தோன்றினால் 1915 அழைத்து ஆலோசனை பெறுங்கள்.",
+        "en-IN": "Without a scheme or insurance, the law does not make this treatment free. Ask the hospital in writing to waive the fees. Treatment in government hospitals is free. If you suspect negligence, get advice on 1915."
       }
     },
     {
@@ -61,7 +65,8 @@
       "sourceUrl": "https://clinicalestablishments.mohfw.gov.in/sites/default/files/2023-06/3181.pdf",
       "answer": {
         "hi-IN": "Aapko apne records, reports aur itemised bill ki copy lene ka haq hai. Likhit request ke 72 ghante ke andar doctor ko records dene hote hain.",
-        "ta-IN": "உங்கள் பதிவுகள், அறிக்கைகள், விரிவான பில் நகல்களைப் பெற உங்களுக்கு உரிமை உண்டு. எழுத்துமூல கோரிக்கையிலிருந்து 72 மணி நேரத்துக்குள் மருத்துவர் பதிவுகளைத் தர வேண்டும்."
+        "ta-IN": "உங்கள் பதிவுகள், அறிக்கைகள், விரிவான பில் நகல்களைப் பெற உங்களுக்கு உரிமை உண்டு. எழுத்துமூல கோரிக்கையிலிருந்து 72 மணி நேரத்துக்குள் மருத்துவர் பதிவுகளைத் தர வேண்டும்.",
+        "en-IN": "You have the right to a copy of your records, reports and itemised bill. The doctor must give the records within 72 hours of a written request."
       }
     },
     {
@@ -72,7 +77,8 @@
       "sourceUrl": "https://clinicalestablishments.mohfw.gov.in/sites/default/files/2023-06/3181.pdf",
       "answer": {
         "hi-IN": "Nahi, aap dawai kahin se bhi le sakte hain. Jan Aushadhi Kendra par dawaiyan aam taur par 50 se 80 pratishat sasti hoti hain.",
-        "ta-IN": "இல்லை, மருந்தை எங்கு வேண்டுமானாலும் வாங்கலாம். ஜன் ஔஷதி மையங்களில் மருந்துகள் பொதுவாக 50 முதல் 80 சதவீதம் மலிவு."
+        "ta-IN": "இல்லை, மருந்தை எங்கு வேண்டுமானாலும் வாங்கலாம். ஜன் ஔஷதி மையங்களில் மருந்துகள் பொதுவாக 50 முதல் 80 சதவீதம் மலிவு.",
+        "en-IN": "No, you can buy medicines anywhere. Medicines at Jan Aushadhi Kendras are usually 50 to 80 percent cheaper."
       }
     },
     {
@@ -83,12 +89,14 @@
       "sourceUrl": "https://nhm.gov.in",
       "answer": {
         "hi-IN": "Sarkari hospital mein delivery, C-section, dawai, jaanch, khoon, khana aur ghar tak transport muft hai. Bimar bachche ka ilaaj ek saal tak muft hai. JSY aur PMMVY ki rakam ke liye apni ASHA didi se poochhein.",
-        "ta-IN": "அரசு மருத்துவமனையில் பிரசவம், சிசேரியன், மருந்து, பரிசோதனை, ரத்தம், உணவு, வீட்டுக்கு வாகனம் அனைத்தும் இலவசம். நோயுற்ற குழந்தைக்கு ஒரு வயது வரை சிகிச்சை இலவசம். உதவித் தொகைக்கு உங்கள் ஆஷா பணியாளரிடம் கேளுங்கள்."
+        "ta-IN": "அரசு மருத்துவமனையில் பிரசவம், சிசேரியன், மருந்து, பரிசோதனை, ரத்தம், உணவு, வீட்டுக்கு வாகனம் அனைத்தும் இலவசம். நோயுற்ற குழந்தைக்கு ஒரு வயது வரை சிகிச்சை இலவசம். உதவித் தொகைக்கு உங்கள் ஆஷா பணியாளரிடம் கேளுங்கள்.",
+        "en-IN": "In government hospitals, delivery, C-section, medicines, tests, blood, food and transport home are free. Treatment for a sick baby is free for one year. Ask your ASHA worker about JSY and PMMVY payments."
       }
     }
   ],
   "fallback": {
     "hi-IN": "Iske baare mein pakki jaankari ke liye hospital ke help desk se baat karein, ya Ayushman Bharat ke liye 14555 par call karein.",
-    "ta-IN": "இதைப் பற்றிய சரியான தகவலுக்கு மருத்துவமனை உதவி மையத்தைக் கேளுங்கள், அல்லது ஆயுஷ்மான் பாரத்துக்கு 14555 அழையுங்கள்."
+    "ta-IN": "இதைப் பற்றிய சரியான தகவலுக்கு மருத்துவமனை உதவி மையத்தைக் கேளுங்கள், அல்லது ஆயுஷ்மான் பாரத்துக்கு 14555 அழையுங்கள்.",
+    "en-IN": "For a definite answer, please talk to the hospital help desk, or call 14555 for Ayushman Bharat."
   }
 }

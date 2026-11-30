@@ -13,13 +13,13 @@ import {
   type Tone,
 } from "@/app/components/ui";
 import { requireStaffPage } from "@/lib/auth/guard";
+import { LANGUAGE_INFO as LANGUAGE } from "@/lib/config/constants";
 import { listOpenFlags, listPatients } from "@/lib/db/queries";
 import type { PatientRow, PatientStatus } from "@/lib/db/types";
 import { maskPhone } from "@/lib/text/normalize";
 
 export const metadata = { title: "Dashboard" };
 
-const LANGUAGE = { "hi-IN": { short: "हिं", label: "Hindi" }, "ta-IN": { short: "த", label: "Tamil" } } as const;
 
 const STATUS: Record<PatientStatus, { label: string; tone: Tone }> = {
   draft: { label: "Review draft", tone: "amber" },

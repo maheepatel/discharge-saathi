@@ -44,3 +44,20 @@ describe("benefits table", () => {
     expect(() => parseBenefitsTable(dup)).toThrow(/Duplicate/);
   });
 });
+
+describe("languages beyond Hindi and Tamil", () => {
+
+  it("answers in English", () => {
+    const a = lookupBenefit(table, "pmjay_extra_charge", "en-IN");
+    expect(a.language).toBe("en-IN");
+    expect(a.text).toContain("14555");
+  });
+  it("falls back to English for Kannada until a reviewed translation exists", () => {
+    const a = lookupBenefit(table, "pmjay_extra_charge", "kn-IN");
+    expect(a.language).toBe("en-IN");
+    expect(a.text.length).toBeGreaterThan(10);
+  });
+  it("the fallback answer also falls back", () => {
+    expect(lookupBenefit(table, "unknown", "kn-IN").language).toBe("en-IN");
+  });
+});
