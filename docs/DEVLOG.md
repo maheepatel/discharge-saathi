@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · WhatsApp voice agent, Approve, system-design slide; main updated
+### 2026-11-30 · `c4e99e5` WhatsApp voice agent, Approve, system-design slide; main updated
 - **WhatsApp voice agent** (`lib/agent/*`, `app/api/whatsapp/webhook`):
   - **GET** handshake (constant-time verify token). **POST** checks Meta's signature over the raw body, answers 200 at once, and does the work in `after()`.
   - It finds the patient by the sender's WhatsApp number. Strangers get a generic reply with no data, and unapproved plans get "being prepared".
