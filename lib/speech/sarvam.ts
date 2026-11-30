@@ -1,0 +1,65 @@
+import "server-only";
+import { env } from "@/lib/config/env";
+import { SARVAM, type Language } from "@/lib/config/constants";
+import { log } from "@/lib/log";
+
+// Sarvam speech: Saaras speech-to-text (code-mixed Indian speech) and Bulbul
+// text-to-speech. Both return null on any failure so the agent falls back to
+// text, never silence.
+
+export async function speechToText(audio: Uint8Array, mime: string, lang: Language, requestId: string): Promise<string | null> {
+  if (!env.SARVAM_API_KEY) return null;
+  const form = new FormData();
+  const ext = mime.includes("ogg") ? "ogg" : mime.includes("mpeg") ? "mp3" : mime.includes("wav") ? "wav" : "audio";
+  form.append("file", new Blob([audio as BlobPart], { type: mime.split(";")[0] }), `note.${ext}`);
+  form.append("model", SARVAM.sttModel);
+  form.append("mode", SARVAM.sttMode);
+  form.append("language_code", lang);
+  try {
+    const res = await fetch(`${SARVAM.baseUrl}/speech-to-text`, {
+      method: "POST",
+      headers: { "api-subscription-key": env.SARVAM_API_KEY },
+      body: form,
+      signal: AbortSignal.timeout(30_000),
+    });
+    const json = (await res.json().catch(() => null)) as { transcript?: string; error?: { message?: string } } | null;
+    if (!res.ok || !json?.transcript) {
+      log.warn("stt_failed", { requestId, status: res.status, error: json?.error?.message?.slice(0, 120) ?? "" });
+      return null;
+    }
+    return json.transcript.trim() || null;
+  } catch {
+    log.warn("stt_failed", { requestId, status: 0 });
+    return null;
+  }
+}
+
+/** Returns MP3 bytes (WhatsApp plays audio/mpeg), or null when this language has no voice yet. */
+export async function textToSpeech(text: string, lang: Language, requestId: string): Promise<Uint8Array | null> {
+  const speaker = SARVAM.speakers[lang];
+  if (!env.SARVAM_API_KEY || !speaker) return null;
+  try {
+    const res = await fetch(`${SARVAM.baseUrl}/text-to-speech`, {
+      method: "POST",
+      headers: { "api-subscription-key": env.SARVAM_API_KEY, "content-type": "application/json" },
+      body: JSON.stringify({
+        text: text.slice(0, 1500),
+        language_code: lang,
+        target_language_code: lang,
+        model: SARVAM.ttsModel,
+        speaker,
+        output_audio_codec: "mp3",
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    const json = (await res.json().catch(() => null)) as { audios?: string[]; error?: { message?: string } } | null;
+    if (!res.ok || !json?.audios?.[0]) {
+      log.warn("tts_failed", { requestId, status: res.status, error: json?.error?.message?.slice(0, 120) ?? "" });
+      return null;
+    }
+    return new Uint8Array(Buffer.from(json.audios[0], "base64"));
+  } catch {
+    log.warn("tts_failed", { requestId, status: 0 });
+    return null;
+  }
+}

@@ -30,6 +30,20 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
+### 2026-11-30 · WhatsApp voice agent, Approve, system-design slide; main updated
+- **WhatsApp voice agent** (`lib/agent/*`, `app/api/whatsapp/webhook`):
+  - **GET** handshake (constant-time verify token). **POST** checks Meta's signature over the raw body, answers 200 at once, and does the work in `after()`.
+  - It finds the patient by the sender's WhatsApp number. Strangers get a generic reply with no data, and unapproved plans get "being prepared".
+  - Voice notes are downloaded (only from Meta's CDN, max 5 MB) and transcribed with **Sarvam Saaras**.
+  - OpenAI fills a strict yes / no / not-said form (`AnswerExtractionSchema`). `detectEmergency` and the signed rules decide red, amber or green.
+  - It asks only for missing answers, at most twice, then amber.
+  - Replies are fixed templates in 4 languages, as **Sarvam Bulbul MP3 voice + text**. Red and amber raise a dashboard flag.
+  - Tested: live Sarvam TTS (MP3) → STT round-trip in Hindi; webhook handshake 200 / 403, unsigned POST 401. 9 new agent tests.
+- **Approve** (minimal B1): an "Approve plan" button on the review page, `POST /api/plans/[id]/approve`. It sets `approved_by` + `approved_at`, patient → approved, writes `audit_log`, and is idempotent. A plan needs at least one medicine.
+- **Deck:** slide 5 is now a **system-design diagram** (hospital → app with login gate, AI → strict form, Supabase, rules in code, voice agent → OpenAI, Sarvam, WhatsApp → family). Lint 100 async / 96 live (the diagram is meant to be studied). PDF regenerated.
+- **main** fast-forwarded to `part-a`: the full app, Docker and README with every env var name and where to get its value.
+- **Wispr Flow:** "Create your organization" is Wispr's team/API product. The app only needs the free Flow desktop app (see SUBMISSION.md).
+
 ### 2026-11-30 · `3c145fa` Round 2 submission kit: Docker, README, deck, WhatsApp check (`part-a`)
 - **Docker:**
   - `Dockerfile` (multi-stage, Next.js `standalone`, non-root user, healthcheck), `docker-compose.yml` (no keys needed; optional `.env` at runtime) and `.dockerignore` (keeps every `.env*` out of the image).

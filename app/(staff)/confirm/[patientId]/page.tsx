@@ -9,6 +9,7 @@ import { getLatestPlan } from "@/lib/db/plans";
 import { getHospital } from "@/lib/db/hospital";
 import { doseCode } from "@/lib/text/dose-code";
 import { maskPhone } from "@/lib/text/normalize";
+import { ApproveButton } from "./approve-button";
 
 export const metadata = { title: "Discharge summary" };
 
@@ -45,6 +46,8 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
             <ButtonLink href={`/card/${patient.id}`} kind="secondary">
               <Icon.File size={18} /> Print discharge card
             </ButtonLink>
+          ) : draft.hasPlan ? (
+            <ApproveButton patientId={patient.id} />
           ) : undefined
         }
       />

@@ -18,6 +18,23 @@ Deadline: **30 Nov 2026, 11:59 PM**. Aim to submit by early evening, since uploa
 - [ ] Close the Dependabot PRs without merging (they'd add `dependabot[bot]` as a contributor)
 - [ ] Test on your machine: open Docker Desktop, then `docker compose up --build` → http://localhost:3000
 
+## Test the WhatsApp voice agent (15 min)
+1. `pnpm dev` (real mode, port 3000). **New discharge** → dictate a made-up patient with **your own WhatsApp number** (one of Meta's verified recipients) → **Approve plan**.
+2. A public URL for your laptop: `ngrok http 3000` → copy the `https://….ngrok-free.app` address.
+3. Meta → your app → **WhatsApp → Configuration → Webhook → Edit**:
+   - Callback URL: `https://….ngrok-free.app/api/whatsapp/webhook`
+   - Verify token: the `WHATSAPP_VERIFY_TOKEN` from `.env.local` → **Verify and save**
+4. Same page: **Webhook fields → messages → Subscribe**.
+5. From your phone, WhatsApp the test number **+1 555 182 6105**: "Hi". You get a voice note + text check-in. Reply by voice: *"Kal se bukhaar hai aur tanke se paani aa raha hai."* You get a red reply, and a red card on the dashboard.
+6. The temporary token expires every 24 h. If replies stop, paste a new one from **API Setup** into `.env.local` and restart.
+
+## Wispr Flow without the organization page
+That screen is for Wispr's team/API product, which waits for manual verification. For the doctor's dictation you only need the **Flow app**:
+- Download it from **wisprflow.ai** and sign in with Google.
+- If asked, choose the personal option, or skip creating an organization.
+- Grant microphone + accessibility permission, set your languages (English, Hindi), then hold the Flow shortcut while the cursor is in our dictation box.
+- If the org step blocks sign-in, sign out and back in, or try a short name without special characters (e.g. `SunriseHospital`). The app also works with any typed or pasted text, so the demo never depends on it.
+
 ## Video script (about 3 minutes)
 
 Record the screen at 1080p, with **Demo mode** so no real data shows. Use the demo nurse and made-up patients only.
