@@ -2,6 +2,10 @@
 
 Short records of choices that shape the code. Newest first.
 
+## D12. Google sign-in for staff, allow-listed by the staff table
+- Staff can use **Continue with Google** (Supabase OAuth, PKCE). Google only proves the email; access still needs a `staff` row made by an admin (`pnpm admin staff --google`). Anyone else is signed out at the callback.
+- Email + password stays as a fallback. Families never log in.
+
 ## D11. Build for real use; demo mode stays only for demos and tests
 - New features work against Supabase with real staff emails, real hospital records and real (consenting) phone numbers. `DEMO_MODE=true` remains for the judges' demo and CI, with made-up data only.
 - Until legal review and consent are in place, real-mode testing uses consenting real numbers (the team) and made-up patient names.

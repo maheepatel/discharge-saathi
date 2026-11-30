@@ -4,6 +4,8 @@
 //   node --env-file=.env.local scripts/admin.mjs hospital --name "Your Hospital" --whatsapp +919876543210 --ward +918012345678 --city Bengaluru
 //   node --env-file=.env.local scripts/admin.mjs staff --hospital <hospital-id> --email nurse@yourhospital.in --name "Sister Priya" --role nurse [--phone +91…] [--alerts]
 //   node --env-file=.env.local scripts/admin.mjs list
+//   Add --google to a staff command for a Google-only login (no password; they
+//   sign in with "Continue with Google" using that exact email).
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env.local.
 // The secret key bypasses row-level security: never paste it anywhere else.
@@ -60,8 +62,9 @@ if (command === "hospital") {
   const name = need("name", (v) => v.length >= 2, "staff display name");
   const role = need("role", (v) => ["nurse", "doctor", "admin"].includes(v), "nurse, doctor or admin");
   const phone = args.phone ? need("phone", (v) => E164.test(v), "phone in +91XXXXXXXXXX form") : null;
-  const temp = password();
-  const { data: user, error } = await db.auth.admin.createUser({ email, password: temp, email_confirm: true });
+  const googleOnly = Boolean(args.google);
+  const temp = googleOnly ? null : password();
+  const { data: user, error } = await db.auth.admin.createUser({ email, email_confirm: true, ...(temp ? { password: temp } : {}) });
   if (error) throw new Error(`Could not create the login: ${error.message}`);
   const { error: staffError } = await db.from("staff").insert({
     user_id: user.user.id,
@@ -76,8 +79,12 @@ if (command === "hospital") {
     throw new Error(`Could not add the staff row: ${staffError.message}`);
   }
   console.log(`Staff account ready: ${email} (${role})`);
-  console.log(`One-time password (shown once, share it in person): ${temp}`);
-  console.log("They should change it after first sign-in (Supabase → Authentication → Users → Send password recovery).");
+  if (temp) {
+    console.log(`One-time password (shown once, share it in person): ${temp}`);
+    console.log("They should change it after first sign-in (Supabase → Authentication → Users → Send password recovery).");
+  } else {
+    console.log("Google-only login: they click 'Continue with Google' and pick this exact email.");
+  }
 } else if (command === "list") {
   const { data: hs, error } = await db.from("hospitals").select("id, name, whatsapp_display_e164, city").limit(50);
   if (error) throw new Error(error.message);

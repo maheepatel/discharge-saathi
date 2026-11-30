@@ -1,107 +1,174 @@
-# Go live: real logins, real numbers, real data
+# Go live: real database, real logins, real numbers
 
-Moves the app from demo mode to a real database with real staff emails and real WhatsApp numbers. About 30 minutes for steps 1–4. WhatsApp (step 6) takes longer because Meta has to approve things, so start it early.
+| Step | What | Time |
+|---|---|---|
+| 1 | Supabase project + 3 keys | 5 min |
+| 2 | Create the tables (one paste) | 2 min |
+| 3 | Google sign-in (optional, recommended) | 10 min |
+| 4 | Your hospital + staff logins | 3 min |
+| 5 | Start the app, sign in, test with real data | 15 min |
+| 6 | Meta / WhatsApp Cloud API | 30 min + Meta review |
 
-> **Keys:** only ever in `.env.local` (and later in Vercel's settings). Never in chat, screenshots or git. A pre-commit hook blocks env files and key-shaped text, but stay careful anyway.
+> **Keys go only in `.env.local`**: never in chat, screenshots or git. The pre-commit hook blocks env files and key-shaped text.
 
-## 1. Create the database (Supabase, Mumbai)
-1. Go to **supabase.com** → **Sign in with GitHub** → **New project**.
-2. Fill in:
-   - Name: `discharge-saathi`.
-   - **Region: South Asia (Mumbai)**, so data stays in India.
-   - A strong database password, saved in a password manager.
-3. Wait about 2 minutes for it to start.
-4. **Project Settings → API Keys**, then copy three things into `.env.local`:
+---
 
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
-   SUPABASE_SECRET_KEY=sb_secret_…
-   ```
+## 1. Supabase project + keys
+1. Go to **https://supabase.com** → **Start your project** → **Continue with GitHub**.
+2. **New project**:
+   - **Name:** `discharge-saathi`
+   - **Database password:** click **Generate**, then save it in your password manager
+   - **Region:** **South Asia (Mumbai)**, so data stays in India
+   - Click **Create new project** and wait about 2 minutes.
+3. Left sidebar → **Project Settings** (gear) → **Data API** → copy the **Project URL**.
+4. **Project Settings → API Keys**:
+   - **Publishable key** (`sb_publishable_…`) → copy
+   - **Secret keys** → **Reveal** → copy (`sb_secret_…`)
+5. Open `.env.local` in the project folder and set:
 
-   The **secret** key can read everything. It is server-only; never expose it to a browser.
-
-## 2. Create the tables (once)
-1. In Supabase, open **SQL Editor** → **New query**.
-2. Paste and **Run** each file in this order, one at a time:
-   1. `supabase/migrations/0001_init.sql`
-   2. `supabase/migrations/0002_identity_and_whatsapp.sql`
-   3. `supabase/migrations/0003_more_languages.sql`
-   4. `supabase/migrations/0004_hospital_contact.sql`
-3. Each should end with **Success. No rows returned**. If one fails, stop and send me the error line (not your keys).
-4. **Don't run `supabase/seed.sql`** on a real project: it only adds demo patients.
-
-## 3. Create your hospital and staff logins
-In your own terminal, in the project folder:
-
-```powershell
-node --env-file=.env.local scripts/admin.mjs hospital --name "Your Hospital Name" --whatsapp +91XXXXXXXXXX --ward +91XXXXXXXXXX --city Bengaluru
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<your-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+SUPABASE_SECRET_KEY=sb_secret_...
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-It prints the hospital **id**. Then create one login per person, with their **real work email**:
+The **secret** key can read and change everything, bypassing all access rules. It stays on the server and in `.env.local` only.
+
+## 2. Create the tables: one paste
+1. Supabase → **SQL Editor** → **+ New query**.
+2. Open `supabase/setup-all.sql` in the project, select all, copy, paste, and click **Run**.
+3. Expect **Success. No rows returned**. If anything errors, send me just the error line.
+4. Check **Table Editor**: you should see `hospitals`, `staff`, `patients`, `plans`, `checkins`, `flags`, `patient_contacts`, `join_codes` and more.
+5. **Don't run `supabase/seed.sql`** here: it adds demo patients.
+
+## 3. Google sign-in (staff only)
+Only people you register in step 4 can get in. A random Google account gets "not registered as hospital staff".
+
+**3a. Google Cloud: create the OAuth client**
+1. Go to **https://console.cloud.google.com** → top bar project picker → **New project** → `discharge-saathi` → **Create**.
+2. ☰ → **APIs & Services → OAuth consent screen** (or **Google Auth Platform → Branding**):
+   - App name `Discharge-Saathi`, user support email = yours, developer email = yours → **Save**
+   - **Audience:** **External**, publishing status **Testing**. Under **Test users**, **+ Add users**: your Gmail and your teammate's.
+3. **APIs & Services → Credentials** → **+ Create credentials → OAuth client ID**:
+   - Application type **Web application**, name `discharge-saathi-web`
+   - **Authorized redirect URIs → + Add URI:** `https://<your-ref>.supabase.co/auth/v1/callback` (your Project URL + `/auth/v1/callback`)
+   - **Create**, then copy the **Client ID** and **Client secret**.
+
+**3b. Supabase: turn on Google**
+1. Supabase → **Authentication → Sign In / Providers → Google** → **Enable**.
+2. Paste the **Client ID** and **Client secret** → **Save**.
+
+**3c. Supabase: allowed redirect URLs**
+1. **Authentication → URL Configuration**:
+   - **Site URL:** `http://localhost:3000`
+   - **Redirect URLs → Add URL:** `http://localhost:3000/auth/callback` (later also `https://<your-vercel-domain>/auth/callback`)
+2. **Save.**
+
+The Google client secret goes into Supabase only. The app never needs it.
+
+## 4. Your hospital + staff logins
+In a terminal in the project folder:
 
 ```powershell
-node --env-file=.env.local scripts/admin.mjs staff --hospital <id> --email you@example.com --name "Your Name" --role nurse --alerts
+pnpm admin hospital --name "Your Hospital Name" --whatsapp +91XXXXXXXXXX --ward +91XXXXXXXXXX --city Bengaluru
 ```
 
-- `--role`: `nurse`, `doctor` or `admin`.
-- `--alerts`: this person gets red-flag escalation alerts. Add `--phone +91…` for WhatsApp alerts later.
-- The one-time password shows **only in your terminal**. Give it to the person yourself, and they change it after the first sign-in.
-- Check everything with `node --env-file=.env.local scripts/admin.mjs list`.
+Copy the **hospital id** it prints. Then add each person with their real email:
 
-## 4. Switch the app to real mode
-In `.env.local`:
+```powershell
+pnpm admin staff --hospital <hospital-id> --email you@gmail.com --name "Your Name" --role admin --alerts --google
+```
+
+| Flag | Meaning |
+|---|---|
+| `--role` | `nurse` · `doctor` · `admin` |
+| `--google` | Google-only login: no password, they use **Continue with Google** with that exact email |
+| *(no `--google`)* | Email + one-time password, printed **only in your terminal** |
+| `--alerts` | Gets red-flag escalation alerts |
+| `--phone +91…` | For WhatsApp alerts (once Part B sends them) |
+
+Check with `pnpm admin list`.
+
+## 5. Start the app and sign in
+
+**5a. Switch to real mode:** in `.env.local`:
 
 ```
 DEMO_MODE=false
 ```
 
-Restart `pnpm dev`. The login page now asks for **email + password**; the demo button is gone. Sign in with the account from step 3. With no patients yet, the dashboard is empty.
+**5b. Start (one command runs the frontend and backend together):**
 
-## 5. Test with real data, safely
-Until there's a legal review and patient consent, use **real phone numbers of people who agreed** (you, your teammate, family) and **made-up patient names**.
+```powershell
+pnpm dev
+```
 
-| Test | What to do |
+Open **http://localhost:3000/login**. You'll see **Continue with Google** and the email form; the demo button is gone.
+
+**5c. Test with real data.** Until a legal review and patient consent: real phone numbers only of people who agreed (you, your teammate), and made-up patient names.
+
+| # | Test | Expect |
+|---|---|---|
+| 1 | **Continue with Google** with your registered Gmail | Dashboard, your name top right, no DEMO badge |
+| 2 | Google with an *unregistered* Gmail | "This Google account isn't registered as hospital staff" |
+| 3 | Email + wrong password | "Email or password is wrong." |
+| 4 | **New discharge** → dictate with *your own* WhatsApp number | Draft saved. Supabase **Table Editor → patients** shows the row |
+| 5 | **Excel list** with 2–3 consenting numbers | Rows in `patients`, plans with "No plan yet" |
+| 6 | Upload a photo of a printed (made-up) summary | Fields extracted, the row in `plans` has `source = upload` |
+| 7 | Create a 2nd hospital + staff (step 4), sign in as them | They see none of hospital 1's patients |
+| 8 | Sign out, open `/dashboard` | Sent to `/login` |
+
+**Waits for Part B:** approving a plan (B1). Without it, real check-ins, the discharge card and flags can't start. Sending voice notes and WhatsApp messages is also Part B (B2, B5, B7).
+
+## 6. Meta / WhatsApp Cloud API
+Start now: Meta's checks take time, and Part B (B7) plugs these values in.
+
+**6a. Developer account + app**
+1. Go to **https://developers.facebook.com** → **Get started**, log in with Facebook, and verify your phone.
+2. **My Apps → Create app** → use case **Connect with customers through WhatsApp** → **Next**.
+3. Create or select a **Business portfolio** (your name or org) → **Create app**.
+
+**6b. Test number + your real numbers**
+1. In the app: **WhatsApp → API Setup**. Meta gives you a **test phone number** for free.
+2. Under **To → Manage phone number list**, add up to **5** real numbers (yours, your teammate's) and enter the code each one receives on WhatsApp.
+3. Click **Send message** (the `hello_world` template) to your number. If it arrives, the setup works.
+
+**6c. Values for `.env.local`**
+
+| Variable | Where to get it |
 |---|---|
-| Real login | Sign in with your email, then sign out |
-| Wrong password | Gives "Email or password is wrong." (same message for any failure) |
-| Intake | Dictate a made-up summary with *your own* WhatsApp number |
-| Excel | Import 2–3 rows with consenting numbers |
-| Hospital isolation | Create a second hospital + staff (step 3); each sees only its own patients |
-| Supabase table view | **Table Editor → patients**: rows exist, phones are full E.164, no Aadhaar anywhere |
+| `WHATSAPP_PHONE_NUMBER_ID` | **WhatsApp → API Setup → Phone number ID** (not the phone number itself) |
+| `WHATSAPP_ACCESS_TOKEN` | Same page, **Temporary access token** (expires in 24 h; permanent token in 6e) |
+| `WHATSAPP_APP_SECRET` | **App settings → Basic → App secret → Show** |
+| `WHATSAPP_VERIFY_TOKEN` | Make one up: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"` |
 
-What doesn't work in real mode yet (Part B):
-- Approving a plan (B1). Until then, check-ins, the discharge card and flags need an approved plan.
-- Sending voice notes and check-ins (B2, B5).
-- WhatsApp (B7).
+Also put the test number on your hospital: Supabase **Table Editor → hospitals → `whatsapp_display_e164`** = the test number in `+1…` / `+91…` form. The discharge card prints it.
 
-## 6. WhatsApp Cloud API (start now; Part B wires it up)
-1. Go to **developers.facebook.com** → log in → **My Apps → Create app** → use case **Connect with customers through WhatsApp**. Create or choose a business portfolio.
-2. Go to **WhatsApp → API Setup**. Meta gives a **test number** and a **temporary token** (it expires every 24 h).
-3. Under **To**, add up to **5 real numbers** (yours, your teammate's) and enter the code each one receives.
-4. Copy the values into `.env.local`:
+**6d. Webhook (when Part B's B7 is ready)**
+1. Give your laptop a public URL: `cloudflared tunnel --url http://localhost:3000` → copy the `https://….trycloudflare.com` address.
+2. **WhatsApp → Configuration → Webhook → Edit**:
+   - Callback URL: `https://….trycloudflare.com/api/whatsapp/webhook`
+   - Verify token: your `WHATSAPP_VERIFY_TOKEN`
+   - **Verify and save**, then **Manage → subscribe to `messages`**.
 
-   ```
-   WHATSAPP_PHONE_NUMBER_ID=…        # API Setup page
-   WHATSAPP_ACCESS_TOKEN=…           # temporary token (for a lasting one: System User token, step 6)
-   WHATSAPP_APP_SECRET=…             # App settings → Basic → App secret
-   WHATSAPP_VERIFY_TOKEN=…           # make up 32+ random characters
-   ```
+**6e. Permanent token (before demo day)**
+1. **https://business.facebook.com** → **Settings → Users → System users → Add** (Admin).
+2. **Add assets** → your app → full control.
+3. **Generate new token** → choose your app → permissions `whatsapp_business_messaging` + `whatsapp_business_management` → set it as `WHATSAPP_ACCESS_TOKEN`.
 
-5. Put the test number's display form on the hospital:
+**6f. Before any real patient**
+- **Business verification** in Business Manager (documents about the business) and your own number registered in place of the test number.
+- **Message templates** approved (**WhatsApp Manager → Message templates**): the first message to a family must be an approved template, e.g. `discharge_welcome` in Hindi, Tamil, Kannada and English.
+- A family's opt-in recorded (the discharge-card `START` code does this).
 
-   ```powershell
-   node --env-file=.env.local scripts/admin.mjs list
-   ```
+---
 
-   Then set `whatsapp_display_e164` in **Table Editor → hospitals**. Later: your own verified business number.
-6. **Permanent token:** **Business Settings → Users → System users → Add** → assign the app → **Generate token** with the `whatsapp_business_messaging` and `whatsapp_business_management` permissions.
-7. **Before any real patient:** verify the business in Meta Business Manager and get message templates approved. Business-initiated messages need an approved template.
-
-## 7. Before any real patient (not optional)
-- [ ] A clinician signs `content/rules/c-section.json` (it's marked DEMO)
+## Before any real patient (not optional)
+- [ ] A clinician signs `content/rules/c-section.json` (marked DEMO today)
 - [ ] Legal review of `/privacy` and `/terms`; a real grievance email
 - [ ] Consent recorded for every patient
 - [ ] OpenAI and Sarvam data terms checked (DECISIONS D8, D10)
 - [ ] Supabase backups on (**Project Settings → Database → Backups**)
-- [ ] Every item in `LAUNCH.md` ticked
+- [ ] The Google OAuth app moved from Testing to In production (or test users kept current)
+- [ ] Everything in `LAUNCH.md` ticked

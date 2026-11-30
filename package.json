@@ -17,7 +17,9 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test"
+    "verify": "pnpm lint && pnpm typecheck && pnpm test",
+    "db:setup-sql": "node scripts/setup-sql.mjs",
+    "admin": "node --env-file=.env.local scripts/admin.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
