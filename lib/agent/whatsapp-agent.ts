@@ -95,7 +95,7 @@ async function extractAnswers(transcript: string, requestId: string) {
   return toCheckinAnswers(r.data);
 }
 
-async function reply(to: string, lang: Language, key: AgentKey, hospital: string, requestId: string) {
+async function reply(to: string, lang: Language, key: AgentKey, hospital: string, requestId: string): Promise<boolean> {
   const text = agentText(lang, key, hospital);
   // Voice first (Sarvam Bulbul → MP3, read without formatting marks), then the formatted text.
   const audio = await textToSpeech(speakable(text), lang, requestId);
@@ -103,9 +103,33 @@ async function reply(to: string, lang: Language, key: AgentKey, hospital: string
   const delivered = await sendText(to, text, requestId);
   // Emergency path never depends on WhatsApp alone: fall back to SMS.
   if (!delivered && key === "red") await sendSms(to, speakable(text), requestId);
+  return delivered;
 }
 
-const systemStaff = (p: PatientRow): StaffContext => ({
+async function recipients(patient: PatientRow): Promise<string[]> {
+  if (env.DEMO_MODE) {
+    const linked = demoStore().contacts.filter((c) => c.patient_id === patient.id).map((c) => c.phone_e164);
+    return [...new Set([patient.phone_e164, ...linked])];
+  }
+  const db = createSupabaseAdminClient();
+  const { data } = db ? await db.from("patient_contacts").select("phone_e164").eq("patient_id", patient.id).limit(5) : { data: [] };
+  return [...new Set([patient.phone_e164, ...(data ?? []).map((c) => c.phone_e164 as string)])];
+}
+
+/** Scheduled follow-up (day 1, 3, 7, 14): voice + text check-in to the mother and linked family. Returns how many got it. */
+export async function sendCheckinPrompt(patient: PatientRow, day: number, hospitalName: string, requestId: string): Promise<number> {
+  const lang = patient.language;
+  convos.set(patient.id, { answers: {}, asks: 1, startedAt: Date.now(), done: false });
+  let delivered = 0;
+  for (const to of await recipients(patient)) {
+    await sendText(to, `🗓️ *Day ${day} check-in* · ${hospitalName}`, requestId);
+    if (await reply(to, lang, "start", hospitalName, requestId)) delivered += 1;
+  }
+  log.info("wa_checkin_sent", { requestId, day, delivered });
+  return delivered;
+}
+
+export const systemStaff = (p: PatientRow): StaffContext => ({
   mode: env.DEMO_MODE ? "demo" : "supabase",
   userId: "00000000-0000-4000-8000-0000000000aa",
   hospitalId: p.hospital_id,

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Banner, PageHeader } from "@/app/components/ui";
 import { requireStaffPage } from "@/lib/auth/guard";
@@ -14,6 +15,9 @@ export default async function CardPage({ params }: { params: Promise<{ patientId
 
   return (
     <main className="space-y-6">
+      <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline print:hidden">
+        ← Back to dashboard
+      </Link>
       <div className="print:hidden">
         <PageHeader eyebrow="Discharge card" title={draft.patient.display_name} meta={<span>Hand this to the family at discharge</span>} />
       </div>

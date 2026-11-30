@@ -24,6 +24,11 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 30 Nov 2026 (late night): follow-ups really send, loading states
+- "Send day N" now sends the check-in on WhatsApp (voice + text) to the mother and linked family (`sendCheckinPrompt` in `lib/agent/whatsapp-agent.ts`).
+- Daily job `GET /api/cron/checkins` (Bearer `CRON_SECRET`) sends every due day-1/3/7/14 check-in; `vercel.json` runs it 09:00 IST. Outside the 24 h window WhatsApp needs approved templates.
+- UI: buttons keep a spinner until the page refreshes (`useTransition`), `app/(staff)/loading.tsx` shows instantly on navigation, Back to dashboard moved to the top of review and card pages.
+
 ## 30 Nov 2026 (night): WhatsApp works end to end from a real phone
 - "Hi" to the test number +1 555 182 6105 → Hindi voice note + text check-in arrived on the owner's phone.
 - Fix was on Meta's side, not code: the WhatsApp account was linked only to Meta's own sample app. `POST /{WABA_ID}/subscribed_apps` linked our app; after that real messages reached the webhook.

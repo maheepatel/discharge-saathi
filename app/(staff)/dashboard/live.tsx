@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Icon } from "@/app/components/icons";
+import { Spinner } from "@/app/components/ui";
 import { goToLoginIfSignedOut } from "@/app/components/session";
 
 /** Refreshes the dashboard every 5 s while visible; runs the escalation sweep every 30 s. */
@@ -31,21 +32,28 @@ export function AutoRefresh() {
 export function CalledButton({ flagId }: { flagId: string }) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "saving" | "error">("idle");
+  const [refreshing, startRefresh] = useTransition();
+  const busy = state === "saving" || refreshing;
   return (
     <button
       type="button"
-      disabled={state === "saving"}
+      disabled={busy}
+      aria-busy={busy}
       onClick={async () => {
         setState("saving");
         const res = await fetch(`/api/flags/${flagId}/called`, { method: "POST" }).catch(() => null);
         if (goToLoginIfSignedOut(res)) return;
         if (!res?.ok) return setState("error");
-        router.refresh();
+        // Keep the spinner until the card actually moves.
+        startRefresh(() => {
+          setState("idle");
+          router.refresh();
+        });
       }}
       className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-ink px-4 text-sm font-semibold whitespace-nowrap text-white transition hover:-translate-y-px disabled:opacity-60"
     >
-      <Icon.Phone size={16} />
-      {state === "saving" ? "Saving…" : state === "error" ? "Try again" : "Mark called"}
+      {busy ? <Spinner /> : <Icon.Phone size={16} />}
+      {busy ? "Saving…" : state === "error" ? "Try again" : "Mark called"}
     </button>
   );
 }

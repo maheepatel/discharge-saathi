@@ -36,6 +36,9 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
 
   return (
     <main className="space-y-6">
+      <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline print:hidden">
+        ← Back to dashboard
+      </Link>
       <Stepper steps={STEPS} current={draft.approved ? 3 : 2} />
       <PageHeader
         eyebrow={draft.approved ? "Approved plan" : "Review draft"}
@@ -199,11 +202,6 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
         </>
       )}
 
-      <p className="text-sm">
-        <Link href="/dashboard" className="font-semibold text-brand hover:underline">
-          ← Back to dashboard
-        </Link>
-      </p>
     </main>
   );
 }

@@ -6,6 +6,8 @@ import { parseJsonBody } from "@/lib/http/parse-body";
 import { rateLimit } from "@/lib/http/rate-limit";
 import { requireStaff } from "@/lib/http/require-staff";
 import { startCheckin } from "@/lib/stubs/part-b";
+import { sendCheckinPrompt } from "@/lib/agent/whatsapp-agent";
+import { getHospital } from "@/lib/db/hospital";
 
 // Must match TIMING.checkinDays.
 const Body = z.object({ day: z.union([z.literal(1), z.literal(3), z.literal(7), z.literal(14)]) }).strict();
@@ -27,5 +29,8 @@ export const POST = withRoute(async (req, ctx: { params: Promise<{ patientId: st
 
   const r = await startCheckin(staff, patient, day, requestId);
   if ("duplicate" in r) throw new HttpError(409, `The day ${day} check-in was already sent.`);
-  return Response.json({ checkinId: r.checkinId, day, delivered: false }, { status: 202 });
+  // Actually send it on WhatsApp (voice + text) to the mother and linked family.
+  const hospital = await getHospital(staff);
+  const delivered = await sendCheckinPrompt(patient, day, hospital.name, requestId);
+  return Response.json({ checkinId: r.checkinId, day, delivered }, { status: 202 });
 });

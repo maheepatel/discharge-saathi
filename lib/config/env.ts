@@ -44,6 +44,8 @@ const EnvSchema = z
     WHATSAPP_PHONE_NUMBER_ID: optional,
     WHATSAPP_APP_SECRET: optional,
     WHATSAPP_VERIFY_TOKEN: optional,
+    // Daily follow-up job (/api/cron/checkins) bearer secret.
+    CRON_SECRET: optional,
 
     // auto = Sarvam Vision when SARVAM_API_KEY is set; direct = the LLM reads files itself ("claude" kept as an alias).
     OCR_PROVIDER: z.enum(["auto", "sarvam", "direct", "claude"]).default("auto"),

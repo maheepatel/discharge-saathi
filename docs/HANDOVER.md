@@ -74,6 +74,7 @@ Next.js 16 (App Router, Turbopack, `proxy.ts`) · TypeScript strict · Tailwind 
   - Sender → patient, approved plans only.
   - Voice → Sarvam STT → strict answers → rules → voice + text reply → flag.
   - **Tested end to end from a real phone (30 Nov):** "Hi" → Hindi voice note + text check-in.
+- **Follow-ups:** dashboard "Send day N" sends on WhatsApp; daily job `/api/cron/checkins` (needs `CRON_SECRET`) sends due days automatically.
 - Docker, judge README (env var names, never values), 10-slide explanatory deck (`deck/`, corporate style, no citations on slides), video script.
 
 ## 7. Pending

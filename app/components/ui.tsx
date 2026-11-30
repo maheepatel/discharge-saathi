@@ -69,6 +69,11 @@ export function Button({
   return <button className={cx(buttonBase, buttonKinds[kind], className)} {...rest} />;
 }
 
+/** Small inline spinner for buttons that are working. */
+export function Spinner({ className }: { className?: string }) {
+  return <span aria-hidden className={cx("inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent", className)} />;
+}
+
 export function ButtonLink({
   kind = "primary",
   className,

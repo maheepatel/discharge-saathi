@@ -1,33 +1,40 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Icon } from "@/app/components/icons";
 import { goToLoginIfSignedOut } from "@/app/components/session";
-import { Button } from "@/app/components/ui";
+import { Button, Spinner } from "@/app/components/ui";
 
 export function ApproveButton({ patientId }: { patientId: string }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [refreshing, startRefresh] = useTransition();
+  const busy = saving || refreshing;
   const [error, setError] = useState<string | null>(null);
   return (
     <span className="flex flex-col items-end gap-1">
       <Button
         disabled={busy}
+        aria-busy={busy}
         onClick={async () => {
-          setBusy(true);
+          setSaving(true);
           setError(null);
           const res = await fetch(`/api/plans/${patientId}/approve`, { method: "POST" }).catch(() => null);
           if (goToLoginIfSignedOut(res)) return;
-          setBusy(false);
           if (!res?.ok) {
+            setSaving(false);
             const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
             return setError(d?.error ?? "Could not approve.");
           }
-          router.refresh();
+          // Spinner stays until the page shows the approved state.
+          startRefresh(() => {
+            setSaving(false);
+            router.refresh();
+          });
         }}
       >
-        <Icon.CheckCircle size={18} /> {busy ? "Approving…" : "Approve plan"}
+        {busy ? <Spinner /> : <Icon.CheckCircle size={18} />} {busy ? "Approving…" : "Approve plan"}
       </Button>
       {error ? <span className="text-xs text-red-flag">{error}</span> : null}
     </span>
