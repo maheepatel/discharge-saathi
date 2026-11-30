@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · Voice-first intake (Wispr Flow at the centre), 4x faster extraction (`part-a`)
+### 2026-11-30 · `2308158` Voice-first intake (Wispr Flow at the centre), 4x faster extraction (`part-a`)
 - **Checked your real setup** (read-only):
   - Hospital "Sunrise Mother & Child Hospital" with Mahendar (admin, alerts); 1 auth user who has signed in successfully.
   - All tables reachable (0005 worked); no patients yet.
