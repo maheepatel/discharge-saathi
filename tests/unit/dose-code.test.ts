@@ -36,3 +36,11 @@ describe("doseCode (Indian M-A-N notation)", () => {
     expect(doseCode("as advised").code).toBeNull();
   });
 });
+
+describe("doseCode (spoken)", () => {
+  it("reads spoken digit codes", () => {
+    expect(doseCode("one-one-one for five days").code).toBe("1-1-1");
+    expect(doseCode("one zero one after food")).toEqual({ code: "1-0-1", food: "After food" });
+    expect(doseCode("once daily").code).toBe("1-0-0");
+  });
+});

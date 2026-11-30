@@ -4,7 +4,11 @@
 export type DoseCode = { code: string | null; food: "Before food" | "After food" | null };
 
 export function doseCode(frequency: string | null | undefined): DoseCode {
-  const f = (frequency ?? "").toLowerCase();
+  // Spoken codes ("one-zero-one", "one one one") read as digits.
+  const f = (frequency ?? "")
+    .toLowerCase()
+    .replace(/\b(one|zero|nil)\b/g, (w) => (w === "one" ? "1" : "0"))
+    .replace(/\b([01])[\s-]+([01])[\s-]+([01])\b/g, "$1-$2-$3");
   const food = /before\s+(food|meal|meals|breakfast|lunch|dinner)|empty stomach|\bac\b/.test(f)
     ? "Before food"
     : /after\s+(food|meal|meals|breakfast|lunch|dinner)|\bpc\b/.test(f)

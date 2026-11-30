@@ -22,6 +22,8 @@ const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const PHOTO_MAX_SIDE = 2000;
 
 type Method = "dictate" | "upload" | "excel";
+// Saying one of these at the end of the dictation submits it (hands-free).
+const VOICE_SUBMIT = /[\s,.]*(create (the )?draft|submit( it)?|save (it|the draft)|that'?s all|done|bas|ho gaya)[.!]?\s*$/i;
 type Patient = { displayName: string; phone: string; language: Language; dischargeDate: string };
 const autoRing = "border-brand/60 bg-teal-50/40";
 type ApiError = { error?: string; details?: { path: string; message: string }[]; missing?: string[] };
@@ -79,7 +81,15 @@ export function IntakeForm({ today }: { today: string }) {
   // Voice first: the cursor waits in the dictation box, so the doctor just
   // holds the Wispr Flow key and speaks. No clicking into fields.
   useEffect(() => {
-    if (method === "dictate") voiceBox.current?.focus();
+    if (method !== "dictate") return;
+    voiceBox.current?.focus();
+    // Coming back to the tab: the cursor returns to the voice box, never a field.
+    const back = () => {
+      const a = document.activeElement;
+      if (!a || a === document.body) voiceBox.current?.focus();
+    };
+    window.addEventListener("focus", back);
+    return () => window.removeEventListener("focus", back);
   }, [method]);
   const meds = method === "dictate" && text.length > 20 ? demoExtractPlan(text).medicines.map((m) => m.name) : [];
 
@@ -209,7 +219,16 @@ export function IntakeForm({ today }: { today: string }) {
               maxLength={30000}
               rows={9}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value;
+                const cmd = VOICE_SUBMIT.exec(v);
+                if (cmd && v.length > 40) {
+                  setText(v.slice(0, cmd.index).trimEnd());
+                  setTimeout(() => formRef.current?.requestSubmit(), 50);
+                  return;
+                }
+                setText(v);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();
@@ -225,7 +244,7 @@ export function IntakeForm({ today }: { today: string }) {
             <HeardStrip patient={patient} heard={autoFilled} meds={meds} missing={missing} labels={LANGUAGE_INFO} />
             <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
               <span>
-                Press <kbd className="rounded border border-line bg-paper px-1.5 font-mono">Ctrl</kbd> +{" "}
+                Finish by saying <b className="text-ink">“create draft”</b>, or press <kbd className="rounded border border-line bg-paper px-1.5 font-mono">Ctrl</kbd> +{" "}
                 <kbd className="rounded border border-line bg-paper px-1.5 font-mono">Enter</kbd> when done · anything missed is read from your words
               </span>
               <span className="tabular-nums">{text.length.toLocaleString("en-IN")} / 30,000</span>
@@ -282,9 +301,9 @@ export function IntakeForm({ today }: { today: string }) {
       {method !== "excel" ? (
         <>
       <Card className="p-5">
-        <details open={method !== "dictate"} className="group">
+        <details open className="group">
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
-          <StepTitle n={2} title={method === "dictate" ? "Check or correct details" : "Patient"} hint={method === "dictate" ? "Optional: filled from your words" : "Who the voice notes go to"} />
+          <StepTitle n={2} title="Patient" hint={method === "dictate" ? "Fills itself as you speak: no clicking" : "Who the voice notes go to"} />
           {autoFilled.size > 0 ? (
             <Chip tone="brand" icon={<Icon.Sparkle size={14} />}>
               Filled from dictation · please check

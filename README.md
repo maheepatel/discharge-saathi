@@ -46,6 +46,9 @@ This table lists **names and where to get each value, never the values themselve
 | `WHATSAPP_PHONE_NUMBER_ID` | Which WhatsApp number sends | Same page (the ID, not the number) | no |
 | `WHATSAPP_APP_SECRET` | Verifying Meta's webhook signature | App settings → Basic | **yes** |
 | `WHATSAPP_VERIFY_TOKEN` | Webhook handshake | You make it up (32+ random chars) | **yes** |
+| `TWILIO_ACCOUNT_SID` | SMS fallback for emergencies and ward alerts (optional) | twilio.com → Console → Account Info | no |
+| `TWILIO_AUTH_TOKEN` | Same | Same page | **yes** |
+| `TWILIO_FROM_NUMBER` | The number SMS comes from | Twilio → Phone Numbers (India at scale needs DLT registration) | no |
 | `DEMO_SESSION_SECRET` | Signs demo logins (set on a server, 32+ chars) | You make it up | **yes** |
 | `AI_DAILY_CALL_LIMIT` | Daily AI cost cap per hospital (default 500) | — | no |
 

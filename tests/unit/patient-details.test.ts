@@ -60,4 +60,11 @@ describe("extractPatientDetails (fills the form from dictation)", () => {
   it("returns nothing for text without details", () => {
     expect(extractPatientDetails("Paracetamol 500 mg TDS x 5 days.", TODAY)).toEqual({});
   });
+
+  it("reads a name spoken first, before the phone", () => {
+    const d = extractPatientDetails("Priya Sharma, phone 98765 43210, Hindi, discharged today after C-section.", "2026-11-30");
+    expect(d.displayName).toBe("Priya Sharma");
+    expect(extractPatientDetails("Post LSCS, 98765 43210", "2026-11-30").displayName).toBeUndefined();
+    expect(extractPatientDetails("Paracetamol Twice, daily for five days", "2026-11-30").displayName).toBeUndefined();
+  });
 });

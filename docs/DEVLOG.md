@@ -24,6 +24,15 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 30 Nov 2026 (evening): hands-free voice, readable WhatsApp, SMS fallback, samples, deck v2
+- **Hands-free intake:** say it once and every field fills: name spoken first ("Priya Sharma, 98765…") now fills too. Ending with "create draft", "submit", "done" or "bas" submits by itself. The box refocuses when you come back to the window. Spoken dose codes ("one-zero-one") read as 1-0-1.
+- **QR flow:** the card's QR opens WhatsApp with `START <code>` typed. The agent redeems the code (`redeemJoinCode`), links the phone as a family contact, sends a welcome, the medicine table and the first check-in question.
+- **Readable WhatsApp:** `lib/agent/messages.ts` rewritten (bold titles, numbered questions, emoji markers, 4 languages); `lib/agent/plan-message.ts` builds the monospace medicine table. Voice notes read `speakable()` text.
+- **SMS fallback:** `lib/channels/sms.ts` (Twilio). Used when a red WhatsApp reply fails, and for ward alerts in `sendStaffAlert`. New optional env vars `TWILIO_*`.
+- **Test files:** `samples/` has made-up English and Hindi discharge summaries (PDF, phone-photo JPG, Word), an Excel/CSV discharge list with one bad row, a dictation script and WhatsApp test replies.
+- **Deck v2:** every slide now has a plain explanation line, larger type (IBM Plex Sans, `corporate` style), no citation lines on slides (sources moved to `deck/README.md`). Lint 100/100 async.
+- Tests: 275 passing (new: plan message table, speakable, name-first dictation, spoken dose codes).
+
 **Rules that bite:** never commit `.env.local` or any key (the pre-commit hook blocks env files and key-shaped text; only `.env.example` with empty values is allowed); never push to `main`; no AI co-author lines (the hook blocks them); ask before adding a package; no PHI in logs; `stripAadhaar` on free text.
 
 ---

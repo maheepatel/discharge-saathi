@@ -62,22 +62,27 @@ Next.js 16 (App Router, Turbopack, `proxy.ts`) · TypeScript strict · Tailwind 
   - One autofocused box, live "Heard" chips, Ctrl+Enter.
   - Patient details read from the dictation (parser + the same AI call); about 8 s per draft.
   - Upload of PDF, Word or photo (Sarvam OCR → OpenAI) and Excel/CSV import.
+- **Hands-free dictation:** one sentence fills name, phone, language and date; saying "create draft / submit / done / bas" submits. Verified in the browser.
 - Hospital-style ℞ summary (1-0-1 codes), Approve, discharge card with QR.
+- **QR → WhatsApp:** QR is `wa.me/<hospital number>?text=START <code>`; the agent links the phone (`redeemJoinCode` in `lib/stubs/part-b.ts`), then sends welcome + medicine table + first question.
+- **Structured WhatsApp messages** (`lib/agent/messages.ts`, `lib/agent/plan-message.ts`): bold titles, numbered questions, monospace medicine table, 108 line; voice reads `speakable()` text.
+- **SMS fallback** (`lib/channels/sms.ts`, Twilio): red replies that fail on WhatsApp, and ward alerts. Needs `TWILIO_*` keys; logs only without them.
+- **Test files** in `samples/` (all made-up): English/Hindi summaries as PDF, photo and Word; Excel/CSV list; dictation script; WhatsApp replies.
 - Check-in trigger; red-first flag cards, Mark called, escalation; demo "simulate reply" tool.
 - **WhatsApp voice agent:**
   - Webhook with signature check.
   - Sender → patient, approved plans only.
   - Voice → Sarvam STT → strict answers → rules → voice + text reply → flag.
   - Tested pieces: Sarvam TTS ↔ STT, webhook handshake, signature refusal. **Not yet tested end to end from a phone.**
-- Docker, judge README (env var names, never values), 10-slide deck, video script.
+- Docker, judge README (env var names, never values), 10-slide explanatory deck (`deck/`, corporate style, no citations on slides), video script.
 
 ## 7. Pending
-1. **Phone test of the WhatsApp agent** (owner: ngrok + Meta webhook; steps in `SUBMISSION.md`).
+1. **Phone test of the WhatsApp agent**, including scanning the card QR and an SMS test with Twilio keys (owner: ngrok + Meta webhook; steps in `SUBMISSION.md`).
 2. Make the repo public; close the Dependabot PRs; `docker compose up` test; record the YouTube video; submit.
 3. Part B work still open:
    - Editable confirm screen (B1 edit; approve exists).
    - Home-plan voice note after approval (B2), teach-back (B3).
-   - `/start/<code>` page + real join codes + contacts (B8).
+   - Join codes + contacts now work through WhatsApp (`START <code>`); a `/start/<code>` web page is still open (B8).
    - Family web chat (B4).
    - Persisting conversations in DB (now in memory; `lib/agent/whatsapp-agent.ts`).
    - Approved WhatsApp templates for business-initiated messages.
@@ -97,5 +102,6 @@ Next.js 16 (App Router, Turbopack, `proxy.ts`) · TypeScript strict · Tailwind 
 - After adding exports from the shell, restart `pnpm dev` (Turbopack served stale modules).
 - Vercel request body limit is 4.5 MB: photos are shrunk in the browser.
 - WhatsApp free-form replies work only for 24 h after the family writes. Outside that window, use approved templates. The temporary token expires every 24 h.
+- Python heredocs eat `\b` and `\d` in regexes (they become control characters). Edit TS regexes with the Edit tool, then check for chr(8).
 - Sarvam TTS: send `model` and `output_audio_codec: "mp3"` (WhatsApp can't play WAV). Doc AI: `output_format: "md"`, not "markdown".
 - gpt-5 models: use `max_completion_tokens` and `reasoning_effort`; low effort made intake 4× faster.

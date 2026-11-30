@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Discharge-Saathi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link id="fonts" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link id="fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 /* ==================================================================
    STATE DECK ENGINE
@@ -18,10 +18,10 @@
    Tokens below are replaced by tools/build-deck.mjs --style <pack>.
    ================================================================== */
 :root{
-  --calm-bg:#f7f5f0; --calm-ink:#2b2118; --calm-dim:#7a6a5c; --calm-bad:#b02a2a; --calm-good:#9c3d1b; --calm-hi:#9c3d1b;
-  --alarm-bg:#1f1a17; --alarm-ink:#f7f5f0; --alarm-dim:#a39587; --alarm-bad:#ff8a7a; --alarm-good:#f4a582; --alarm-hi:#f4c27a;
-  --answer-bg:#0f7c74; --answer-ink:#ffffff; --answer-dim:#ffe0d1;
-  --display:"DM Serif Display",Georgia,serif; --body:"DM Sans",system-ui,sans-serif; --mono:"DM Mono",ui-monospace,monospace;
+  --calm-bg:#ffffff; --calm-ink:#161b33; --calm-dim:#5f6680; --calm-bad:#c0262d; --calm-good:#0f62fe; --calm-hi:#0f62fe;
+  --alarm-bg:#0a1028; --alarm-ink:#ffffff; --alarm-dim:#9aa3c2; --alarm-bad:#ff7b7b; --alarm-good:#78a9ff; --alarm-hi:#f1c21b;
+  --answer-bg:#0f7c74; --answer-ink:#ffffff; --answer-dim:#d0e2ff;
+  --display:"IBM Plex Sans",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -220,96 +220,102 @@ body.printmode .chrome{display:none} body.printmode *{animation:none!important}
   .chrome .foot-l{display:none} .chrome .foot-r{right:16px;bottom:18px} .chrome .rule.b{bottom:40px}
 }
 </style>
-<meta name="deck-style" content="studio">
+<meta name="deck-style" content="corporate">
 </head>
-<body data-state="calm" data-style="studio" data-motion="rise">
+<body data-state="calm" data-style="corporate" data-motion="rise">
 <div class="chrome"><div class="rule"></div><div class="bar" id="bar"></div><div class="rule b"></div>
   <div class="brand">Discharge-Saathi</div><div class="foot-l">India Runs on Voice · Round 2</div><div class="foot-r" id="count"></div></div>
 <main id="stage">
-  <section class="slide" data-state="calm" data-beat="cold-open">
+<style>
+  /* Readable explanation lines under every headline */
+  .slide .note{font-size:34px;line-height:1.4;max-width:1300px;margin-left:0;text-align:left;color:var(--ink);opacity:.82}
+  .slide .h + * + .note,.slide .stats ~ .note,.slide .cards ~ .note,.slide .timeline ~ .note{text-align:left;margin-left:0;font-size:30px}
+  .timeline>div{font-size:28px} .card{font-size:30px;min-height:180px} .stats span{font-size:28px}
+</style>
+  <section class="slide" data-state="calm" data-beat="cold-open" data-dwell="14">
     <div class="kicker">Bengaluru · day 9 after her C-section</div>
     <p class="say">Asha's stitches start leaking. Her discharge sheet is in <em class="hi">English</em>.</p>
+    <p class="note">She reads Kannada. The sheet lists the warning signs, but she cannot read them, so she waits and hopes it gets better. Nobody from the hospital calls.</p>
     <aside class="notes">A real-shaped scene: she can't read the warning signs, nobody calls, she waits.</aside>
   </section>
 
-  <section class="slide" data-state="alarm" data-beat="stakes">
+  <section class="slide" data-state="alarm" data-beat="stakes" data-dwell="11">
     <div class="kicker">The gap</div>
-    <p class="say">61% of infection deaths after birth happen on days 8–42, <em class="bad">at home</em>.</p>
-    <small>Timing of postpartum mortality, systematic review (PMC9594153)</small>
-    <aside class="notes">Pause two seconds. Infection shows up after discharge, exactly when nobody is watching.</aside>
+    <p class="say">Most infection deaths after birth happen <em class="bad">at home</em>, after discharge.</p>
+    <p class="note">Wound infection and fever show up in week two, exactly when the mother is home and nobody is watching.</p>
+    <aside class="notes">Pause two seconds. 61% of postpartum infection deaths fall on days 8 to 42.</aside>
   </section>
 
-  <section class="slide" data-state="answer" data-beat="thesis">
+  <section class="slide" data-state="answer" data-beat="thesis" data-dwell="12">
     <div class="kicker">Discharge-Saathi</div>
     <p class="say">The doctor speaks once. The family hears the plan in <em>their language</em>.</p>
-    <aside class="notes">Nurse sees only who needs a call. Voice in, voice out, rules in code.</aside>
+    <p class="note">A voice-first follow-up assistant on WhatsApp, in Hindi, Tamil, Kannada and English. The nurse only sees the mothers who need a call.</p>
+    <aside class="notes">Voice in, voice out, rules in code.</aside>
   </section>
 
-  <section class="slide" data-state="calm" data-beat="how">
+  <section class="slide" data-state="calm" data-beat="how" data-dwell="28">
     <div class="kicker">How it works</div>
     <h2 class="h">One dictation becomes four weeks of follow-up.</h2>
     <div class="timeline" data-build>
-      <div><b>WISPR FLOW</b>Doctor dictates once</div>
-      <div><b>NURSE</b>Approves the ℞ plan</div>
-      <div><b>WHATSAPP</b>Voice notes, 4 languages</div>
-      <div><b>DAY 1·3·7·14</b>Voice check-ins</div>
-      <div><b>RED FIRST</b>Signed rules alert the ward</div>
+      <div><b>1 · DICTATE</b>The doctor speaks the plan into Wispr Flow. The form fills itself, no clicking.</div>
+      <div><b>2 · APPROVE</b>The nurse checks the medicine table and approves. Nothing goes out before this.</div>
+      <div><b>3 · SCAN</b>The family scans the QR on the card. WhatsApp opens; they tap Send.</div>
+      <div><b>4 · CHECK IN</b>Voice notes on days 1, 3, 7 and 14. They reply by voice too.</div>
+      <div><b>5 · ESCALATE</b>Red answers alert the ward by WhatsApp and SMS.</div>
     </div>
   </section>
 
-  <section class="slide" data-state="calm" data-beat="system" data-dwell="20">
+  <section class="slide" data-state="calm" data-beat="system" data-dwell="27">
     <div class="kicker">System design</div>
     <h2 class="h">AI reads; code decides; the nurse stays in charge.</h2>
     <svg viewBox="0 0 1400 520" width="100%" role="img" aria-label="System design: hospital staff and the family connect through the Discharge-Saathi app to AI, speech, database and WhatsApp services" style="margin-top:22px;font-family:var(--body)"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs><text x="130" y="24" text-anchor="middle" font-size="15" letter-spacing="3" fill="var(--dim)">HOSPITAL</text><text x="700" y="24" text-anchor="middle" font-size="15" letter-spacing="3" fill="var(--dim)">DISCHARGE-SAATHI · MUMBAI</text><text x="1270" y="24" text-anchor="middle" font-size="15" letter-spacing="3" fill="var(--dim)">SERVICES &amp; FAMILY</text><rect x="20" y="60" width="220" height="110" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="130.0" y="109.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">Doctor</text><text x="130.0" y="137.0" text-anchor="middle" font-size="16" fill="var(--dim)">Wispr Flow dictation</text><rect x="20" y="330" width="220" height="110" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="130.0" y="379.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">Nurse</text><text x="130.0" y="407.0" text-anchor="middle" font-size="16" fill="var(--dim)">Red first</text><rect x="330" y="44" width="740" height="430" rx="22" fill="none" stroke="var(--dim)" stroke-width="2" stroke-dasharray="8 8"/><rect x="370" y="70" width="300" height="100" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="520.0" y="114.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">Login gate</text><text x="520.0" y="142.0" text-anchor="middle" font-size="16" fill="var(--dim)">Staff only</text><rect x="730" y="70" width="300" height="100" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="880.0" y="114.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">AI → strict form</text><text x="880.0" y="142.0" text-anchor="middle" font-size="16" fill="var(--dim)">Checked in code</text><rect x="370" y="330" width="300" height="100" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="520.0" y="374.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">Rules in code</text><text x="520.0" y="402.0" text-anchor="middle" font-size="16" fill="var(--dim)">Surgeon-signed</text><rect x="730" y="330" width="300" height="100" rx="14" fill="var(--c-good)" fill-opacity="0.08" stroke="var(--ink)" stroke-width="3"/><text x="880.0" y="374.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">Voice agent</text><text x="880.0" y="402.0" text-anchor="middle" font-size="16" fill="var(--dim)">Check-ins</text><rect x="550" y="205" width="300" height="90" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="700.0" y="244.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">Supabase</text><text x="700.0" y="272.0" text-anchor="middle" font-size="16" fill="var(--dim)">Per-hospital rows</text><rect x="1160" y="50" width="220" height="90" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="1270.0" y="89.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">OpenAI</text><text x="1270.0" y="117.0" text-anchor="middle" font-size="16" fill="var(--dim)">Plan extraction</text><rect x="1160" y="160" width="220" height="90" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="1270.0" y="199.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">Sarvam</text><text x="1270.0" y="227.0" text-anchor="middle" font-size="16" fill="var(--dim)">OCR · Indic voice</text><rect x="1160" y="270" width="220" height="90" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="1270.0" y="309.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">WhatsApp</text><text x="1270.0" y="337.0" text-anchor="middle" font-size="16" fill="var(--dim)">Cloud API</text><rect x="1160" y="390" width="220" height="90" rx="14" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="1270.0" y="429.0" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">Family</text><text x="1270.0" y="457.0" text-anchor="middle" font-size="16" fill="var(--dim)">Voice replies</text><line x1="240" y1="115" x2="368" y2="120" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/><line x1="670" y1="120" x2="728" y2="120" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/><line x1="1030" y1="105" x2="1158" y2="95" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/><line x1="1030" y1="135" x2="1158" y2="200" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/><line x1="1030" y1="380" x2="1158" y2="318" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/><line x1="1270" y1="360" x2="1270" y2="388" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/><line x1="730" y1="380" x2="672" y2="380" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/><line x1="370" y1="385" x2="242" y2="385" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/><line x1="700" y1="170" x2="700" y2="203" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/><line x1="700" y1="297" x2="700" y2="328" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/></svg>
-    <small>Draft in 8 s (measured). 500M+ Indians on WhatsApp (Meta via TechCrunch 2024).</small>
+    <p class="note" style="font-size:26px;margin-top:14px">AI only fills a strict form. Clinician-signed rules in code decide red, amber or green. Data stays in Mumbai, separated per hospital.</p>
     <aside class="notes">Doctor dictates; AI fills a strict form; nurse approves; WhatsApp voice agent checks in; signed rules, never the AI, raise red; the dashboard shows red first.</aside>
   </section>
 
-  <section class="slide" data-state="calm" data-beat="stats">
+  <section class="slide" data-state="calm" data-beat="stats" data-dwell="18">
     <div class="kicker">Addressable market · bottom-up</div>
     <h2 class="h">54 lakh C-section mothers go home every year.</h2>
     <div class="stats" data-build>
-      <div><strong>2.54 cr</strong><span>births registered, 2024</span></div>
-      <div><strong>21.5%</strong><span>are C-sections</span></div>
-      <div><strong>₹108 cr</strong><span>a year at ₹199 a mother</span></div>
+      <div><strong>2.54 cr</strong><span>births registered in India in 2024</span></div>
+      <div><strong>21.5%</strong><span>of them are C-sections, and rising</span></div>
+      <div><strong>₹108 cr</strong><span>a year at ₹199 per mother, C-section alone</span></div>
     </div>
-    <small>CRS 2024; NFHS-5 (PMC10466745). 47.4% private vs 14.3% public: we start private.</small>
-    <aside class="notes">2.54 crore × 21.5% ≈ 54 lakh mothers. C-section only; every surgery discharge comes next.</aside>
+    <p class="note">We start with private maternity hospitals, where almost half of births are C-sections. Every other surgery discharge comes next.</p>
   </section>
 
-  <section class="slide" data-state="alarm" data-beat="risk">
+  <section class="slide" data-state="alarm" data-beat="risk" data-dwell="10">
     <div class="kicker">The honest risk</div>
     <p class="say">Three vendors we don't control could <em class="bad">stall</em> us.</p>
-    <aside class="notes">Name it before the judges do: AI, speech and WhatsApp are outside our control.</aside>
+    <p class="note">AI, Indian-language speech and WhatsApp all sit outside our control. So each one has a fallback.</p>
   </section>
 
-  <section class="slide" data-state="calm" data-beat="dependencies">
+  <section class="slide" data-state="calm" data-beat="dependencies" data-dwell="22">
     <div class="kicker">Downstream dependencies</div>
     <h2 class="h">Every vendor has a priced fallback.</h2>
-    <div class="rows" data-build>
-      <div><b>OpenAI</b> ~₹0.20 a plan. Down? keyword reader.</div>
-      <div><b>Sarvam</b> ₹0.50 a page, Indic voice. Down? text replies.</div>
-      <div><b>WhatsApp</b> paid templates, slow approval. Down? web-chat link.</div>
+    <div class="cards" data-build>
+      <div class="card"><b>OpenAI</b>About ₹0.20 per plan. If it fails, the nurse types; rules still run.</div>
+      <div class="card"><b>Sarvam</b>About ₹0.50 a page, Indic voice. If it fails, text replies.</div>
+      <div class="card"><b>WhatsApp</b>Template approval is slow. Emergencies fall back to SMS.</div>
     </div>
-    <small>Supabase (Mumbai) free tier; Wispr Flow is a doctor-side app, no API needed. Prices are estimates.</small>
-    <aside class="notes">Every outage degrades to a slower path, never to a missed red flag. Cost per mother stays under ₹25.</aside>
+    <p class="note">An outage makes follow-up slower, never silent. Total cost stays under ₹25 per mother.</p>
   </section>
 
-  <section class="slide" data-state="calm" data-beat="plan">
+  <section class="slide" data-state="calm" data-beat="plan" data-dwell="20">
     <div class="kicker">Rollout &amp; go-to-market</div>
     <h2 class="h">Win one ward, then sell readmissions avoided.</h2>
     <div class="timeline" data-build>
-      <div><b>MONTH 1</b>1 Bengaluru ward, free</div>
-      <div><b>MONTH 3</b>5 private maternity hospitals</div>
-      <div><b>MONTH 6</b>Chains, insurers, PM-JAY desks</div>
+      <div><b>MONTH 1</b>One Bengaluru maternity ward, free, 100 mothers.</div>
+      <div><b>MONTH 3</b>Five private hospitals at ₹199 per mother.</div>
+      <div><b>MONTH 6</b>Hospital chains, insurers and PM-JAY help desks.</div>
     </div>
-    <small>₹199 per mother. Channel: FOGSI, NABH quality teams, 38,000+ PM-JAY hospitals.</small>
+    <p class="note">We sell through gynaecologist networks and hospital quality teams, with the pilot's readmission numbers.</p>
   </section>
 
-  <section class="slide" data-state="answer" data-beat="ask">
+  <section class="slide" data-state="answer" data-beat="ask" data-dwell="10">
     <div class="kicker">The ask</div>
     <p class="say">One ward, 100 mothers, <em>30 days</em>. Let us prove it.</p>
-    <aside class="notes">Built and tested today: voice intake, ℞ review, flags, escalation, QR card.</aside>
+    <p class="note">Working today: voice intake, medicine review, WhatsApp voice check-ins, red-first dashboard, SMS fallback.</p>
   </section>
 
 </main>

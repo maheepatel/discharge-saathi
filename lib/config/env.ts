@@ -37,6 +37,10 @@ const EnvSchema = z
     SUPABASE_SECRET_KEY: optional,
 
     WHATSAPP_ACCESS_TOKEN: optional,
+    // SMS fallback for emergencies (Twilio). Optional.
+    TWILIO_ACCOUNT_SID: optional,
+    TWILIO_AUTH_TOKEN: optional,
+    TWILIO_FROM_NUMBER: optional,
     WHATSAPP_PHONE_NUMBER_ID: optional,
     WHATSAPP_APP_SECRET: optional,
     WHATSAPP_VERIFY_TOKEN: optional,

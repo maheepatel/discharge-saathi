@@ -2,6 +2,12 @@
 
 Short records of choices that shape the code. Newest first.
 
+## D16. WhatsApp messages are built by code, structured; SMS backs up emergencies
+- Plan messages are a monospace medicine table (name, dose, 1-0-1 code, days), then warning signs, follow-up and 108. WhatsApp has no real tables, so monospace keeps columns aligned on every phone. Built only from approved fields, never written by the model.
+- Voice notes read a `speakable()` copy with the formatting marks and emoji removed.
+- If a red reply can't be delivered on WhatsApp, the same advice goes by SMS. Ward escalations go by SMS to the ward phone. Provider: Twilio (simple REST); India production needs a DLT-registered sender (MSG91 or Twilio with a registered entity).
+- The QR on the card is a `wa.me` link with `START <code>` already typed, so the family scans and taps Send: no app, no website, no typing.
+
 ## D15. Ship as one Docker image; keys only at runtime
 - `docker compose up` must work with zero keys (demo mode) for judges. Live mode reads keys from a local `.env` at runtime. `.dockerignore` and the pre-commit hook keep keys out of the image and the repo.
 - `NEXT_PUBLIC_*` values are build arguments because Next compiles them into the browser bundle and CSP; they are public by design.

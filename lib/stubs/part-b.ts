@@ -1,13 +1,15 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { env } from "@/lib/config/env";
-import { createSupabaseServerClient } from "@/lib/db/supabase-server";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/db/supabase-server";
 import { demoStore } from "@/lib/demo/store";
 import { generateJoinCode, hashJoinCode } from "@/lib/stubs/join-code";
 import type { CheckinDay } from "@/lib/checkins/schedule";
 import { insertCheckin } from "@/lib/db/checkins";
 import type { PatientRow, StaffContext } from "@/lib/db/types";
 import { log } from "@/lib/log";
+import { sendSms } from "@/lib/channels/sms";
+import { getHospital } from "@/lib/db/hospital";
 
 // TEMPORARY stand-in for Part B's `startCheckin` (lib/checkins/conversation.ts,
 // contract in PRD §13.2). It records the check-in but sends nothing to the
@@ -28,7 +30,10 @@ export async function startCheckin(
 // Logs that an alert would go out; Part B sends it on WhatsApp to staff with
 // receives_escalations. Never put a patient name in `text`.
 export async function sendStaffAlert(staff: StaffContext, text: string, requestId: string): Promise<void> {
-  log.warn("staff_alert_stub", { requestId, hospital: staff.hospitalId, length: text.length, sent: false });
+  // Escalation goes by SMS to the ward phone, so it works even when WhatsApp is down.
+  const { wardPhoneE164 } = await getHospital(staff);
+  const sent = wardPhoneE164 ? await sendSms(wardPhoneE164, `Discharge-Saathi: ${text}`, requestId) : false;
+  log.warn("staff_alert", { requestId, hospital: staff.hospitalId, sms: sent });
 }
 
 // TEMPORARY stand-in for Part B's `issueJoinCode` (lib/identity/join-code.ts).
@@ -61,4 +66,36 @@ export async function issueJoinCode(staff: StaffContext, patient: PatientRow): P
     .insert({ patient_id: patient.id, code_hash, expires_at: expiresAt, created_by: staff.userId });
   if (error) throw new Error(`join code insert failed: ${error.code}`);
   return { code, expiresAt };
+}
+
+/**
+ * TEMPORARY stand-in for Part B's redeemJoinCode. "START <code>" from a phone:
+ * a valid, unused, unexpired code links that phone to the patient (with
+ * WhatsApp opt-in) and is used up. Returns the patient id or null.
+ */
+export async function redeemJoinCode(code: string, phoneE164: string, demo: boolean): Promise<string | null> {
+  const code_hash = hashJoinCode(code.toUpperCase(), pepper());
+  const now = new Date();
+  if (demo) {
+    const store = demoStore();
+    const jc = store.joinCodes.find((c) => c.code_hash === code_hash);
+    if (!jc || jc.used_at || new Date(jc.expires_at) < now) return null;
+    jc.used_at = now.toISOString();
+    if (!store.contacts.some((c) => c.patient_id === jc.patient_id && c.phone_e164 === phoneE164)) {
+      store.contacts.push({ patient_id: jc.patient_id, phone_e164: phoneE164 });
+    }
+    return jc.patient_id;
+  }
+  const db = createSupabaseAdminClient();
+  if (!db) return null;
+  const { data: jc } = await db.from("join_codes").select("id, patient_id, expires_at, used_at, attempts").eq("code_hash", code_hash).maybeSingle();
+  if (!jc || jc.used_at || new Date(jc.expires_at) < now) return null;
+  await db.from("join_codes").update({ used_at: now.toISOString(), used_by_phone_e164: phoneE164 }).eq("id", jc.id).is("used_at", null);
+  await db
+    .from("patient_contacts")
+    .upsert(
+      { patient_id: jc.patient_id, phone_e164: phoneE164, relation: "other", verified_by: "join_code", whatsapp_opt_in_at: now.toISOString() },
+      { onConflict: "patient_id,phone_e164" },
+    );
+  return jc.patient_id as string;
 }

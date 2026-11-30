@@ -9,7 +9,7 @@ import { issueJoinCode } from "@/lib/stubs/part-b";
 
 // Issues a fresh card code for an approved patient and returns everything the
 // printed discharge card needs. The QR is drawn here, never by an outside service.
-export const POST = withRoute(async (req, ctx: { params: Promise<{ id: string }> }, { requestId }) => {
+export const POST = withRoute(async (_req, ctx: { params: Promise<{ id: string }> }, { requestId }) => {
   const staff = await requireStaff({ roles: ["nurse", "doctor"] });
   rateLimit("ai", staff.userId);
   const { id } = await ctx.params;
@@ -20,8 +20,8 @@ export const POST = withRoute(async (req, ctx: { params: Promise<{ id: string }>
   const hospital = await getHospital(staff);
   if (!hospital.whatsappE164) throw new HttpError(409, "Add the hospital's WhatsApp number first (see docs/GO_LIVE.md).");
   const { code, expiresAt } = await issueJoinCode(staff, draft.patient);
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
-  const startUrl = `${origin}/start/${code}`;
+  // Scanning opens WhatsApp with "START <code>" already typed: the family just taps Send.
+  const startUrl = `https://wa.me/${hospital.whatsappE164.replace(/\D/g, "")}?text=${encodeURIComponent(`START ${code}`)}`;
   const qr = await QRCode.toDataURL(startUrl, { errorCorrectionLevel: "M", margin: 1, width: 360 });
 
   log.info("card_issued", { requestId, patientId: id });

@@ -5,7 +5,11 @@ import { env, llmProvider } from "@/lib/config/env";
 import { MODEL, type Language } from "@/lib/config/constants";
 import { openaiStructured } from "@/lib/ai/openai";
 import { AnswerExtractionSchema, nextTurn, toCheckinAnswers, type Conversation } from "@/lib/agent/checkin-agent";
-import { agentText, type AgentKey } from "@/lib/agent/messages";
+import { agentText, speakable, type AgentKey } from "@/lib/agent/messages";
+import { planMessage } from "@/lib/agent/plan-message";
+import { PlanFieldsSchema } from "@/lib/ai/schemas";
+import { sendSms } from "@/lib/channels/sms";
+import { redeemJoinCode } from "@/lib/stubs/part-b";
 import { downloadMedia, sendAudio, sendText } from "@/lib/channels/whatsapp";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-server";
 import { PatientRowSchema, type PatientRow, type StaffContext } from "@/lib/db/types";
@@ -31,22 +35,25 @@ const seen = (g.__dsSeen ??= new Set()); // webhook retries: process each messag
 
 export type Inbound = { id: string; fromE164: string; text?: string; audioId?: string };
 
-type Found = { patient: PatientRow; hospitalName: string; approved: boolean };
+type Found = { patient: PatientRow; hospitalName: string; approved: boolean; plan: unknown };
 
 async function findPatient(phone: string): Promise<Found | null> {
   if (env.DEMO_MODE) {
     const store = demoStore();
-    const p = [...store.patients].reverse().find((x) => x.phone_e164 === phone);
+    const linked = store.contacts.filter((c) => c.phone_e164 === phone).map((c) => c.patient_id);
+    const p = [...store.patients].reverse().find((x) => x.phone_e164 === phone || linked.includes(x.id));
     if (!p) return null;
     const plan = store.plans.filter((x) => x.patient_id === p.id).at(-1);
-    return { patient: p, hospitalName: DEMO_HOSPITAL.name, approved: Boolean(plan?.approved_at) };
+    return { patient: p, hospitalName: DEMO_HOSPITAL.name, approved: Boolean(plan?.approved_at), plan: plan?.fields };
   }
   const db = createSupabaseAdminClient();
   if (!db) return null;
+  const { data: contacts } = await db.from("patient_contacts").select("patient_id").eq("phone_e164", phone).limit(20);
+  const ids = (contacts ?? []).map((c) => c.patient_id as string);
   const { data } = await db
     .from("patients")
     .select("id, hospital_id, display_name, phone_e164, language, procedure, discharge_date, status, hospitals(name)")
-    .eq("phone_e164", phone)
+    .or(ids.length ? `phone_e164.eq.${phone},id.in.(${ids.join(",")})` : `phone_e164.eq.${phone}`)
     .neq("status", "closed")
     .order("created_at", { ascending: false })
     .limit(1)
@@ -56,12 +63,12 @@ async function findPatient(phone: string): Promise<Found | null> {
   const patient = PatientRowSchema.parse(row);
   const { data: plan } = await db
     .from("plans")
-    .select("approved_at")
+    .select("approved_at, fields")
     .eq("patient_id", patient.id)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  return { patient, hospitalName: hospitals?.name ?? "the hospital", approved: Boolean(plan?.approved_at) };
+  return { patient, hospitalName: hospitals?.name ?? "the hospital", approved: Boolean(plan?.approved_at), plan: plan?.fields };
 }
 
 async function extractAnswers(transcript: string, requestId: string) {
@@ -90,10 +97,12 @@ async function extractAnswers(transcript: string, requestId: string) {
 
 async function reply(to: string, lang: Language, key: AgentKey, hospital: string, requestId: string) {
   const text = agentText(lang, key, hospital);
-  // Voice first (Sarvam Bulbul → MP3), always with the text too.
-  const audio = await textToSpeech(text, lang, requestId);
+  // Voice first (Sarvam Bulbul → MP3, read without formatting marks), then the formatted text.
+  const audio = await textToSpeech(speakable(text), lang, requestId);
   if (audio) await sendAudio(to, audio, "audio/mpeg", requestId);
-  await sendText(to, text, requestId);
+  const delivered = await sendText(to, text, requestId);
+  // Emergency path never depends on WhatsApp alone: fall back to SMS.
+  if (!delivered && key === "red") await sendSms(to, speakable(text), requestId);
 }
 
 const systemStaff = (p: PatientRow): StaffContext => ({
@@ -108,6 +117,26 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
   if (seen.has(msg.id)) return;
   seen.add(msg.id);
   if (seen.size > 5000) seen.clear();
+
+  // QR on the discharge card opens WhatsApp with "START <code>": link this phone.
+  const start = /^\s*start\s+([A-Z0-9]{8})\b/i.exec(msg.text ?? "");
+  if (start?.[1]) {
+    const patientId = await redeemJoinCode(start[1], msg.fromE164, env.DEMO_MODE);
+    if (!patientId) {
+      await sendText(msg.fromE164, `${agentText("en-IN", "badCode", "")}\n${agentText("hi-IN", "badCode", "")}`, requestId);
+      return;
+    }
+    const linked = await findPatient(msg.fromE164);
+    if (!linked) return;
+    const lang0 = linked.patient.language;
+    await sendText(msg.fromE164, agentText(lang0, "linked", linked.hospitalName), requestId);
+    const fields = PlanFieldsSchema.safeParse(linked.plan);
+    if (linked.approved && fields.success) await sendText(msg.fromE164, planMessage(fields.data, lang0, linked.hospitalName), requestId);
+    convos.set(linked.patient.id, { answers: {}, asks: 1, startedAt: Date.now(), done: false });
+    await reply(msg.fromE164, lang0, "start", linked.hospitalName, requestId);
+    log.info("wa_linked_by_code", { requestId, patientId });
+    return;
+  }
 
   const found = await findPatient(msg.fromE164);
   if (!found) {

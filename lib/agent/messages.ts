@@ -1,7 +1,10 @@
 import type { Language } from "@/lib/config/constants";
 
 // Everything the WhatsApp agent says. Fixed templates only: the model never
-// writes text to a family (THREAT_MODEL T3, T10). Native script for clear TTS.
+// writes text to a family (THREAT_MODEL T3, T10). WhatsApp formatting:
+// *bold*, numbered lines, ```monospace``` (used for the medicine table).
+// Native script for clear text-to-speech. Voice notes read the same text
+// without the formatting marks (see speakable()).
 // ⚠️ Tamil and Kannada wording needs a native speaker's review before real use.
 
 export type AgentKey =
@@ -14,59 +17,90 @@ export type AgentKey =
   | "red"
   | "unknown"
   | "notApproved"
-  | "voiceFailed";
+  | "voiceFailed"
+  | "linked"
+  | "badCode";
 
-const T: Record<Language, Record<AgentKey, string>> = {
+type Pack = Record<AgentKey, string> & { labels: { medicines: string; warn: string; follow: string; emergency: string; table: [string, string, string, string] } };
+
+const T: Record<Language, Pack> = {
   "hi-IN": {
-    start: "नमस्ते! {h} से आपका हालचाल पूछ रहे हैं। कृपया बताइए: बुखार है? टांकों से पानी या मवाद आ रहा है? दर्द 0 से 10 में कितना है? आप बोलकर भी जवाब दे सकते हैं।",
-    fever: "क्या बुखार है? हाँ या नहीं।",
-    woundDischarge: "क्या टांकों से पानी या मवाद आ रहा है? हाँ या नहीं।",
-    pain: "दर्द 0 से 10 में कितना है?",
-    green: "धन्यवाद! सब ठीक लग रहा है। दवाइयाँ समय पर लेते रहिए।",
-    amber: "धन्यवाद। नर्स आपकी जानकारी देखेंगी और ज़रूरत हो तो फ़ोन करेंगी।",
-    red: "नर्स आपको 2 घंटे के अंदर फ़ोन करेंगी। साँस में तकलीफ़, बहुत खून या बेहोशी हो तो तुरंत 108 पर कॉल करें।",
-    unknown: "यह नंबर किसी डिस्चार्ज से जुड़ा नहीं है। कृपया वार्ड डेस्क से अपना कार्ड लें।",
-    notApproved: "आपकी देखभाल योजना अभी अस्पताल में तैयार हो रही है। तैयार होते ही हम संदेश भेजेंगे।",
-    voiceFailed: "माफ़ कीजिए, आवाज़ साफ़ नहीं सुनाई दी। कृपया फिर से बोलिए या लिखकर भेजिए।",
+    start: "*{h}* 🏥\n*आज का हालचाल*\n\nकृपया बताइए (बोलकर भी जवाब दे सकते हैं):\n\n1️⃣ बुखार है? *हाँ / नहीं*\n2️⃣ टांकों से पानी या मवाद? *हाँ / नहीं*\n3️⃣ दर्द कितना है? *0 से 10*",
+    fever: "1️⃣ क्या *बुखार* है?\n*हाँ / नहीं*",
+    woundDischarge: "2️⃣ क्या *टांकों से पानी या मवाद* आ रहा है?\n*हाँ / नहीं*",
+    pain: "3️⃣ *दर्द* कितना है?\n*0* (बिल्कुल नहीं) से *10* (बहुत ज़्यादा)",
+    green: "✅ *धन्यवाद! सब ठीक लग रहा है।*\n\n• दवाइयाँ समय पर लेते रहिए\n• टांके साफ़ और सूखे रखिए\n\nअगला हालचाल हम ख़ुद पूछेंगे।",
+    amber: "🟠 *धन्यवाद।*\n\nनर्स आपकी जानकारी देखेंगी और ज़रूरत हो तो *फ़ोन करेंगी*।",
+    red: "🔴 *नर्स आपको 2 घंटे के अंदर फ़ोन करेंगी।*\n\nइनमें से कुछ भी हो तो *तुरंत 108* पर कॉल करें:\n• साँस में तकलीफ़\n• बहुत ज़्यादा खून\n• बेहोशी",
+    unknown: "यह नंबर किसी डिस्चार्ज से जुड़ा नहीं है।\nकृपया वार्ड डेस्क से अपना *डिस्चार्ज कार्ड* लें और उसका QR स्कैन करें।",
+    notApproved: "⏳ आपकी देखभाल योजना अभी *अस्पताल में तैयार* हो रही है।\nतैयार होते ही हम संदेश भेजेंगे।",
+    voiceFailed: "🎙️ माफ़ कीजिए, आवाज़ साफ़ नहीं सुनाई दी।\nकृपया *फिर से बोलिए* या *लिखकर* भेजिए।",
+    linked: "✅ *जुड़ गए!* अब {h} से आपको देखभाल संदेश मिलेंगे।",
+    badCode: "यह कोड काम नहीं कर रहा (पुराना या पहले इस्तेमाल हो चुका)।\nकृपया वार्ड डेस्क से *नया कार्ड* लें।",
+    labels: { medicines: "💊 आपकी दवाइयाँ", warn: "⚠️ अस्पताल को फ़ोन करें अगर", follow: "📅 अगली जाँच", emergency: "🚑 इमरजेंसी: *108*", table: ["दवा", "खुराक", "सु-दो-रा", "दिन"] },
   },
   "ta-IN": {
-    start: "வணக்கம்! {h} மருத்துவமனையிலிருந்து நலம் விசாரிக்கிறோம். காய்ச்சல் இருக்கிறதா? தையலில் இருந்து நீர் அல்லது சீழ் வருகிறதா? வலி 0 முதல் 10 வரை எவ்வளவு? குரல் செய்தியாகவும் பதில் சொல்லலாம்.",
-    fever: "காய்ச்சல் இருக்கிறதா? ஆம் அல்லது இல்லை.",
-    woundDischarge: "தையலில் இருந்து நீர் அல்லது சீழ் வருகிறதா? ஆம் அல்லது இல்லை.",
-    pain: "வலி 0 முதல் 10 வரை எவ்வளவு?",
-    green: "நன்றி! எல்லாம் சரியாக உள்ளது. மருந்துகளை நேரத்திற்கு எடுத்துக்கொள்ளுங்கள்.",
-    amber: "நன்றி. செவிலியர் உங்கள் தகவலைப் பார்த்து தேவைப்பட்டால் அழைப்பார்.",
-    red: "செவிலியர் 2 மணி நேரத்திற்குள் உங்களை அழைப்பார். மூச்சுத் திணறல், அதிக இரத்தப்போக்கு அல்லது மயக்கம் இருந்தால் உடனே 108 அழையுங்கள்.",
-    unknown: "இந்த எண் எந்த டிஸ்சார்ஜுடனும் இணைக்கப்படவில்லை. வார்டு மேசையில் உங்கள் அட்டையைப் பெறுங்கள்.",
-    notApproved: "உங்கள் பராமரிப்புத் திட்டம் தயாராகிறது. தயாரானதும் செய்தி அனுப்புவோம்.",
-    voiceFailed: "மன்னிக்கவும், குரல் தெளிவாக கேட்கவில்லை. மீண்டும் சொல்லுங்கள் அல்லது எழுதி அனுப்புங்கள்.",
+    start: "*{h}* 🏥\n*இன்றைய நலம் விசாரிப்பு*\n\nதயவுசெய்து சொல்லுங்கள் (குரல் செய்தியாகவும் பதிலளிக்கலாம்):\n\n1️⃣ காய்ச்சல் இருக்கிறதா? *ஆம் / இல்லை*\n2️⃣ தையலில் நீர் அல்லது சீழ்? *ஆம் / இல்லை*\n3️⃣ வலி எவ்வளவு? *0 முதல் 10*",
+    fever: "1️⃣ *காய்ச்சல்* இருக்கிறதா?\n*ஆம் / இல்லை*",
+    woundDischarge: "2️⃣ *தையலில் நீர் அல்லது சீழ்* வருகிறதா?\n*ஆம் / இல்லை*",
+    pain: "3️⃣ *வலி* எவ்வளவு?\n*0* (இல்லை) முதல் *10* (மிக அதிகம்)",
+    green: "✅ *நன்றி! எல்லாம் சரியாக உள்ளது.*\n\n• மருந்துகளை நேரத்திற்கு எடுத்துக்கொள்ளுங்கள்\n• தையலை சுத்தமாகவும் உலர்வாகவும் வையுங்கள்",
+    amber: "🟠 *நன்றி.*\n\nசெவிலியர் உங்கள் தகவலைப் பார்த்து தேவைப்பட்டால் *அழைப்பார்*.",
+    red: "🔴 *செவிலியர் 2 மணி நேரத்திற்குள் அழைப்பார்.*\n\nஇவற்றில் எதுவும் இருந்தால் *உடனே 108*:\n• மூச்சுத் திணறல்\n• அதிக இரத்தப்போக்கு\n• மயக்கம்",
+    unknown: "இந்த எண் எந்த டிஸ்சார்ஜுடனும் இணைக்கப்படவில்லை.\nவார்டு மேசையில் *டிஸ்சார்ஜ் அட்டை* பெற்று QR ஐ ஸ்கேன் செய்யுங்கள்.",
+    notApproved: "⏳ உங்கள் பராமரிப்புத் திட்டம் *மருத்துவமனையில் தயாராகிறது*.\nதயாரானதும் செய்தி அனுப்புவோம்.",
+    voiceFailed: "🎙️ மன்னிக்கவும், குரல் தெளிவாக இல்லை.\n*மீண்டும் சொல்லுங்கள்* அல்லது *எழுதி* அனுப்புங்கள்.",
+    linked: "✅ *இணைக்கப்பட்டது!* இனி {h} இலிருந்து பராமரிப்புச் செய்திகள் வரும்.",
+    badCode: "இந்தக் குறியீடு வேலை செய்யவில்லை.\nவார்டு மேசையில் *புதிய அட்டை* பெறுங்கள்.",
+    labels: { medicines: "💊 உங்கள் மருந்துகள்", warn: "⚠️ மருத்துவமனையை அழையுங்கள்", follow: "📅 அடுத்த பரிசோதனை", emergency: "🚑 அவசரம்: *108*", table: ["மருந்து", "அளவு", "கா-ம-இ", "நாள்"] },
   },
   "kn-IN": {
-    start: "ನಮಸ್ಕಾರ! {h} ಆಸ್ಪತ್ರೆಯಿಂದ ಆರೋಗ್ಯ ವಿಚಾರಿಸುತ್ತಿದ್ದೇವೆ. ಜ್ವರ ಇದೆಯೇ? ಹೊಲಿಗೆಯಿಂದ ನೀರು ಅಥವಾ ಕೀವು ಬರುತ್ತಿದೆಯೇ? ನೋವು 0 ರಿಂದ 10 ರಲ್ಲಿ ಎಷ್ಟು? ಧ್ವನಿ ಸಂದೇಶದಲ್ಲೂ ಉತ್ತರಿಸಬಹುದು.",
-    fever: "ಜ್ವರ ಇದೆಯೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ.",
-    woundDischarge: "ಹೊಲಿಗೆಯಿಂದ ನೀರು ಅಥವಾ ಕೀವು ಬರುತ್ತಿದೆಯೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ.",
-    pain: "ನೋವು 0 ರಿಂದ 10 ರಲ್ಲಿ ಎಷ್ಟು?",
-    green: "ಧನ್ಯವಾದ! ಎಲ್ಲವೂ ಸರಿಯಾಗಿದೆ. ಔಷಧಿಗಳನ್ನು ಸಮಯಕ್ಕೆ ತೆಗೆದುಕೊಳ್ಳಿ.",
-    amber: "ಧನ್ಯವಾದ. ನರ್ಸ್ ನಿಮ್ಮ ಮಾಹಿತಿಯನ್ನು ನೋಡಿ ಅಗತ್ಯವಿದ್ದರೆ ಕರೆ ಮಾಡುತ್ತಾರೆ.",
-    red: "ನರ್ಸ್ 2 ಗಂಟೆಗಳಲ್ಲಿ ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ. ಉಸಿರಾಟದ ತೊಂದರೆ, ಹೆಚ್ಚು ರಕ್ತಸ್ರಾವ ಅಥವಾ ಪ್ರಜ್ಞೆ ತಪ್ಪಿದರೆ ತಕ್ಷಣ 108 ಗೆ ಕರೆ ಮಾಡಿ.",
-    unknown: "ಈ ಸಂಖ್ಯೆ ಯಾವುದೇ ಡಿಸ್ಚಾರ್ಜ್‌ಗೆ ಜೋಡಣೆಯಾಗಿಲ್ಲ. ವಾರ್ಡ್ ಡೆಸ್ಕ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಕಾರ್ಡ್ ಪಡೆಯಿರಿ.",
-    notApproved: "ನಿಮ್ಮ ಆರೈಕೆ ಯೋಜನೆ ಸಿದ್ಧವಾಗುತ್ತಿದೆ. ಸಿದ್ಧವಾದ ತಕ್ಷಣ ಸಂದೇಶ ಕಳುಹಿಸುತ್ತೇವೆ.",
-    voiceFailed: "ಕ್ಷಮಿಸಿ, ಧ್ವನಿ ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಹೇಳಿ ಅಥವಾ ಬರೆದು ಕಳುಹಿಸಿ.",
+    start: "*{h}* 🏥\n*ಇಂದಿನ ಆರೋಗ್ಯ ವಿಚಾರಣೆ*\n\nದಯವಿಟ್ಟು ತಿಳಿಸಿ (ಧ್ವನಿ ಸಂದೇಶದಲ್ಲೂ ಉತ್ತರಿಸಬಹುದು):\n\n1️⃣ ಜ್ವರ ಇದೆಯೇ? *ಹೌದು / ಇಲ್ಲ*\n2️⃣ ಹೊಲಿಗೆಯಿಂದ ನೀರು ಅಥವಾ ಕೀವು? *ಹೌದು / ಇಲ್ಲ*\n3️⃣ ನೋವು ಎಷ್ಟು? *0 ರಿಂದ 10*",
+    fever: "1️⃣ *ಜ್ವರ* ಇದೆಯೇ?\n*ಹೌದು / ಇಲ್ಲ*",
+    woundDischarge: "2️⃣ *ಹೊಲಿಗೆಯಿಂದ ನೀರು ಅಥವಾ ಕೀವು* ಬರುತ್ತಿದೆಯೇ?\n*ಹೌದು / ಇಲ್ಲ*",
+    pain: "3️⃣ *ನೋವು* ಎಷ್ಟು?\n*0* (ಇಲ್ಲ) ರಿಂದ *10* (ತುಂಬಾ)",
+    green: "✅ *ಧನ್ಯವಾದ! ಎಲ್ಲವೂ ಸರಿಯಾಗಿದೆ.*\n\n• ಔಷಧಿಗಳನ್ನು ಸಮಯಕ್ಕೆ ತೆಗೆದುಕೊಳ್ಳಿ\n• ಹೊಲಿಗೆಯನ್ನು ಸ್ವಚ್ಛವಾಗಿ, ಒಣಗಿರುವಂತೆ ಇಡಿ",
+    amber: "🟠 *ಧನ್ಯವಾದ.*\n\nನರ್ಸ್ ನಿಮ್ಮ ಮಾಹಿತಿ ನೋಡಿ ಅಗತ್ಯವಿದ್ದರೆ *ಕರೆ ಮಾಡುತ್ತಾರೆ*.",
+    red: "🔴 *ನರ್ಸ್ 2 ಗಂಟೆಗಳಲ್ಲಿ ಕರೆ ಮಾಡುತ್ತಾರೆ.*\n\nಇವುಗಳಲ್ಲಿ ಯಾವುದಾದರೂ ಇದ್ದರೆ *ತಕ್ಷಣ 108*:\n• ಉಸಿರಾಟದ ತೊಂದರೆ\n• ಹೆಚ್ಚು ರಕ್ತಸ್ರಾವ\n• ಪ್ರಜ್ಞೆ ತಪ್ಪುವುದು",
+    unknown: "ಈ ಸಂಖ್ಯೆ ಯಾವುದೇ ಡಿಸ್ಚಾರ್ಜ್‌ಗೆ ಜೋಡಣೆಯಾಗಿಲ್ಲ.\nವಾರ್ಡ್ ಡೆಸ್ಕ್‌ನಲ್ಲಿ *ಡಿಸ್ಚಾರ್ಜ್ ಕಾರ್ಡ್* ಪಡೆದು QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ.",
+    notApproved: "⏳ ನಿಮ್ಮ ಆರೈಕೆ ಯೋಜನೆ *ಆಸ್ಪತ್ರೆಯಲ್ಲಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ*.\nಸಿದ್ಧವಾದ ತಕ್ಷಣ ಸಂದೇಶ ಕಳುಹಿಸುತ್ತೇವೆ.",
+    voiceFailed: "🎙️ ಕ್ಷಮಿಸಿ, ಧ್ವನಿ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ.\n*ಮತ್ತೆ ಹೇಳಿ* ಅಥವಾ *ಬರೆದು* ಕಳುಹಿಸಿ.",
+    linked: "✅ *ಜೋಡಿಸಲಾಗಿದೆ!* ಇನ್ನು {h} ಇಂದ ಆರೈಕೆ ಸಂದೇಶಗಳು ಬರುತ್ತವೆ.",
+    badCode: "ಈ ಕೋಡ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ.\nವಾರ್ಡ್ ಡೆಸ್ಕ್‌ನಲ್ಲಿ *ಹೊಸ ಕಾರ್ಡ್* ಪಡೆಯಿರಿ.",
+    labels: { medicines: "💊 ನಿಮ್ಮ ಔಷಧಿಗಳು", warn: "⚠️ ಆಸ್ಪತ್ರೆಗೆ ಕರೆ ಮಾಡಿ", follow: "📅 ಮುಂದಿನ ತಪಾಸಣೆ", emergency: "🚑 ತುರ್ತು: *108*", table: ["ಔಷಧಿ", "ಪ್ರಮಾಣ", "ಬೆ-ಮ-ರಾ", "ದಿನ"] },
   },
   "en-IN": {
-    start: "Hello! This is {h} checking on you after discharge. Any fever? Any fluid or pus from the stitches? Pain from 0 to 10? You can reply with a voice note.",
-    fever: "Any fever? Yes or no.",
-    woundDischarge: "Any fluid or pus from the stitches? Yes or no.",
-    pain: "How much pain, from 0 to 10?",
-    green: "Thank you! Everything looks fine. Keep taking your medicines on time.",
-    amber: "Thank you. The nurse will look at your answers and call if needed.",
-    red: "The nurse will call you within 2 hours. For trouble breathing, heavy bleeding or fainting, call 108 now.",
-    unknown: "This number isn't linked to a discharge. Please ask the ward desk for your card.",
-    notApproved: "Your care plan is still being prepared at the hospital. We'll message you when it's ready.",
-    voiceFailed: "Sorry, the voice note wasn't clear. Please say it again or type it.",
+    start: "*{h}* 🏥\n*Today's check-in*\n\nPlease reply (a voice note is fine):\n\n1️⃣ Any fever? *Yes / No*\n2️⃣ Fluid or pus from the stitches? *Yes / No*\n3️⃣ Pain? *0 to 10*",
+    fever: "1️⃣ Any *fever*?\n*Yes / No*",
+    woundDischarge: "2️⃣ Any *fluid or pus from the stitches*?\n*Yes / No*",
+    pain: "3️⃣ How much *pain*?\n*0* (none) to *10* (worst)",
+    green: "✅ *Thank you! Everything looks fine.*\n\n• Keep taking your medicines on time\n• Keep the stitches clean and dry\n\nWe'll check in again on the next day.",
+    amber: "🟠 *Thank you.*\n\nThe nurse will look at your answers and *call if needed*.",
+    red: "🔴 *The nurse will call you within 2 hours.*\n\nCall *108 now* if there is:\n• Trouble breathing\n• Heavy bleeding\n• Fainting",
+    unknown: "This number isn't linked to a discharge.\nPlease get your *discharge card* from the ward desk and scan its QR.",
+    notApproved: "⏳ Your care plan is still being *prepared at the hospital*.\nWe'll message you when it's ready.",
+    voiceFailed: "🎙️ Sorry, the voice note wasn't clear.\nPlease *say it again* or *type it*.",
+    linked: "✅ *You're connected!* {h} will send your care messages here.",
+    badCode: "This code doesn't work (old or already used).\nPlease get a *new card* from the ward desk.",
+    labels: { medicines: "💊 Your medicines", warn: "⚠️ Call the hospital if", follow: "📅 Next check-up", emergency: "🚑 Emergency: *108*", table: ["Medicine", "Dose", "M-A-N", "Days"] },
   },
 };
 
 export function agentText(lang: Language, key: AgentKey, hospital: string): string {
   return T[lang][key].replace("{h}", hospital);
+}
+
+export function labels(lang: Language) {
+  return T[lang].labels;
+}
+
+/** Text for the voice note: formatting marks and emoji removed, lines joined. */
+export function speakable(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/[*_~`]/g, "")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{20E3}]/gu, "")
+    .replace(/\n+/g, ". ")
+    .replace(/\s+/g, " ")
+    .trim();
 }

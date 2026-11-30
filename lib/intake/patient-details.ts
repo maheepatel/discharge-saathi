@@ -54,6 +54,11 @@ const DISCHARGE_DATE = new RegExp(String.raw`\bdischarg(?:e|ed|ing)\b(?:\s+(?:da
 const NAME_LABEL = /\b(?:patient(?:'s)?\s+name|name)\s*(?:is|:|-)?\s+([A-Z][A-Za-z.]*(?:\s+[A-Z][A-Za-z.]*){0,3})/;
 const NAME_TITLE = /\b(?:Mrs|Ms|Smt|Shrimati|Kumari|Mr)\.?\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]*\.?){0,2})/;
 
+// Spoken the natural way: "Priya Sharma, 98765 43210, Hindi, …". Two to four
+// capitalised words opening the dictation, then a comma, with a phone soon after.
+const NAME_LEAD = /^\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3})\s*,(?=[^.]{0,40}?(?:\+91|\b[6-9]\d{4}))/;
+const NOT_A_NAME = /\b(Post|Patient|Doctor|Discharge|Tab|Tablet|Caesarean|Cesarean|Mother|Baby)\b/;
+
 const PHONE = /(?<![\d+])(?:\+91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/g;
 
 const LANGUAGE_WORDS: Record<string, Language> = { hindi: "hi-IN", tamil: "ta-IN", kannada: "kn-IN", english: "en-IN" };
@@ -63,7 +68,8 @@ export function extractPatientDetails(raw: string, today: string): PatientDetail
   const text = stripAadhaar(raw);
   const out: PatientDetails = {};
 
-  const name = NAME_LABEL.exec(text)?.[1] ?? NAME_TITLE.exec(text)?.[1];
+  const lead = NAME_LEAD.exec(text)?.[1];
+  const name = NAME_LABEL.exec(text)?.[1] ?? NAME_TITLE.exec(text)?.[1] ?? (lead && !NOT_A_NAME.test(lead) ? lead : undefined);
   if (name) {
     const clean = name.replace(/[,\s]+$/, "").trim();
     // A trailing word that is part of the sentence, not the name ("Asha K WhatsApp").

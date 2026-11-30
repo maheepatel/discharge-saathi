@@ -64,7 +64,9 @@ export function CardSheet({ patientId }: { patientId: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- data URL drawn on our server */}
             <img src={card.qr} alt="QR code to start on WhatsApp" width={140} height={140} className="rounded-lg ring-1 ring-line" />
             <div>
-              <p className="text-sm text-muted">Scan, or WhatsApp this to</p>
+              <p className="text-sm font-semibold">1. Scan with the phone camera</p>
+              <p className="text-sm text-muted">2. WhatsApp opens with the code typed · 3. Tap Send</p>
+              <p className="mt-2 text-xs text-muted">No camera? WhatsApp this to</p>
               <p className="font-mono text-base font-bold tabular-nums">{phone(card.whatsapp)}</p>
               <p className="mt-2 text-xs text-muted">Your code</p>
               <p className="font-mono text-2xl font-bold tracking-[0.2em]">START {card.code}</p>

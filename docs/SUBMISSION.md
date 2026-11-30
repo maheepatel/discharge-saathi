@@ -63,3 +63,6 @@ Tips: zoom the browser to 110–125% so text reads on YouTube. Do one silent run
 | Deck source | `deck/slides.html` (rebuild: see `deck/README.md`) |
 | Run instructions + env vars | `README.md` |
 | Docker | `Dockerfile`, `docker-compose.yml`, `.dockerignore` |
+
+## Test files
+Use the made-up files in [`samples/`](../samples/README.md) to try upload (PDF, photo, Word, Hindi), Excel import, a hands-free dictation and WhatsApp check-in replies.
