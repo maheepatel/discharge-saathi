@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · Languages, Wispr Flow autofill, responsive nav (`part-a`)
+### 2026-11-30 · `d3c5a82` Languages, Wispr Flow autofill, responsive nav (`part-a`)
 - **Languages:** Kannada (`kn-IN`) and English (`en-IN`) join Hindi and Tamil.
   - Shown everywhere from one table, `LANGUAGE_INFO` in `lib/config/constants.ts`.
   - DB constraint change in `supabase/migrations/0003_more_languages.sql`.
