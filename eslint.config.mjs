@@ -14,4 +14,9 @@ export default defineConfig([
       "react/no-danger": "error",
     },
   },
+  {
+    // Command-line scripts print to the terminal by design.
+    files: ["scripts/**"],
+    rules: { "no-console": "off" },
+  },
 ]);

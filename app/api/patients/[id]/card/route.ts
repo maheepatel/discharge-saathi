@@ -1,6 +1,6 @@
 import QRCode from "qrcode";
 import { getLatestPlan } from "@/lib/db/plans";
-import { DEMO_HOSPITAL } from "@/lib/demo/fixtures";
+import { getHospital } from "@/lib/db/hospital";
 import { HttpError, withRoute } from "@/lib/http/errors";
 import { rateLimit } from "@/lib/http/rate-limit";
 import { requireStaff } from "@/lib/http/require-staff";
@@ -17,11 +17,12 @@ export const POST = withRoute(async (req, ctx: { params: Promise<{ id: string }>
   if (!draft) throw new HttpError(404, "Patient not found.");
   if (!draft.approved) throw new HttpError(409, "Approve the plan before printing the card.");
 
+  const hospital = await getHospital(staff);
+  if (!hospital.whatsappE164) throw new HttpError(409, "Add the hospital's WhatsApp number first (see docs/GO_LIVE.md).");
   const { code, expiresAt } = await issueJoinCode(staff, draft.patient);
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? new URL(req.url).origin;
   const startUrl = `${origin}/start/${code}`;
   const qr = await QRCode.toDataURL(startUrl, { errorCorrectionLevel: "M", margin: 1, width: 360 });
-  const whatsapp = DEMO_HOSPITAL.whatsappE164; // Supabase mode: hospitals.whatsapp number (Part B, 0002)
 
   log.info("card_issued", { requestId, patientId: id });
   return Response.json(
@@ -30,8 +31,8 @@ export const POST = withRoute(async (req, ctx: { params: Promise<{ id: string }>
       expiresAt,
       startUrl,
       qr,
-      hospitalName: DEMO_HOSPITAL.name,
-      whatsapp,
+      hospitalName: hospital.name,
+      whatsapp: hospital.whatsappE164,
       language: draft.patient.language,
       followUpDate: draft.fields.followUpDate,
     },

@@ -1,0 +1,37 @@
+#!/bin/sh
+# Blocks commits that would publish secrets. Enable once per clone:
+#   git config core.hooksPath .githooks
+# Rule: the only env file in git is .env.example, and it holds no values.
+
+fail=0
+
+# 1. No env files except .env.example
+for f in $(git diff --cached --name-only --diff-filter=ACMR); do
+  base=$(basename "$f")
+  case "$base" in
+    .env.example) ;;
+    .env|.env.*|*.env)
+      echo "pre-commit: refusing to commit $f (env files stay on your machine)." >&2
+      fail=1 ;;
+    *.pem|*.key|*.p12|*.pfx|credentials.json|service-account*.json)
+      echo "pre-commit: refusing to commit $f (looks like a credential file)." >&2
+      fail=1 ;;
+  esac
+done
+
+# 2. No key-shaped strings in what is being added
+pattern='(sk-[A-Za-z0-9_-]{20,}|sk_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{10,}|sb_publishable_[A-Za-z0-9_-]{10,}|EAA[A-Za-z0-9]{30,}|eyJhbGciOi[A-Za-z0-9_-]{40,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)'
+if git diff --cached -U0 --diff-filter=ACMR -- . ':!pnpm-lock.yaml' | grep -E '^\+' | grep -qE "$pattern"; then
+  echo "pre-commit: a staged line looks like an API key or token. Remove it (keys go only in .env.local)." >&2
+  fail=1
+fi
+
+# 3. .env.example must not carry values for secrets
+if git diff --cached --name-only | grep -qx '.env.example'; then
+  if git show :.env.example | grep -E '^(ANTHROPIC_API_KEY|OPENAI_API_KEY|SARVAM_API_KEY|WISPR_API_KEY|SUPABASE_SECRET_KEY|WHATSAPP_ACCESS_TOKEN|WHATSAPP_APP_SECRET|WHATSAPP_VERIFY_TOKEN|DEMO_SESSION_SECRET)=.+' >/dev/null; then
+    echo "pre-commit: .env.example must keep secret values empty." >&2
+    fail=1
+  fi
+fi
+
+exit $fail

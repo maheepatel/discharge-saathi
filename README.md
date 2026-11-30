@@ -45,6 +45,7 @@ Nobody pushes to `main` directly. On merge day, `part-a → main` goes first, th
 | [docs/PRD.md](docs/PRD.md) | Full product requirements: features, diagrams, tech stack, API contracts, work split |
 | [docs/team/PART_A_LEAD.md](docs/team/PART_A_LEAD.md) | Part A (staff side, lead): tasks, tests, branch `part-a` |
 | [docs/team/PART_B_TEAMMATE.md](docs/team/PART_B_TEAMMATE.md) | Part B (family side, teammate): tasks, tests, branch `part-b` |
+| [docs/GO_LIVE.md](docs/GO_LIVE.md) | Move from demo to real: Supabase, staff logins, WhatsApp |
 | [docs/DEVLOG.md](docs/DEVLOG.md) | Development history and how to continue on your own |
 | [docs/FILES.md](docs/FILES.md) | Every file: what it does, who owns it, what is left to build |
 | [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md) | Bug, security and bottleneck checks for every file |

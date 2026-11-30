@@ -2,6 +2,11 @@
 
 Short records of choices that shape the code. Newest first.
 
+## D11. Build for real use; demo mode stays only for demos and tests
+- New features work against Supabase with real staff emails, real hospital records and real (consenting) phone numbers. `DEMO_MODE=true` remains for the judges' demo and CI, with made-up data only.
+- Until legal review and consent are in place, real-mode testing uses consenting real numbers (the team) and made-up patient names.
+- Staff accounts are created by `scripts/admin.mjs` (secret key, run locally). Passwords are shown once, in the operator's terminal only.
+
 ## D10. OpenAI is the default model provider; Claude stays optional
 - **Decision:** extraction runs on OpenAI (`OPENAI_MODEL`, default `gpt-5-mini`) through Chat Completions with strict JSON-schema output (`lib/ai/openai.ts`, plain `fetch`, no SDK). `LLM_PROVIDER=auto` picks OpenAI when its key is set, else Claude, else the keyword reader.
 - **Same safety either way:** schema-only output, refusal/length/invalid → empty draft + reason, Zod re-validation, `sanitizePlanFields`, nurse approval.

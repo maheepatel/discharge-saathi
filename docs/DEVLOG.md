@@ -24,11 +24,22 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
-**Rules that bite:** never push to `main`; no AI co-author lines (the hook blocks them); ask before adding a package; no PHI in logs; `stripAadhaar` on free text.
+**Rules that bite:** never commit `.env.local` or any key (the pre-commit hook blocks env files and key-shaped text; only `.env.example` with empty values is allowed); never push to `main`; no AI co-author lines (the hook blocks them); ask before adding a package; no PHI in logs; `stripAadhaar` on free text.
 
 ---
 
 ## Log (newest first)
+
+### 2026-11-30 · Secrets guard, real hospital record, go-live kit (`part-a`)
+- **Rule (from you): never push API keys or env files.**
+  - Audited every branch and commit: the only env file ever committed is `.env.example`, and no key patterns exist anywhere in history.
+  - New `.githooks/pre-commit` blocks `.env*` (except `.env.example`), credential files, key-shaped strings, and values in `.env.example`. Tested: a force-staged `.env.local` and a fake key were both refused.
+- **Decision (D11):** move from demo to real. Demo mode stays for judges and tests; real mode uses Supabase logins with real emails, real hospital records and consenting real numbers.
+  - Migration `0004_hospital_contact.sql`: the hospital's WhatsApp display number and city.
+  - `lib/db/hospital.ts`: the summary and card now read the real hospital's name and WhatsApp number (in real mode, no more demo constants). The card refuses with 409 until the hospital has a WhatsApp number.
+  - `scripts/admin.mjs` (no new packages): `hospital` / `staff` / `list` commands. Staff logins use real emails, and one-time passwords print only in your terminal.
+  - `docs/GO_LIVE.md`: step-by-step Supabase (Mumbai), migrations 0001–0004, staff accounts, `DEMO_MODE=false`, safe real-data tests, and the Meta WhatsApp Cloud API setup.
+- Not done yet in real mode: approve (B1), sending (B2/B5) and WhatsApp (B7) are Part B. Real mode is untested until the Supabase keys are in `.env.local`.
 
 ### 2026-11-30 · `0d0090b` A6 discharge card with QR (`part-a`)
 - Added `qrcode` 1.5 (+ `@types/qrcode`) with your OK; audit clean. The QR is drawn on our server as a PNG data URL, never by an outside service.

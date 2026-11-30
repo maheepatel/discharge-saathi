@@ -6,7 +6,7 @@ import { Banner, ButtonLink, Card, Chip, PageHeader, STEPS, Stepper, cx } from "
 import { requireStaffPage } from "@/lib/auth/guard";
 import { LANGUAGE_INFO } from "@/lib/config/constants";
 import { getLatestPlan } from "@/lib/db/plans";
-import { DEMO_HOSPITAL } from "@/lib/demo/fixtures";
+import { getHospital } from "@/lib/db/hospital";
 import { doseCode } from "@/lib/text/dose-code";
 import { maskPhone } from "@/lib/text/normalize";
 
@@ -31,7 +31,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
   const unsure = new Set(fields.uncertain);
   const checkAll = unsure.has("all");
   const flagged = (key: string) => checkAll || [...unsure].some((u) => u === key || u.startsWith(`${key}.`));
-  const hospital = staff.mode === "demo" ? DEMO_HOSPITAL.name : "Discharge summary";
+  const hospital = (await getHospital(staff)).name;
 
   return (
     <main className="space-y-6">
