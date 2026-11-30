@@ -30,6 +30,25 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
+### 2026-11-30 · Voice-first intake (Wispr Flow at the centre), 4x faster extraction (`part-a`)
+- **Checked your real setup** (read-only):
+  - Hospital "Sunrise Mother & Child Hospital" with Mahendar (admin, alerts); 1 auth user who has signed in successfully.
+  - All tables reachable (0005 worked); no patients yet.
+- **Decision (D14), Wispr Flow is the main input:**
+  - The page opens with the cursor already in one big dictation box, so the doctor holds the Flow key and speaks. No clicking into fields.
+  - A live **Heard** strip shows name, WhatsApp, language, discharge date and medicines as they speak. **Ctrl+Enter** submits.
+  - The patient fields are folded away as an optional "Check or correct details".
+- **Server reads the patient details from the same words:** the one AI call now returns the plan *and* name / phone / language / date (`IntakeExtractionSchema`).
+  - `resolvePatient()` (6 tests) picks typed > heard > AI, and validates every value in code.
+  - If the name or number is still missing, a 422 asks the doctor to *say it* ("I didn't catch the family's WhatsApp number…") and highlights the box. Nothing is saved until both are known.
+- **Speed:** `OPENAI_REASONING_EFFORT=low` (new setting) cut OpenAI time from 31.5 s to 7.9 s on the same dictation.
+- **Accuracy:** weeks and months become days ("3 months" → 90); relative follow-ups are worked out from the discharge date ("after one week" → 06 Dec).
+  - Tested live: the name the keyword parser missed was filled by the AI.
+- **Port clash fixed:**
+  - Claude's preview now builds into `.next-preview` (`NEXT_DIST_DIR`) and runs in **demo mode** (launch env).
+  - Your `pnpm dev` on :3000 and the preview on :5340 run side by side, and Claude's tests never write to your real database.
+- Tests: 260.
+
 ### 2026-11-30 · `d2df0f7` Login-first route guard, Supabase setup fixes (`part-a`)
 - **Your error 1, `Invalid path specified in request URL`:** `NEXT_PUBLIC_SUPABASE_URL` ended in `/rest/v1/`.
   - Fixed that one line in `.env.local`. The app (`env.ts`) and `scripts/admin.mjs` now keep only the origin, so it can't recur.

@@ -149,3 +149,29 @@ export const IntakeUploadFieldsSchema = z
   .object({ ...patientFields, docLanguage: z.enum(["en-IN", "hi-IN", "ta-IN", "kn-IN"]).default("en-IN") })
   .strict();
 export type IntakeUploadFields = z.infer<typeof IntakeUploadFieldsSchema>;
+
+// ---------------------------------------------------------------------------
+// Voice-first intake: patient details come from the dictation itself
+// ---------------------------------------------------------------------------
+
+export const PatientGuessSchema = z.object({
+  displayName: z.string().nullable().describe("Patient's name as the family would say it, e.g. 'Asha K.'; null if not said"),
+  phone: z.string().nullable().describe("The family's WhatsApp/mobile number as digits (with +91 if said); null if not said"),
+  language: z.enum(LANGUAGES).nullable().describe("Language for the family's voice notes if said; null if not said"),
+  dischargeDate: z.string().nullable().describe("Discharge date as YYYY-MM-DD; resolve 'today'/'tomorrow' from the given today date; null if not said"),
+});
+export type PatientGuess = z.infer<typeof PatientGuessSchema>;
+
+/** One model call reads both the plan and the patient details. */
+export const IntakeExtractionSchema = PlanFieldsSchema.extend({ patient: PatientGuessSchema });
+
+/** Dictation body: only the text is required; typed fields are optional overrides. */
+export const IntakeVoiceSchema = z
+  .object({
+    displayName: z.string().trim().max(80).optional(),
+    phone: z.string().trim().max(20).optional(),
+    language: z.enum(LANGUAGES).optional(),
+    dischargeDate: z.string().trim().max(10).optional(),
+    text: z.string().trim().min(20).max(30_000),
+  })
+  .strict();

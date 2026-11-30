@@ -4,6 +4,7 @@ node_modules/
 
 # next.js
 .next/
+.next-preview/
 out/
 next-env.d.ts
 

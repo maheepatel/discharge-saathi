@@ -58,6 +58,7 @@ export async function openaiStructured<S extends z.ZodType>(opts: {
   user: OpenAIContentPart[];
   maxTokens: number;
   timeoutMs: number;
+  reasoningEffort?: "minimal" | "low" | "medium" | "high";
   fetchImpl?: typeof fetch;
 }): Promise<StructuredResult<z.infer<S>>> {
   const f = opts.fetchImpl ?? fetch;
@@ -77,6 +78,8 @@ export async function openaiStructured<S extends z.ZodType>(opts: {
           json_schema: { name: opts.name, strict: true, schema: toStrictJsonSchema(opts.schema) },
         },
         max_completion_tokens: opts.maxTokens,
+        // Only reasoning models (gpt-5*, o*) accept this; others would reject it.
+        ...(opts.reasoningEffort && /^(gpt-5|o\d)/.test(opts.model) ? { reasoning_effort: opts.reasoningEffort } : {}),
         // Don't keep our prompts on OpenAI's side beyond their default retention.
         store: false,
       }),

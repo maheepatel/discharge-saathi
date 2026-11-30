@@ -54,6 +54,7 @@ describe("openaiStructured", () => {
     expect(sent.response_format).toMatchObject({ type: "json_schema", json_schema: { strict: true, name: "t" } });
     expect(sent.max_completion_tokens).toBe(100);
     expect(sent.store).toBe(false);
+    expect(sent.reasoning_effort).toBeUndefined(); // model "m" is not a reasoning model
   });
 
   it("treats a refusal as a refusal, never as data", async () => {

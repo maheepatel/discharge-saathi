@@ -7,6 +7,7 @@ import { goToLoginIfSignedOut } from "@/app/components/session";
 import { Banner, Button, Card, Chip, cx } from "@/app/components/ui";
 import { LANGUAGE_INFO, LANGUAGES, type Language } from "@/lib/config/constants";
 import { extractPatientDetails } from "@/lib/intake/patient-details";
+import { demoExtractPlan } from "@/lib/ai/demo-extract";
 import { ExcelImport } from "./excel-import";
 
 const SAMPLE =
@@ -23,7 +24,7 @@ const PHOTO_MAX_SIDE = 2000;
 type Method = "dictate" | "upload" | "excel";
 type Patient = { displayName: string; phone: string; language: Language; dischargeDate: string };
 const autoRing = "border-brand/60 bg-teal-50/40";
-type ApiError = { error?: string; details?: { path: string; message: string }[] };
+type ApiError = { error?: string; details?: { path: string; message: string }[]; missing?: string[] };
 
 const field = "mt-1.5 h-11 w-full rounded-xl border border-line bg-white px-3 transition focus:border-brand";
 const FIELD_LABEL: Record<string, string> = {
@@ -71,6 +72,16 @@ export function IntakeForm({ today }: { today: string }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const touched = useRef<Set<keyof Patient>>(new Set()); // edited by hand: never auto-filled again
   const ids = { text: useId(), file: useId() };
+  const formRef = useRef<HTMLFormElement>(null);
+  const voiceBox = useRef<HTMLTextAreaElement>(null);
+  const [missing, setMissing] = useState<string[]>([]);
+
+  // Voice first: the cursor waits in the dictation box, so the doctor just
+  // holds the Wispr Flow key and speaks. No clicking into fields.
+  useEffect(() => {
+    if (method === "dictate") voiceBox.current?.focus();
+  }, [method]);
+  const meds = method === "dictate" && text.length > 20 ? demoExtractPlan(text).medicines.map((m) => m.name) : [];
 
   // Fill patient fields from the dictation as the doctor speaks (debounced).
   useEffect(() => {
@@ -108,6 +119,7 @@ export function IntakeForm({ today }: { today: string }) {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setMissing([]);
     const form = new FormData(e.currentTarget);
 
     try {
@@ -117,7 +129,11 @@ export function IntakeForm({ today }: { today: string }) {
         res = await fetch("/api/intake/dictation", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ...patient, text }),
+          // Only hand-edited fields are sent; everything else is read from the dictation.
+          body: JSON.stringify({
+            text,
+            ...Object.fromEntries((Object.keys(patient) as (keyof Patient)[]).filter((k) => touched.current.has(k) || autoFilled.has(k)).map((k) => [k, patient[k]])),
+          }),
         });
       } else {
         if (!file) {
@@ -147,6 +163,10 @@ export function IntakeForm({ today }: { today: string }) {
       const data = ((await res.json().catch(() => ({}))) ?? {}) as ApiError & { patientId?: string };
       if (!res.ok || !data.patientId) {
         setError(explain(data, "Could not create the draft."));
+        if (data.missing?.length) {
+          setMissing(data.missing);
+          voiceBox.current?.focus(); // say it, don't type it
+        }
         return;
       }
       router.push(`/confirm/${data.patientId}`);
@@ -158,7 +178,7 @@ export function IntakeForm({ today }: { today: string }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-5">
       <Card className="p-5">
         <StepTitle n={1} title="Discharge plan" hint="Dictate everything once, or upload the summary" />
         <div role="tablist" aria-label="How to add the plan" className="mt-4 grid gap-2 sm:grid-cols-3">
@@ -169,29 +189,47 @@ export function IntakeForm({ today }: { today: string }) {
 
         {method === "dictate" ? (
           <div className="mt-5 space-y-3">
-            <WisprHint />
-            <div>
-            <div className="flex items-end justify-between">
-              <label htmlFor={ids.text} className="text-sm font-medium">
-                Summary or dictation
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor={ids.text} className="flex items-center gap-2 font-semibold">
+                <span className="relative grid size-9 place-items-center rounded-full bg-brand text-white">
+                  <Icon.Mic size={18} />
+                  {text.length === 0 ? <span className="absolute inset-0 animate-ping rounded-full bg-brand/40" aria-hidden /> : null}
+                </span>
+                Hold your Wispr Flow key and say everything
               </label>
               <button type="button" onClick={() => setText(SAMPLE)} className="text-sm font-semibold text-brand hover:underline">
                 Use sample
               </button>
             </div>
             <textarea
+              ref={voiceBox}
               id={ids.text}
               required
               minLength={20}
               maxLength={30000}
-              rows={8}
+              rows={9}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-line bg-white p-3 leading-relaxed focus:border-brand"
-              placeholder="Click here, then dictate with Wispr Flow…"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                  e.preventDefault();
+                  formRef.current?.requestSubmit();
+                }
+              }}
+              className={cx(
+                "w-full rounded-2xl border-2 bg-white p-4 text-lg leading-relaxed transition focus:border-brand",
+                missing.length ? "border-amber-flag" : "border-brand/30",
+              )}
+              placeholder="“Patient Asha K, WhatsApp 98765 43210, Hindi, discharged today. LSCS. Paracetamol 500 TDS five days…”"
             />
-            <p className="mt-1 text-right text-xs text-muted tabular-nums">{text.length.toLocaleString("en-IN")} / 30,000</p>
-            </div>
+            <HeardStrip patient={patient} heard={autoFilled} meds={meds} missing={missing} labels={LANGUAGE_INFO} />
+            <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+              <span>
+                Press <kbd className="rounded border border-line bg-paper px-1.5 font-mono">Ctrl</kbd> +{" "}
+                <kbd className="rounded border border-line bg-paper px-1.5 font-mono">Enter</kbd> when done · anything missed is read from your words
+              </span>
+              <span className="tabular-nums">{text.length.toLocaleString("en-IN")} / 30,000</span>
+            </p>
           </div>
         ) : method === "excel" ? (
           <ExcelImport />
@@ -244,20 +282,21 @@ export function IntakeForm({ today }: { today: string }) {
       {method !== "excel" ? (
         <>
       <Card className="p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <StepTitle n={2} title="Patient" hint="Who the voice notes go to" />
+        <details open={method !== "dictate"} className="group">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
+          <StepTitle n={2} title={method === "dictate" ? "Check or correct details" : "Patient"} hint={method === "dictate" ? "Optional: filled from your words" : "Who the voice notes go to"} />
           {autoFilled.size > 0 ? (
             <Chip tone="brand" icon={<Icon.Sparkle size={14} />}>
               Filled from dictation · please check
             </Chip>
           ) : null}
-        </div>
+        </summary>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium">
             <FieldLabel text="Name the family uses" auto={autoFilled.has("displayName")} />
             <input
               name="displayName"
-              required
+              required={method !== "dictate"}
               maxLength={80}
               autoComplete="off"
               value={patient.displayName}
@@ -270,7 +309,7 @@ export function IntakeForm({ today }: { today: string }) {
             <FieldLabel text="Family WhatsApp number" auto={autoFilled.has("phone")} />
             <input
               name="phone"
-              required
+              required={method !== "dictate"}
               inputMode="tel"
               autoComplete="off"
               maxLength={20}
@@ -295,13 +334,14 @@ export function IntakeForm({ today }: { today: string }) {
             <input
               name="dischargeDate"
               type="date"
-              required
+              required={method !== "dictate"}
               value={patient.dischargeDate}
               onChange={(e) => setField("dischargeDate", e.target.value)}
               className={cx(field, autoFilled.has("dischargeDate") && autoRing)}
             />
           </label>
         </div>
+        </details>
       </Card>
 
       {error ? (
@@ -370,28 +410,6 @@ function FieldLabel({ text, auto }: { text: string; auto: boolean }) {
   );
 }
 
-/** Wispr Flow is a desktop/phone dictation app: it types into whichever box has focus. */
-function WisprHint() {
-  return (
-    <div className="flex gap-3 rounded-xl bg-paper p-3 text-sm">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand text-white">
-        <Icon.Mic size={18} />
-      </span>
-      <div className="min-w-0">
-        <p className="font-semibold">Dictate with Wispr Flow</p>
-        <ol className="mt-1 space-y-0.5 text-muted">
-          <li>1 · Click in the box below</li>
-          <li>2 · Hold your Flow shortcut and speak</li>
-          <li>3 · Say name, WhatsApp number, language, discharge date, then the plan</li>
-        </ol>
-        <p className="mt-1.5 truncate text-xs text-muted/90">
-          e.g. “Patient Asha K, WhatsApp 98765 43210, Hindi, discharged today. Paracetamol 500 TDS 5 days…”
-        </p>
-      </div>
-    </div>
-  );
-}
-
 function MethodTab({
   active,
   disabled,
@@ -428,5 +446,50 @@ function MethodTab({
         <span className="block text-xs text-muted">{sub}</span>
       </span>
     </button>
+  );
+}
+
+const HEARD_LABEL: Record<string, string> = { displayName: "Name", phone: "WhatsApp", language: "Language", dischargeDate: "Discharge" };
+
+/** What the app heard so far, live, as the doctor speaks. */
+function HeardStrip({
+  patient,
+  heard,
+  meds,
+  missing,
+  labels,
+}: {
+  patient: Patient;
+  heard: ReadonlySet<keyof Patient>;
+  meds: string[];
+  missing: string[];
+  labels: typeof LANGUAGE_INFO;
+}) {
+  const value = (k: keyof Patient) =>
+    k === "language" ? labels[patient.language].label : k === "phone" ? patient.phone.replace(/^\+91/, "+91 ") : patient[k];
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-paper p-2.5 text-xs" aria-live="polite">
+      <span className="mr-1 font-semibold text-muted">Heard:</span>
+      {(["displayName", "phone", "language", "dischargeDate"] as const).map((k) => {
+        const ok = heard.has(k) || (k === "language" || k === "dischargeDate" ? true : Boolean(patient[k]));
+        const isMissing = missing.includes(k);
+        return (
+          <span
+            key={k}
+            className={cx(
+              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold ring-1 ring-inset",
+              isMissing ? "bg-amber-50 text-amber-flag ring-amber-flag/30" : ok && patient[k] ? "bg-white text-ink ring-line" : "bg-white/60 text-muted ring-line",
+            )}
+          >
+            {isMissing ? <Icon.Mic size={12} /> : ok && patient[k] ? <Icon.Check size={12} className="text-green-flag" /> : null}
+            {HEARD_LABEL[k]}
+            {ok && patient[k] && !isMissing ? <span className="font-normal text-muted">{value(k)}</span> : isMissing ? <span className="font-normal">say it</span> : null}
+          </span>
+        );
+      })}
+      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-semibold ring-1 ring-inset ring-line">
+        <Icon.Pill size={12} className="text-brand" /> {meds.length ? `${meds.length} medicines · ${meds.slice(0, 3).join(", ")}${meds.length > 3 ? "…" : ""}` : "Medicines"}
+      </span>
+    </div>
   );
 }

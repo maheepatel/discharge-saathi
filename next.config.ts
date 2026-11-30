@@ -29,6 +29,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Claude's preview server builds into its own folder so it can run beside
+  // your own `pnpm dev` (Next allows one dev server per build folder).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   // Hide the dev-only Next.js badge in the corner (it never ships to production).
   devIndicators: false,

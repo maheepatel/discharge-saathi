@@ -2,6 +2,11 @@
 
 Short records of choices that shape the code. Newest first.
 
+## D14. Voice first: one dictation box, details read from the words
+- Wispr Flow types into the focused box, so intake has one autofocused box and **Ctrl+Enter**. Typed fields are optional corrections, never required.
+- The patient's details come from the dictation: keyword parser live in the browser, then the same AI call as the plan, then validation in code. If something is missing, the app asks for it to be *said*, not typed.
+- Speed matters for voice: extraction uses low reasoning effort (about 8 s for a full dictation).
+
 ## D13. Sign in before anything; deny by default at the front door
 - `proxy.ts` + `routeAccess()`: a short public allow-list; everything else needs a staff session (real mode checks it with Supabase on every request). Pages and APIs still check again themselves, so a proxy mistake can't open data.
 - New routes are protected automatically; making one public is a deliberate code change with a test.
