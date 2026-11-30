@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · A6 discharge card with QR (`part-a`)
+### 2026-11-30 · `0d0090b` A6 discharge card with QR (`part-a`)
 - Added `qrcode` 1.5 (+ `@types/qrcode`) with your OK; audit clean. The QR is drawn on our server as a PNG data URL, never by an outside service.
 - `/card/[patientId]` + `POST /api/patients/[id]/card`: approved patients only (409 otherwise), nurse or doctor.
   - Shows the QR to `/start/<code>`, the hospital WhatsApp number, `START <code>`, the language, warning signs, 108 / 14555 and the follow-up date.
