@@ -174,9 +174,9 @@ git push origin part-a
 | Steps 0–1 shell, auth, dashboard list | ✅ | 9d85e75 | on main |
 | Dictation intake + Claude extraction | ✅ | 9d85e75 | live key path untested |
 | UI foundation (ui.tsx, icons, dashboard, intake, review) | ✅ | (this push) | shared with part-b |
-| A1 Upload + Sarvam OCR | ✅ | (this push) | Live Sarvam + Claude paths need keys to test |
-| A2 Excel import | ⬜ | | |
-| A3 Check-in trigger | ⬜ | | needs B's `startCheckin` |
+| A1 Upload + Sarvam OCR | ✅ | 5127c4e + this push | Live-tested: OpenAI on text, Sarvam OCR → OpenAI on a photo |
+| A2 Excel import | ✅ | this push | CSV + XLSX live-tested; batch insert (2 DB calls) |
+| A3 Check-in trigger | ✅ | this push | Uses `lib/stubs/part-b.ts` until B's `startCheckin` lands (records, doesn't send) |
 | A4 Dashboard flags + Called | ⬜ | | |
 | A5 Escalation + staff alerts | ⬜ | | needs B's `sendStaffAlert` |
 | A6 Public site + discharge card | ⬜ | | needs B's `issueJoinCode`; QR package needs OK |

@@ -40,6 +40,11 @@ describe("sanitizePlanFields (second check on model output)", () => {
     expect(out.notes!.length).toBeLessThanOrEqual(1000);
   });
 
+  it("strips dosage-form prefixes from medicine names", () => {
+    const meds = ["Tab Paracetamol", "Cap. Amoxicillin", "Inj Iron", "Tablet Calcium"].map((name) => ({ name, dose: null, frequency: null, days: null }));
+    expect(sanitizePlanFields({ ...base, medicines: meds }).medicines.map((m) => m.name)).toEqual(["Paracetamol", "Amoxicillin", "Iron", "Calcium"]);
+  });
+
   it("rejects impossible medicine durations", () => {
     const out = sanitizePlanFields({ ...base, medicines: [{ name: "Iron", dose: null, frequency: null, days: 9999 }] });
     expect(out.medicines[0]!.days).toBeNull();

@@ -47,6 +47,7 @@ export function emptyPlanFields(): PlanFields {
 }
 
 const LIMITS = { listItems: 20, item: 300, notes: 1000, name: 80 } as const;
+const DOSAGE_FORM = /^\s*(?:tab|tablet|cap|capsule|syp|syrup|inj|injection)\.?\s+/i;
 
 function isRealDate(s: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
@@ -86,7 +87,8 @@ export function sanitizePlanFields(input: PlanFields): PlanFields {
       days = null;
     }
     return {
-      name: clip(m.name, LIMITS.name),
+      // "Tab Paracetamol" → "Paracetamol": the form isn't part of the name.
+      name: clip(m.name.replace(DOSAGE_FORM, ""), LIMITS.name),
       dose: m.dose === null ? null : clip(m.dose, LIMITS.name),
       frequency: m.frequency === null ? null : clip(m.frequency, LIMITS.name),
       days,

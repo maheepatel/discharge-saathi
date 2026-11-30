@@ -6,6 +6,7 @@ import { Icon } from "@/app/components/icons";
 import { Banner, Button, Card, Chip, cx } from "@/app/components/ui";
 import { LANGUAGE_INFO, LANGUAGES, type Language } from "@/lib/config/constants";
 import { extractPatientDetails } from "@/lib/intake/patient-details";
+import { ExcelImport } from "./excel-import";
 
 const SAMPLE =
   "Patient name Asha K, WhatsApp 98765 43210, family speaks Hindi, discharged today. " +
@@ -161,7 +162,7 @@ export function IntakeForm({ today }: { today: string }) {
         <div role="tablist" aria-label="How to add the plan" className="mt-4 grid gap-2 sm:grid-cols-3">
           <MethodTab active={method === "dictate"} onClick={() => setMethod("dictate")} icon={<Icon.Mic />} title="Dictate or paste" sub="Wispr Flow or typed text" />
           <MethodTab active={method === "upload"} onClick={() => setMethod("upload")} icon={<Icon.Upload />} title="Upload" sub="PDF, Word or a photo" />
-          <MethodTab active={false} disabled onClick={() => {}} icon={<Icon.Sheet />} title="Excel list" sub="Coming next" />
+          <MethodTab active={method === "excel"} onClick={() => setMethod("excel")} icon={<Icon.Sheet />} title="Excel list" sub="Many patients at once" />
         </div>
 
         {method === "dictate" ? (
@@ -190,6 +191,8 @@ export function IntakeForm({ today }: { today: string }) {
             <p className="mt-1 text-right text-xs text-muted tabular-nums">{text.length.toLocaleString("en-IN")} / 30,000</p>
             </div>
           </div>
+        ) : method === "excel" ? (
+          <ExcelImport />
         ) : (
           <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_auto]">
             <label
@@ -236,6 +239,8 @@ export function IntakeForm({ today }: { today: string }) {
         )}
       </Card>
 
+      {method !== "excel" ? (
+        <>
       <Card className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <StepTitle n={2} title="Patient" hint="Who the voice notes go to" />
@@ -320,6 +325,8 @@ export function IntakeForm({ today }: { today: string }) {
           <Icon.Shield size={16} /> Nothing is sent to the family until a nurse approves
         </span>
       </div>
+        </>
+      ) : null}
     </form>
   );
 }

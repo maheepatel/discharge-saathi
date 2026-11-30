@@ -74,10 +74,10 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `app/start/[code]/page.tsx` | ⬜ Family start page → WhatsApp deep link | B | ⬜ B8 |
 | `app/api/intake/dictation/route.ts` | Dictation → draft plan | A | ✅ |
 | `app/api/intake/upload/route.ts` | File → (OCR) → draft | A | ✅ |
-| `app/api/intake/excel/route.ts` | ⬜ Excel/CSV → drafts | A | ⬜ A2 |
+
 | `app/api/plans/[id]/approve/route.ts` | ⬜ Lock plan, build home plan | B | ⬜ B1 |
 | `app/api/patients/[id]/join-code/route.ts` | ⬜ Issue a card code | B | ⬜ B8 |
-| `app/api/checkins/[patientId]/trigger/route.ts` | ⬜ Send a day-N check-in | A | ⬜ A3 |
+| `app/api/checkins/[patientId]/trigger/route.ts` | Send a day-N check-in | A | ✅ |
 | `app/api/flags/[id]/called/route.ts` | ⬜ Mark a flag handled | A | ⬜ A4 |
 | `app/api/cron/escalate/route.ts` | ⬜ Escalate unhandled reds | A | ⬜ A5 |
 | `app/api/family/[patientId]/message/route.ts` | ⬜ Web chat inbound | B | ⬜ B4 |
@@ -110,6 +110,7 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `lib/ai/schemas.ts` | `PlanFieldsSchema`, `sanitizePlanFields`, intake schema | Shared | ✅ |
 | `lib/ai/extract-plan.ts` | Document/dictation → PlanFields (Claude) | A | ✅ |
 | `lib/ai/demo-extract.ts` | Keyword extractor for demo mode | A | ✅ |
+| `lib/ai/openai.ts` | OpenAI structured outputs over fetch (default provider) | A | ✅ |
 | `lib/ai/quota.ts` | Per-hospital daily AI cap | Shared | ✅ |
 | `lib/ai/simplify-plan.ts` | ⬜ Home plan in hi/ta | B | ⬜ B2 |
 | `lib/ai/check-home-plan.ts` | ⬜ No new medicines in the home plan | B | ⬜ B2 |
@@ -120,7 +121,11 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `lib/intake/read-upload.ts`, `notes.ts` | Picks DOCX / OCR / direct; failure notes for the nurse | A | ✅ |
 | `lib/intake/parse-docx.ts` | DOCX → text | A | ✅ |
 | `lib/intake/patient-details.ts` | Name, phone, language, discharge date from dictation (keyless) | A | ✅ |
-| `lib/intake/parse-excel.ts` | ⬜ Excel rows | A | ⬜ A2 |
+| `lib/intake/parse-rows.ts` | CSV parser + discharge-list row validation | A | ✅ |
+| `app/api/intake/excel/route.ts`, `app/(staff)/intake/excel-import.tsx` | Excel/CSV import + UI | A | ✅ |
+| `lib/checkins/schedule.ts`, `lib/db/checkins.ts` | Which check-in is due; check-in rows | A | ✅ |
+| `lib/stubs/part-b.ts` | TEMPORARY `startCheckin` until part-b lands | A | 🟡 delete on merge |
+| `app/(staff)/dashboard/checkin-button.tsx` | "Send day N" demo button | A | ✅ |
 | `lib/ocr/sarvam-vision.ts` | Sarvam Document AI client (REST, 60 s cap) | A | ✅ |
 | `lib/triage/rules-engine.ts`, `types.ts` | `triage()` and the rulebook schema: **the safety core** | Shared (tests required) | ✅ |
 | `lib/triage/emergency.ts` | Emergency words → instant red | Shared | ✅ |

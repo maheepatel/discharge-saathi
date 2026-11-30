@@ -121,3 +121,46 @@ export async function getLatestPlan(staff: StaffContext, patientId: string): Pro
     approved: plan.approved_at !== null,
   };
 }
+
+/**
+ * Many drafts at once (Excel import). Two database calls in total, not two per
+ * row. Plans start empty and marked for review: no AI call per row (cost).
+ */
+export async function createDraftsBatch(staff: StaffContext, drafts: NewDraft[]): Promise<{ patientIds: string[] }> {
+  if (drafts.length === 0) return { patientIds: [] };
+  if (staff.mode === "demo") {
+    const ids: string[] = [];
+    for (const d of drafts) ids.push((await createDraft(staff, d)).patientId);
+    return { patientIds: ids };
+  }
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) throw new Error("Supabase is not configured");
+  const { data, error } = await supabase
+    .from("patients")
+    .insert(
+      drafts.map((d) => ({
+        hospital_id: staff.hospitalId,
+        display_name: d.displayName,
+        phone_e164: d.phoneE164,
+        language: d.language,
+        procedure: d.procedure,
+        discharge_date: d.dischargeDate,
+        status: "draft",
+      })),
+    )
+    .select("id");
+  if (error || !data) throw new Error(`patients batch insert failed: ${error?.code ?? "none"}`);
+  const ids = z.array(z.object({ id: z.uuid() })).parse(data).map((r) => r.id);
+  if (ids.length !== drafts.length) throw new Error("patients batch insert returned the wrong count");
+  const { error: planError } = await supabase.from("plans").insert(
+    drafts.map((d, i) => ({
+      patient_id: ids[i],
+      source: d.source,
+      raw_text: d.rawText,
+      fields: d.fields,
+      rulebook_version: rulebook.version,
+    })),
+  );
+  if (planError) throw new Error(`plans batch insert failed: ${planError.code}`);
+  return { patientIds: ids };
+}

@@ -1,12 +1,13 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { env } from "@/lib/config/env";
+import { env, llmProvider } from "@/lib/config/env";
 import { MODEL } from "@/lib/config/constants";
 import { demoExtractPlan } from "@/lib/ai/demo-extract";
 import { createQuota } from "@/lib/ai/quota";
 import { emptyPlanFields, PlanFieldsSchema, sanitizePlanFields, type PlanFields } from "@/lib/ai/schemas";
 import { log } from "@/lib/log";
+import { openaiStructured, type OpenAIContentPart } from "@/lib/ai/openai";
 
 // Document or dictation -> PlanFields. The model only fills the schema; a
 // nurse checks every field before anything reaches a family (T3, T4).
@@ -17,7 +18,7 @@ export type ExtractionInput =
   | { kind: "image"; base64: string; mediaType: "image/jpeg" | "image/png" | "image/webp" };
 
 export type ExtractionResult =
-  | { ok: true; fields: PlanFields; engine: "claude" | "demo" }
+  | { ok: true; fields: PlanFields; engine: "claude" | "openai" | "demo" }
   // Never a guess: the nurse fills the draft by hand and sees why.
   | { ok: false; fields: PlanFields; reason: ExtractionFailure };
 
@@ -58,8 +59,10 @@ export async function extractPlan(
   input: ExtractionInput,
   ctx: { hospitalId: string; requestId: string },
 ): Promise<ExtractionResult> {
-  // Demo mode, or no key yet: the keyword reader (text only).
-  if (env.DEMO_MODE || !env.ANTHROPIC_API_KEY) {
+  // No model key: the keyword reader (text only). With a key, AI runs even in
+  // demo mode, because demo data is made up.
+  const provider = llmProvider();
+  if (!provider) {
     if (input.kind !== "text") return { ok: false, fields: { ...emptyPlanFields(), uncertain: ["all"] }, reason: "no_key" };
     return { ok: true, fields: sanitizePlanFields(demoExtractPlan(input.text)), engine: "demo" };
   }
@@ -68,6 +71,8 @@ export async function extractPlan(
     log.warn("ai_quota_exhausted", { requestId: ctx.requestId });
     return { ok: false, fields: emptyPlanFields(), reason: "quota" };
   }
+
+  if (provider === "openai") return extractWithOpenAI(input, ctx.requestId);
 
   try {
     const response = await anthropic().messages.parse({
@@ -105,4 +110,38 @@ export async function extractPlan(
     }
     return { ok: false, fields: emptyPlanFields(), reason: "api_error" };
   }
+}
+
+function openaiParts(input: ExtractionInput): OpenAIContentPart[] {
+  const ask: OpenAIContentPart = { type: "text", text: "Extract the discharge plan fields from the source." };
+  switch (input.kind) {
+    case "text":
+      return [{ type: "text", text: `<source>\n${input.text.replace(/<\/?source>/gi, "[source]")}\n</source>` }, ask];
+    case "pdf":
+      return [{ type: "file", file: { filename: "discharge.pdf", file_data: `data:application/pdf;base64,${input.base64}` } }, ask];
+    case "image":
+      return [{ type: "image_url", image_url: { url: `data:${input.mediaType};base64,${input.base64}`, detail: "high" } }, ask];
+  }
+}
+
+async function extractWithOpenAI(input: ExtractionInput, requestId: string): Promise<ExtractionResult> {
+  const apiKey = env.OPENAI_API_KEY;
+  if (!apiKey) return { ok: false, fields: emptyPlanFields(), reason: "no_key" };
+  const r = await openaiStructured({
+    apiKey,
+    model: env.OPENAI_MODEL,
+    name: "plan_fields",
+    schema: PlanFieldsSchema,
+    system: SYSTEM,
+    user: openaiParts(input),
+    maxTokens: MODEL.maxTokens,
+    timeoutMs: MODEL.timeoutMs,
+  });
+  if (!r.ok) {
+    log.error("ai_extract_failed", { requestId, provider: "openai", reason: r.reason, status: r.status ?? 0 });
+    const reason = r.reason === "rate_limited" ? "api_error" : r.reason;
+    return { ok: false, fields: emptyPlanFields(), reason };
+  }
+  log.info("ai_extract_done", { requestId, provider: "openai", inTokens: r.usage.input, outTokens: r.usage.output });
+  return { ok: true, fields: sanitizePlanFields(r.data), engine: "openai" };
 }

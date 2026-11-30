@@ -5,7 +5,8 @@ import { DEMO_PATIENTS } from "@/lib/demo/fixtures";
 // In-memory data for DEMO_MODE. Lives on globalThis so dev hot reloads keep
 // it; resets when the server restarts. Never holds real patient data.
 
-type DemoStore = { patients: PatientRow[]; plans: PlanRow[]; flags: FlagRow[] };
+export type DemoCheckin = { id: string; patient_id: string; day: number; created_at: string };
+type DemoStore = { patients: PatientRow[]; plans: PlanRow[]; flags: FlagRow[]; checkins: DemoCheckin[] };
 
 const g = globalThis as typeof globalThis & { __dsDemoStore?: DemoStore };
 
@@ -14,7 +15,9 @@ export function demoStore(): DemoStore {
     patients: DEMO_PATIENTS.map((p) => ({ ...p })),
     plans: [],
     flags: [],
+    checkins: [],
   };
   g.__dsDemoStore.plans ??= [];
+  g.__dsDemoStore.checkins ??= [];
   return g.__dsDemoStore;
 }

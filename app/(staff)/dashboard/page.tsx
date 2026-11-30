@@ -14,7 +14,10 @@ import {
 } from "@/app/components/ui";
 import { requireStaffPage } from "@/lib/auth/guard";
 import { LANGUAGE_INFO as LANGUAGE } from "@/lib/config/constants";
+import { dueCheckinDay } from "@/lib/checkins/schedule";
+import { sentCheckinDays } from "@/lib/db/checkins";
 import { listOpenFlags, listPatients } from "@/lib/db/queries";
+import { CheckinButton } from "./checkin-button";
 import type { PatientRow, PatientStatus } from "@/lib/db/types";
 import { maskPhone } from "@/lib/text/normalize";
 
@@ -47,6 +50,7 @@ export default async function DashboardPage() {
   const staff = await requireStaffPage();
   const [patients, flags] = await Promise.all([listPatients(staff), listOpenFlags(staff)]);
   const now = requestTime();
+  const sent = await sentCheckinDays(staff, patients.map((p) => p.id));
   const red = flags.filter((f) => f.level === "red");
   const amber = flags.filter((f) => f.level === "amber");
   const drafts = patients.filter((p) => p.status === "draft");
@@ -131,7 +135,12 @@ export default async function DashboardPage() {
         ) : (
           <Card className="divide-y divide-line overflow-hidden">
             {patients.map((p) => (
-              <PatientRowView key={p.id} p={p} day={dayAfterDischarge(p.discharge_date, now)} />
+              <PatientRowView
+                key={p.id}
+                p={p}
+                day={dayAfterDischarge(p.discharge_date, now)}
+                due={p.status === "approved" || p.status === "onboarded" ? dueCheckinDay(p.discharge_date, now, sent.get(p.id) ?? []) : null}
+              />
             ))}
           </Card>
         )}
@@ -140,13 +149,11 @@ export default async function DashboardPage() {
   );
 }
 
-function PatientRowView({ p, day }: { p: PatientRow; day: number }) {
+function PatientRowView({ p, day, due }: { p: PatientRow; day: number; due: 1 | 3 | 7 | 14 | null }) {
   const status = STATUS[p.status];
   return (
-    <Link
-      href={`/confirm/${p.id}`}
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-paper/70 sm:flex-nowrap"
-    >
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-paper/70 sm:flex-nowrap">
+    <Link href={`/confirm/${p.id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap">
       <Initials name={p.display_name} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{p.display_name}</p>
@@ -168,5 +175,9 @@ function PatientRowView({ p, day }: { p: PatientRow; day: number }) {
         <Chip tone={status.tone}>{status.label}</Chip>
       </span>
     </Link>
+      <span className="flex w-36 shrink-0 justify-start sm:justify-end">
+        {due ? <CheckinButton patientId={p.id} day={due} /> : null}
+      </span>
+    </div>
   );
 }

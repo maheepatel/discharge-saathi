@@ -1,4 +1,4 @@
-import { env } from "@/lib/config/env";
+import { env, shouldUseSarvamOcr } from "@/lib/config/env";
 import { LIMITS } from "@/lib/config/constants";
 import { extractPlan } from "@/lib/ai/extract-plan";
 import { IntakeUploadFieldsSchema } from "@/lib/ai/schemas";
@@ -58,7 +58,7 @@ export const POST = withRoute(async (req, _ctx: unknown, { requestId }) => {
 
   rateLimit("ai", staff.userId);
   const sarvamKey = env.SARVAM_API_KEY;
-  const useOcr = !env.DEMO_MODE && env.OCR_PROVIDER === "sarvam" && Boolean(sarvamKey);
+  const useOcr = shouldUseSarvamOcr();
   const { result, rawText, path } = await readUpload({ ...upload, fileName: "discharge" }, fields.docLanguage, {
     extract: (input) => extractPlan(input, { hospitalId: staff.hospitalId, requestId }),
     parseDocx,

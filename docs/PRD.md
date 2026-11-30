@@ -508,7 +508,8 @@ Sources: docs.sarvam.ai Document Intelligence overview, Sarvam Vision model page
 ### 11.2 AI and speech
 | Tool | Model / API | Used for |
 |---|---|---|
-| Anthropic Claude | `claude-opus-5-5` via `@anthropic-ai/sdk` 1.14, `messages.parse` + `zodOutputFormat`, effort `medium`, `max_tokens` 16000 | Plan extraction, home-plan simplification, answer extraction, intent classification |
+| OpenAI (default, D10) | `OPENAI_MODEL` (default `gpt-5-mini`) via Chat Completions + strict `json_schema`, plain `fetch` | Plan extraction from text, photos and PDFs |
+| Anthropic Claude (optional) | `claude-opus-5-5` via `@anthropic-ai/sdk` 1.14, `messages.parse` + `zodOutputFormat`, effort `medium`, `max_tokens` 16000 | Plan extraction, home-plan simplification, answer extraction, intent classification |
 | Sarvam Saaras | `saaras:v3`, mode `codemix` | Speech-to-text (Hindi, Tamil, Hinglish) |
 | Sarvam Bulbul | `bulbul:v4-flash`; voices `aparna_hi_customer`, `gokul_ta_narration` | Text-to-speech voice notes |
 | Sarvam Vision (Document AI) | `sarvam-vision`, Parse | OCR of photos and Indic/handwritten pages (§10) |

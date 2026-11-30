@@ -30,6 +30,27 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
+### 2026-11-30 · OpenAI provider, A1 complete, A2 Excel import, A3 check-in trigger (`part-a`)
+- **OpenAI** is the default model (D10): `lib/ai/openai.ts` (Chat Completions, strict `json_schema`, `store: false`, plain `fetch`, 6 tests).
+  - Settings: `OPENAI_MODEL` (default `gpt-5-mini`) and `LLM_PROVIDER` (`auto`/`openai`/`anthropic`).
+  - The AI now runs in demo mode when a key is set (demo data is made up).
+- **A1 complete, live-tested with your keys:**
+  - Dictation → OpenAI gave 3/3 medicines with dose, timing and days, plus wound care, warning signs, activity and follow-up (about 15 s).
+  - Photo → Sarvam Vision OCR → OpenAI was also correct; dd/mm/yyyy became an ISO date.
+  - `OCR_PROVIDER=auto` uses Sarvam whenever its key is set (your `.env.local` was switched from `claude` to `auto`).
+  - Medicine names lose "Tab/Cap/Syp/Inj".
+- **A2 Excel/CSV import:** `POST /api/intake/excel` + the Excel tab on intake.
+  - Columns are found by header name in any order.
+  - Accepts Excel dates, dd/mm/yyyy and ISO dates, and language names in any script.
+  - Rows are checked one by one; rejections name the column, never the value.
+  - Duplicates and CSV formula injection are refused. Max 200 rows / 1 MB.
+  - Drafts are batch-inserted (2 DB calls). Includes a template download. 10 tests; CSV + XLSX tested live.
+- **A3 check-in trigger:** `POST /api/checkins/[patientId]/trigger` + a "Send day N" dashboard button, shown only when a check-in is due (IST days 1/3/7/14).
+  - 409 if not approved or already sent, 404 for another hospital's patient. 11 tests.
+  - ⚠️ It uses `lib/stubs/part-b.ts` until Part B's `startCheckin` lands: it records the check-in but sends nothing.
+- Bug seen and fixed: a stale Turbopack module after editing files from the shell gave "createDraftsBatch is not a function". **Restart `pnpm dev` after adding exports from outside the editor.**
+- Tests: 188 passing.
+
 ### 2026-11-30 · `d3c5a82` Languages, Wispr Flow autofill, responsive nav (`part-a`)
 - **Languages:** Kannada (`kn-IN`) and English (`en-IN`) join Hindi and Tamil.
   - Shown everywhere from one table, `LANGUAGE_INFO` in `lib/config/constants.ts`.
@@ -78,8 +99,6 @@ pnpm build                 # production build, before every push
 
 | Item | Blocked on |
 |---|---|
-| Live Claude extraction test | `ANTHROPIC_API_KEY` in `.env.local` |
-| Live Sarvam OCR test | `SARVAM_API_KEY` + `OCR_PROVIDER=sarvam` |
 | Run migrations 0002, 0003 | A Supabase project |
 | Kannada benefits text, kn/en TTS voices | Reviewed translation; Sarvam speaker IDs |
 | QR code on the discharge card (A6) | Your OK to add a QR package |

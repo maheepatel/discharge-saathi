@@ -19,6 +19,11 @@ const EnvSchema = z
       .transform((v) => v === "true"),
 
     ANTHROPIC_API_KEY: optional,
+    OPENAI_API_KEY: optional,
+    // Any chat model with strict JSON-schema output and image/PDF input.
+    OPENAI_MODEL: z.string().trim().min(1).default("gpt-5-mini"),
+    // auto = OpenAI if its key is set, else Claude if its key is set, else the keyword reader.
+    LLM_PROVIDER: z.enum(["auto", "openai", "anthropic"]).default("auto"),
     SARVAM_API_KEY: optional,
     WISPR_API_KEY: optional,
 
@@ -31,8 +36,8 @@ const EnvSchema = z
     WHATSAPP_APP_SECRET: optional,
     WHATSAPP_VERIFY_TOKEN: optional,
 
-    // "sarvam" sends photos and scans to Sarvam Vision first (D8); "claude" reads them directly.
-    OCR_PROVIDER: z.enum(["claude", "sarvam"]).default("claude"),
+    // auto = Sarvam Vision when SARVAM_API_KEY is set; direct = the LLM reads files itself ("claude" kept as an alias).
+    OCR_PROVIDER: z.enum(["auto", "sarvam", "direct", "claude"]).default("auto"),
 
     AI_DAILY_CALL_LIMIT: z.coerce.number().int().positive().default(500),
 
@@ -43,8 +48,10 @@ const EnvSchema = z
   .superRefine((env, ctx) => {
     // Outside demo mode, the paid services and the database are required.
     if (env.DEMO_MODE) return;
+    if (!env.ANTHROPIC_API_KEY && !env.OPENAI_API_KEY) {
+      ctx.addIssue({ code: "custom", path: ["OPENAI_API_KEY"], message: "Set OPENAI_API_KEY or ANTHROPIC_API_KEY when DEMO_MODE=false" });
+    }
     const required = [
-      "ANTHROPIC_API_KEY",
       "SARVAM_API_KEY",
       "NEXT_PUBLIC_SUPABASE_URL",
       "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
@@ -80,6 +87,23 @@ function loadEnv(): Env {
 }
 
 export const env = loadEnv();
+
+export type LlmProvider = "openai" | "anthropic" | null;
+
+/** Which model provider runs extraction. Works in demo mode too (made-up data, live AI). */
+export function llmProvider(e: Env = env): LlmProvider {
+  if (e.LLM_PROVIDER === "openai") return e.OPENAI_API_KEY ? "openai" : null;
+  if (e.LLM_PROVIDER === "anthropic") return e.ANTHROPIC_API_KEY ? "anthropic" : null;
+  if (e.OPENAI_API_KEY) return "openai";
+  if (e.ANTHROPIC_API_KEY) return "anthropic";
+  return null;
+}
+
+/** Whether photos and scans go through Sarvam Vision first. */
+export function shouldUseSarvamOcr(e: Env = env): boolean {
+  if (!e.SARVAM_API_KEY) return false;
+  return e.OCR_PROVIDER === "auto" || e.OCR_PROVIDER === "sarvam";
+}
 
 export const features = {
   whatsapp: Boolean(env.WHATSAPP_ACCESS_TOKEN),
