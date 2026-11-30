@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discharge-Saathi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link id="fonts" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* ==================================================================
+   STATE DECK ENGINE
+   THE CODE (never changes):
+     calm   = baseline tier — story, setup, explanation, lists (≥50%)
+     alarm  = opposite tier — gravity: stakes, failure, divider, thesis
+     answer = MID tier (Y 0.11–0.25) — the one-line fix / the ask
+     every pair ≥3:1 · background HARD-CUTS · one accent word per slide
+   THE SURFACE (vary freely): style pack = fonts + palette + motif + motion.
+   Tokens below are replaced by tools/build-deck.mjs --style <pack>.
+   ================================================================== */
+:root{
+  --calm-bg:#f7f5f0; --calm-ink:#2b2118; --calm-dim:#7a6a5c; --calm-bad:#b02a2a; --calm-good:#9c3d1b; --calm-hi:#9c3d1b;
+  --alarm-bg:#1f1a17; --alarm-ink:#f7f5f0; --alarm-dim:#a39587; --alarm-bad:#ff8a7a; --alarm-good:#f4a582; --alarm-hi:#f4c27a;
+  --answer-bg:#0f7c74; --answer-ink:#ffffff; --answer-dim:#ffe0d1;
+  --display:"DM Serif Display",Georgia,serif; --body:"DM Sans",system-ui,sans-serif; --mono:"DM Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+/* HARD CUT: no transition on the background — a fade dilutes the orienting response */
+body{background:var(--bg);color:var(--ink);font-family:var(--body);overflow:hidden;transition:none}
+body[data-state=calm],.slide[data-state=calm]{--bg:var(--calm-bg);--ink:var(--calm-ink);--dim:var(--calm-dim);--c-bad:var(--calm-bad);--c-good:var(--calm-good);--c-hi:var(--calm-hi)}
+body[data-state=alarm],.slide[data-state=alarm]{--bg:var(--alarm-bg);--ink:var(--alarm-ink);--dim:var(--alarm-dim);--c-bad:var(--alarm-bad);--c-good:var(--alarm-good);--c-hi:var(--alarm-hi)}
+body[data-state=answer],.slide[data-state=answer]{--bg:var(--answer-bg);--ink:var(--answer-ink);--dim:var(--answer-dim);--c-bad:var(--answer-ink);--c-good:var(--answer-ink);--c-hi:var(--answer-ink)}
+
+#stage{position:fixed;left:50%;top:50%;width:1600px;height:900px}
+.slide{position:absolute;inset:0;display:none;padding:120px 140px 100px;color:var(--ink)}
+.slide.on{display:flex;flex-direction:column;justify-content:center}
+
+/* ---------- chrome: constant frame so only the background reads as change ---------- */
+.chrome{position:fixed;inset:0;pointer-events:none;font-family:var(--mono);font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.chrome .brand{position:absolute;top:28px;left:50%;transform:translateX(-50%);font-family:var(--display);letter-spacing:.02em;text-transform:none;font-size:17px;color:var(--ink)}
+.chrome .rule{position:absolute;left:4%;right:4%;top:62px;border-top:1px solid currentColor;opacity:.35}
+.chrome .rule.b{top:auto;bottom:56px}
+.chrome .foot-l{position:absolute;left:4%;bottom:26px}
+.chrome .foot-r{position:absolute;right:4%;bottom:26px}
+.chrome .bar{position:absolute;left:4%;top:61px;height:3px;background:var(--ink);transition:width .25s}
+
+/* ---------- type ---------- */
+.kicker{position:absolute;top:100px;left:140px;font-family:var(--mono);font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:var(--dim)}
+.say{font-family:var(--display);font-weight:500;font-size:76px;line-height:1.16;text-align:center;max-width:1260px;margin:0 auto;text-wrap:balance}
+.say.big{font-size:118px;line-height:1.04}
+.say small,.note{display:block;font-family:var(--body);font-size:26px;color:var(--dim);margin-top:34px;font-weight:400;line-height:1.35}
+.h{font-family:var(--display);font-size:58px;line-height:1.14;font-weight:500;max-width:1280px;text-wrap:balance}
+em{font-style:normal}
+em.bad{color:var(--c-bad)} em.good{color:var(--c-good)} em.hi{color:var(--c-hi)}
+.slide[data-state=answer] em{text-decoration:underline;text-decoration-thickness:6px;text-underline-offset:12px}
+/* answer slides carry a SECOND channel besides luminance: left rule + left alignment */
+.slide[data-state=answer] .say{border-left:10px solid var(--ink);padding-left:44px;text-align:left}
+s{text-decoration-thickness:6px;text-decoration-color:var(--c-bad);color:var(--dim)}
+
+/* ---------- layouts (beat library) ---------- */
+.num{font-family:var(--display);font-size:250px;line-height:.92;text-align:center;font-weight:600;letter-spacing:.02em;font-variant-numeric:lining-nums tabular-nums}
+.num + .say{font-size:50px;margin-top:26px}
+.word{font-family:var(--display);font-size:300px;line-height:.9;text-align:center;font-weight:600;letter-spacing:-.02em}
+.word + .say{font-size:46px;margin-top:30px}
+.divider{text-align:center}
+.divider .no{font-family:var(--display);font-size:200px;line-height:1;color:var(--c-hi);font-weight:500}
+.divider .t{font-family:var(--display);font-size:58px;margin-top:20px}
+.divider .k{font-family:var(--mono);font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:var(--dim);margin-bottom:26px}
+.cards{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:28px;margin-top:44px}
+.card{border:1.5px solid currentColor;border-top-width:6px;padding:32px 30px;min-height:220px;font-size:27px;line-height:1.35}
+.card b{display:block;font-family:var(--mono);font-size:15px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:18px;color:var(--dim);font-weight:500}
+.card.bad{border-top-color:var(--c-bad)} .card.good{border-top-color:var(--c-good)}
+.rows{display:flex;flex-direction:column;gap:16px;margin-top:34px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:30px;border:1.5px solid currentColor;border-left-width:8px;padding:22px 30px;font-size:28px}
+.row span:first-child{font-family:var(--mono);font-size:17px;letter-spacing:.18em;text-transform:uppercase}
+.row span:last-child{font-family:var(--display);font-style:italic;text-align:right}
+.img{display:block;max-width:100%;max-height:520px;margin:30px auto 0;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+/* split: picture half-bleed, words on the other side */
+.slide.split{padding:0;flex-direction:row!important;align-items:stretch}
+.split .pic{flex:1.05;background-size:cover;background-position:center;min-width:0}
+/* .fit = whole picture visible (UI screenshots); cover is for photos */
+.split .pic.fit{background-size:contain;background-repeat:no-repeat;background-color:color-mix(in srgb,var(--ink) 7%,var(--bg));background-origin:content-box;padding:110px 50px 90px 70px}
+.split .side{flex:1;display:flex;flex-direction:column;justify-content:center;padding:120px 110px 100px 100px;position:relative}
+.split .side .kicker{left:100px}
+.split .h{font-size:60px}
+/* quote */
+.quote{font-family:var(--display);font-size:66px;line-height:1.2;max-width:1200px;margin:0 auto;text-wrap:balance}
+.quote::before{content:"“";display:block;font-size:180px;line-height:.6;color:var(--c-hi)}
+.quote cite{display:block;font-family:var(--body);font-style:normal;font-size:26px;color:var(--dim);margin-top:30px}
+/* compare: before → after */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:34px;margin-top:40px}
+.compare>div{border:1.5px solid currentColor;padding:34px 34px 30px;font-size:28px;line-height:1.4}
+.compare>div b{display:block;font-family:var(--mono);font-size:16px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px}
+.compare .was{color:var(--dim)} .compare .was b{color:var(--c-bad)} .compare .now b{color:var(--c-good)}
+.compare .now{border-width:3px}
+/* timeline */
+.timeline{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:60px;border-top:3px solid currentColor}
+.timeline>div{padding:26px 24px 0 0;font-size:26px;line-height:1.35;position:relative}
+.timeline>div::before{content:"";position:absolute;top:-12px;left:0;width:20px;height:20px;border-radius:50%;background:var(--ink)}
+.timeline b{display:block;font-family:var(--mono);font-size:16px;letter-spacing:.18em;margin-bottom:10px;color:var(--dim)}
+/* stat grid */
+.stats{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:40px;margin-top:50px}
+.stats>div{border-top:2px solid currentColor;padding-top:22px}
+.stats strong{display:block;font-family:var(--display);font-size:96px;line-height:1;font-weight:600}
+.stats span{display:block;font-size:24px;color:var(--dim);margin-top:12px;line-height:1.3}
+/* bars: <div class="bars"><div data-v="72" data-l="Label">72%</div>… (values 0–100) */
+.bars{display:flex;flex-direction:column;gap:22px;margin-top:44px}
+.bars>div{position:relative;height:58px;font-family:var(--mono);font-size:22px;display:flex;align-items:center;padding-left:18px}
+.bars>div::before{content:attr(data-l);position:absolute;left:0;top:-30px;font-family:var(--body);font-size:22px;color:var(--dim)}
+.bars>div{margin-top:30px;background:linear-gradient(90deg,var(--ink) 0 var(--w,0%),transparent var(--w,0%));color:var(--bg);border:1.5px solid var(--ink)}
+.bars>div.hot{background:linear-gradient(90deg,var(--c-hi) 0 var(--w,0%),transparent var(--w,0%))}
+/* builds */
+[data-build]>*{visibility:hidden}
+[data-build]>.shown{visibility:visible}
+[data-build]>.shown.now{outline:3px solid var(--ink);outline-offset:6px}
+
+aside.notes{display:none}
+body.shownotes .slide.on aside.notes{display:block;position:absolute;left:140px;right:140px;bottom:110px;font-size:20px;background:rgba(0,0,0,.78);color:#fff;padding:16px 20px;border-radius:8px;font-family:system-ui}
+
+/* ==================== STYLE PACK MOTIFS ==================== */
+/* playground: rounded sticker cards, chunky offset shadows, pill kickers */
+body[data-style=playground] .say{font-weight:600;letter-spacing:-.01em}
+body[data-style=playground] .h{font-weight:600}
+body[data-style=playground] .kicker{background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;letter-spacing:.12em}
+body[data-style=playground] .card,body[data-style=playground] .row,body[data-style=playground] .compare>div{border:3px solid var(--ink);border-radius:26px;box-shadow:8px 8px 0 var(--ink)}
+body[data-style=playground] .card.bad{border-top-width:3px;background:color-mix(in srgb,var(--c-bad) 10%,transparent)}
+body[data-style=playground] .card.good{border-top-width:3px;background:color-mix(in srgb,var(--c-good) 10%,transparent)}
+body[data-style=playground] .img{border:4px solid var(--ink);border-radius:30px;box-shadow:12px 12px 0 var(--ink)}
+body[data-style=playground] .slide[data-state=answer] .say{border-left:0;padding-left:0;text-align:center;background:rgba(255,255,255,.12);border:3px solid var(--ink);border-radius:36px;padding:40px 50px}
+/* swiss: flush-left giant type, grid, numbered mono labels */
+body[data-style=swiss] .say{text-align:left;margin:0;font-weight:800;letter-spacing:-.035em;line-height:1.02;font-size:92px;max-width:1300px}
+body[data-style=swiss] .h{font-weight:800;letter-spacing:-.03em}
+body[data-style=swiss] .num,body[data-style=swiss] .word{text-align:left;font-weight:800;letter-spacing:-.05em}
+body[data-style=swiss] .num + .say,body[data-style=swiss] .word + .say{font-weight:500;letter-spacing:-.01em}
+body[data-style=swiss] .card{border:0;border-top:3px solid var(--ink);padding:24px 0 0}
+body[data-style=swiss] .row{border:0;border-top:1.5px solid var(--ink);padding:20px 0}
+body[data-style=swiss] .row span:last-child{font-family:var(--body);font-style:normal;font-weight:500}
+body[data-style=swiss] .img{border-radius:0;box-shadow:none}
+body[data-style=swiss] .slide[data-state=answer] .say{border-left-width:16px}
+/* brutal: 4px borders, hard shadows, marker-highlight accents */
+body[data-style=brutal] .say,body[data-style=brutal] .h{font-weight:700;letter-spacing:-.025em}
+body[data-style=brutal] .card,body[data-style=brutal] .row,body[data-style=brutal] .compare>div{border:4px solid var(--ink);box-shadow:10px 10px 0 var(--ink);border-radius:0}
+body[data-style=brutal] .card.bad{border-top-width:4px;box-shadow:10px 10px 0 var(--c-bad)}
+body[data-style=brutal] .card.good{border-top-width:4px;box-shadow:10px 10px 0 var(--c-good)}
+body[data-style=brutal] .slide[data-state=calm] em.hi{color:var(--ink);background:#ffe600;padding:0 .12em;box-decoration-break:clone}
+body[data-style=brutal] .slide[data-state=alarm] em.hi{color:#000;background:var(--c-hi);padding:0 .12em}
+body[data-style=brutal] .img{border:4px solid var(--ink);border-radius:0;box-shadow:14px 14px 0 var(--ink)}
+body[data-style=brutal] .kicker{border:2px solid var(--ink);padding:6px 12px;color:var(--ink)}
+/* noir: letterbox bars, scene kickers, wide tracking */
+body[data-style=noir] .slide::before,body[data-style=noir] .slide::after{content:"";position:absolute;left:0;right:0;height:72px;background:#000;opacity:.9}
+body[data-style=noir] .slide[data-state=alarm]::before,body[data-style=noir] .slide[data-state=alarm]::after{opacity:0}
+body[data-style=noir] .slide::before{top:0} body[data-style=noir] .slide::after{bottom:0}
+body[data-style=noir] .kicker{letter-spacing:.5em;top:110px}
+body[data-style=noir] .say{font-weight:500;letter-spacing:.005em}
+body[data-style=noir] .card,body[data-style=noir] .row{border-width:1px;border-top-width:1px}
+body[data-style=noir] .img{border-radius:2px}
+body[data-style=noir] .chrome .rule{opacity:.15}
+/* studio: big rounded frames, soft shadows, pill tags */
+body[data-style=studio] .say,body[data-style=studio] .h{font-weight:400;letter-spacing:-.01em}
+body[data-style=studio] .card,body[data-style=studio] .row,body[data-style=studio] .compare>div{border:0;border-radius:28px;background:color-mix(in srgb,var(--ink) 6%,transparent);box-shadow:0 18px 40px rgba(43,33,24,.10)}
+body[data-style=studio] .card.bad{box-shadow:inset 0 6px 0 var(--c-bad),0 18px 40px rgba(43,33,24,.10)}
+body[data-style=studio] .card.good{box-shadow:inset 0 6px 0 var(--c-good),0 18px 40px rgba(43,33,24,.10)}
+body[data-style=studio] .img{border-radius:44px}
+body[data-style=studio] .kicker{background:color-mix(in srgb,var(--ink) 9%,transparent);padding:8px 16px;border-radius:99px;letter-spacing:.14em}
+/* terminal: window chrome, $ prompts, mono headlines */
+body[data-style=terminal] .say{font-weight:800;font-size:64px;letter-spacing:-.02em;line-height:1.2}
+body[data-style=terminal] .h{font-weight:800;font-size:50px;letter-spacing:-.02em}
+body[data-style=terminal] .kicker::before{content:"$ ";color:var(--c-good)}
+body[data-style=terminal] .slide[data-state=alarm] .kicker::before{content:"! ";color:var(--c-bad)}
+body[data-style=terminal] .card,body[data-style=terminal] .row,body[data-style=terminal] .compare>div{border-radius:10px;border-width:1.5px;padding-top:46px;position:relative}
+body[data-style=terminal] .card::before,body[data-style=terminal] .compare>div::before{content:"● ● ●";position:absolute;top:12px;left:16px;font-size:13px;letter-spacing:4px;color:var(--dim)}
+body[data-style=terminal] .row{padding-top:22px}
+body[data-style=terminal] .img{border-radius:10px;border:1.5px solid var(--ink)}
+/* corporate: clean grid, KPI callouts, thin dividers */
+body[data-style=corporate] .say{font-weight:600;letter-spacing:-.015em;text-align:left;margin:0}
+body[data-style=corporate] .h{font-weight:600;letter-spacing:-.015em}
+body[data-style=corporate] .num{text-align:left;font-weight:700}
+body[data-style=corporate] .num + .say{font-weight:400}
+body[data-style=corporate] .card{border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-top:4px solid var(--ink);border-radius:4px}
+body[data-style=corporate] .row{border:0;border-bottom:1px solid color-mix(in srgb,var(--ink) 25%,transparent);padding:18px 4px}
+body[data-style=corporate] .row span:last-child{font-family:var(--body);font-style:normal;font-weight:600}
+
+/* ==================== MOTION PRESETS (content only, never the background) ==================== */
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.9)}70%{opacity:1;transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes slam{0%{opacity:0;transform:translateY(-24px)}60%{opacity:1;transform:translateY(3px)}100%{transform:none}}
+@keyframes cinema{from{opacity:0;letter-spacing:.08em}to{opacity:1}}
+@keyframes wordin{from{opacity:0;transform:translateY(.25em)}to{opacity:1;transform:none}}
+body[data-motion=rise]   .slide.on .m,body[data-motion=rise]   [data-build]>.now{animation:rise .32s cubic-bezier(.2,.7,.2,1) both}
+body[data-motion=pop]    .slide.on .m,body[data-motion=pop]    [data-build]>.now{animation:pop .36s cubic-bezier(.3,1.4,.5,1) both}
+body[data-motion=wipe]   .slide.on .m,body[data-motion=wipe]   [data-build]>.now{animation:wipe .42s cubic-bezier(.6,0,.2,1) both}
+body[data-motion=slam]   .slide.on .m,body[data-motion=slam]   [data-build]>.now{animation:slam .22s steps(6,end) both}
+body[data-motion=cinema] .slide.on .m,body[data-motion=cinema] [data-build]>.now{animation:cinema .7s ease-out both}
+body[data-motion=type]   .slide.on .w{animation:wordin .18s ease-out both;animation-delay:calc(var(--i) * 45ms);display:inline-block}
+body[data-motion=type]   [data-build]>.now{animation:rise .25s ease-out both}
+.slide.on .m:nth-child(2){animation-delay:.08s} .slide.on .m:nth-child(3){animation-delay:.16s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ==================== print / PDF and ?print ==================== */
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{overflow:visible}
+  #stage{position:static;transform:none!important;width:auto;height:auto}
+  .slide{display:flex!important;position:relative;width:1600px;height:900px;page-break-after:always;background:var(--bg);flex-direction:column;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .slide.split{flex-direction:row!important}
+  [data-build]>*{visibility:visible} [data-build]>.now{outline:none}
+  .chrome{display:none} *{animation:none!important}
+}
+body.thumb *{animation:none!important} body.thumb [data-build]>.now{outline:none} body.thumb .chrome .bar{transition:none}
+body.printmode{overflow:auto;background:#777}
+body.printmode #stage{position:static;transform:none!important;width:auto;height:auto}
+body.printmode .slide{display:flex!important;position:relative;width:1600px;height:900px;margin:0 auto 24px;background:var(--bg);flex-direction:column;justify-content:center;zoom:var(--pz,1)}
+body.printmode .slide.split{flex-direction:row!important}
+body.printmode [data-build]>*{visibility:visible} body.printmode [data-build]>.now{outline:none}
+body.printmode .chrome{display:none} body.printmode *{animation:none!important}
+@media (max-width:700px){
+  .chrome{font-size:9px;letter-spacing:.12em}
+  .chrome .brand{font-size:13px;top:18px} .chrome .rule{top:44px} .chrome .bar{top:43px}
+  .chrome .foot-l{display:none} .chrome .foot-r{right:16px;bottom:18px} .chrome .rule.b{bottom:40px}
+}
+</style>
+<meta name="deck-style" content="studio">
+</head>
+<body data-state="calm" data-style="studio" data-motion="rise">
+<div class="chrome"><div class="rule"></div><div class="bar" id="bar"></div><div class="rule b"></div>
+  <div class="brand">Discharge-Saathi</div><div class="foot-l">India Runs on Voice · Round 2</div><div class="foot-r" id="count"></div></div>
+<main id="stage">
+  <section class="slide" data-state="calm" data-beat="cold-open">
+    <div class="kicker">Bengaluru · day 9 after her C-section</div>
+    <p class="say">Asha's stitches start leaking. Her discharge sheet is in <em class="hi">English</em>.</p>
+    <aside class="notes">A real-shaped scene: she can't read the warning signs, nobody calls, she waits.</aside>
+  </section>
+
+  <section class="slide" data-state="alarm" data-beat="stakes">
+    <div class="kicker">The gap</div>
+    <p class="say">61% of infection deaths after birth happen on days 8–42, <em class="bad">at home</em>.</p>
+    <small>Timing of postpartum mortality, systematic review (PMC9594153)</small>
+    <aside class="notes">Pause two seconds. Infection shows up after discharge, exactly when nobody is watching.</aside>
+  </section>
+
+  <section class="slide" data-state="answer" data-beat="thesis">
+    <div class="kicker">Discharge-Saathi</div>
+    <p class="say">The doctor speaks once. The family hears the plan in <em>their language</em>.</p>
+    <aside class="notes">Nurse sees only who needs a call. Voice in, voice out, rules in code.</aside>
+  </section>
+
+  <section class="slide" data-state="calm" data-beat="how">
+    <div class="kicker">How it works</div>
+    <h2 class="h">One dictation becomes four weeks of follow-up.</h2>
+    <div class="timeline" data-build>
+      <div><b>WISPR FLOW</b>Doctor dictates once</div>
+      <div><b>NURSE</b>Approves the ℞ plan</div>
+      <div><b>WHATSAPP</b>Voice notes, 4 languages</div>
+      <div><b>DAY 1·3·7·14</b>Voice check-ins</div>
+      <div><b>RED FIRST</b>Signed rules alert the ward</div>
+    </div>
+  </section>
+
+  <section class="slide" data-state="calm" data-beat="explain">
+    <div class="kicker">Why it holds up</div>
+    <h2 class="h">Each step uses what people already have.</h2>
+    <div class="cards" data-build>
+      <div class="card"><b>8 s</b>Dictation to draft plan</div>
+      <div class="card"><b>500M+</b>Indians already on WhatsApp</div>
+      <div class="card"><b>0</b>Safety calls made by AI</div>
+    </div>
+    <small>WhatsApp India users: Meta via TechCrunch 2024. 8 s measured on our build.</small>
+  </section>
+
+  <section class="slide" data-state="calm" data-beat="stats">
+    <div class="kicker">Addressable market · bottom-up</div>
+    <h2 class="h">54 lakh C-section mothers go home every year.</h2>
+    <div class="stats" data-build>
+      <div><strong>2.54 cr</strong><span>births registered, 2024</span></div>
+      <div><strong>21.5%</strong><span>are C-sections</span></div>
+      <div><strong>₹108 cr</strong><span>a year at ₹199 a mother</span></div>
+    </div>
+    <small>CRS 2024; NFHS-5 (PMC10466745). 47.4% private vs 14.3% public: we start private.</small>
+    <aside class="notes">2.54 crore × 21.5% ≈ 54 lakh mothers. C-section only; every surgery discharge comes next.</aside>
+  </section>
+
+  <section class="slide" data-state="alarm" data-beat="risk">
+    <div class="kicker">The honest risk</div>
+    <p class="say">Three vendors we don't control could <em class="bad">stall</em> us.</p>
+    <aside class="notes">Name it before the judges do: AI, speech and WhatsApp are outside our control.</aside>
+  </section>
+
+  <section class="slide" data-state="calm" data-beat="dependencies">
+    <div class="kicker">Downstream dependencies</div>
+    <h2 class="h">Every vendor has a priced fallback.</h2>
+    <div class="rows" data-build>
+      <div><b>OpenAI</b> ~₹0.20 a plan. Down? keyword reader.</div>
+      <div><b>Sarvam</b> ₹0.50 a page, Indic voice. Down? text replies.</div>
+      <div><b>WhatsApp</b> paid templates, slow approval. Down? web-chat link.</div>
+    </div>
+    <small>Supabase (Mumbai) free tier; Wispr Flow is a doctor-side app, no API needed. Prices are estimates.</small>
+    <aside class="notes">Every outage degrades to a slower path, never to a missed red flag. Cost per mother stays under ₹25.</aside>
+  </section>
+
+  <section class="slide" data-state="calm" data-beat="plan">
+    <div class="kicker">Rollout &amp; go-to-market</div>
+    <h2 class="h">Win one ward, then sell readmissions avoided.</h2>
+    <div class="timeline" data-build>
+      <div><b>MONTH 1</b>1 Bengaluru ward, free</div>
+      <div><b>MONTH 3</b>5 private maternity hospitals</div>
+      <div><b>MONTH 6</b>Chains, insurers, PM-JAY desks</div>
+    </div>
+    <small>₹199 per mother. Channel: FOGSI, NABH quality teams, 38,000+ PM-JAY hospitals.</small>
+  </section>
+
+  <section class="slide" data-state="answer" data-beat="ask">
+    <div class="kicker">The ask</div>
+    <p class="say">One ward, 100 mothers, <em>30 days</em>. Let us prove it.</p>
+    <aside class="notes">Built and tested today: voice intake, ℞ review, flags, escalation, QR card.</aside>
+  </section>
+
+</main>
+<script>
+(()=>{
+  const slides=[...document.querySelectorAll('.slide')], stage=document.getElementById('stage');
+  const states=['calm','alarm','answer'];
+  slides.forEach(s=>{if(!s.dataset.state)s.dataset.state='calm'});
+  // motion targets
+  slides.forEach(s=>s.querySelectorAll('.say,.h,.num,.word,.divider,.quote').forEach(e=>e.classList.add('m')));
+  // type motion: split statements into words
+  if(document.body.dataset.motion==='type'){
+    slides.forEach(s=>s.querySelectorAll('.say,.h').forEach(el=>{
+      let k=0; const walk=n=>{[...n.childNodes].forEach(c=>{
+        if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(t=>{if(!t)return;if(/^\s+$/.test(t)){f.append(t)}else{const sp=document.createElement('span');sp.className='w';sp.style.setProperty('--i',k++);sp.textContent=t;f.append(sp)}});c.replaceWith(f)}
+        else if(c.nodeType===1&&!['SMALL','CITE'].includes(c.tagName)){if(['EM','S'].includes(c.tagName)){c.classList.add('w');c.style.setProperty('--i',k++)}else walk(c)}
+      })}; walk(el);
+    }));
+  }
+  // bar widths
+  document.querySelectorAll('.bars>div[data-v]').forEach(b=>b.style.setProperty('--w',Math.max(0,Math.min(100,+b.dataset.v))+'%'));
+  if(/[?&]print\b/.test(location.search)){document.body.classList.add('printmode');document.documentElement.style.setProperty('--pz',Math.min(1,(innerWidth-32)/1600));}
+  let i=0,b=0;
+  const hashIdx=parseInt((location.hash.match(/\d+/)||[1])[0],10)-1; if(hashIdx>0&&hashIdx<slides.length)i=hashIdx;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);stage.style.transformOrigin='50% 50%';stage.style.transform=`translate(-50%,-50%) scale(${s})`}
+  function builds(){return [...slides[i].querySelectorAll('[data-build]>*')]}
+  function countUp(el){ if(reduce||el.dataset.done)return; const t=el.textContent, m=t.match(/[\d.,]+/); if(!m)return; const target=parseFloat(m[0].replace(/,/g,'')), dec=(m[0].split('.')[1]||'').length, t0=performance.now(); el.dataset.done=1;
+    const step=now=>{const p=Math.min(1,(now-t0)/700), e=1-Math.pow(1-p,3); el.textContent=t.replace(m[0],(target*e).toFixed(dec)); if(p<1)requestAnimationFrame(step)}; requestAnimationFrame(step); }
+  const thumb=/[?&]thumb\b/.test(location.search); if(thumb)document.body.classList.add('thumb');
+  function show(){
+    if(thumb)b=builds().length;
+    slides.forEach((s,k)=>s.classList.toggle('on',k===i));
+    const st=slides[i].dataset.state; document.body.dataset.state=states.includes(st)?st:'calm';
+    builds().forEach((el,k)=>{el.classList.toggle('shown',k<b);el.classList.toggle('now',k===b-1&&b>0)});
+    slides[i].querySelectorAll('.num').forEach(countUp);
+    document.getElementById('count').textContent=String(i+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
+    document.getElementById('bar').style.width=(92*(i+1)/slides.length)+'%';
+    history.replaceState(null,'',location.search+'#'+(i+1));
+  }
+  // restart CSS animations on re-entry
+  function replay(){slides[i].querySelectorAll('.m,.w').forEach(e=>{e.style.animation='none';void e.offsetWidth;e.style.animation=''})}
+  function next(){const n=builds().length; if(b<n){b++;show()}else if(i<slides.length-1){i++;b=0;show();replay()}}
+  function prev(){if(b>0){b--;show()}else if(i>0){i--;b=builds().length;show()}}
+  addEventListener('keydown',e=>{
+    if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
+    else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+    else if(e.key==='Home'){i=0;b=0;show()} else if(e.key==='End'){i=slides.length-1;b=0;show()}
+    else if(e.key==='n'||e.key==='N'){document.body.classList.toggle('shownotes')}
+    else if(e.key==='f'||e.key==='F'){document.documentElement.requestFullscreen?.()}
+  });
+  addEventListener('click',e=>{ if(e.target.closest('a'))return; (e.clientX<innerWidth*0.3?prev:next)() });
+  let tx=null; addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+  addEventListener('touchend',e=>{if(tx==null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>40)(d<0?next:prev)();tx=null});
+  addEventListener('hashchange',()=>{const n=parseInt((location.hash.match(/\d+/)||[1])[0],10)-1; if(n>=0&&n<slides.length&&n!==i){i=n;b=0;show();replay()}});
+  addEventListener('resize',fit); fit(); show();
+  window.__deck={slides,go:(n)=>{i=n;b=builds().length;show()}};
+})();
+</script>
+</body>
+</html>

@@ -30,6 +30,17 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
+### 2026-11-30 · Round 2 submission kit: Docker, README, deck, WhatsApp check (`part-a`)
+- **Docker:**
+  - `Dockerfile` (multi-stage, Next.js `standalone`, non-root user, healthcheck), `docker-compose.yml` (no keys needed; optional `.env` at runtime) and `.dockerignore` (keeps every `.env*` out of the image).
+  - `/api/health` (public). The production server was tested locally: health 200, home 200, `/dashboard` → login redirect, assets and security headers OK. Docker Desktop wasn't running, so `docker compose up` itself is still to be run.
+- **README rewritten for judges:** one-command run, plus the env var table with names, purpose, where to get each value and whether it's secret. **Never values.**
+- **WhatsApp:** a read-only Graph API check confirmed the token and phone-number ID ("Test Number" +1 555-182-6105, quality GREEN). The hospital's `whatsapp_display_e164` is set to `+15551826105`, so cards print it. No message was sent.
+- **Idea deck** (`deck/`): 10 slides with the attention-deck method, lint **100/100** async and live, grayscale-checked.
+  - Covers problem, solution, how it works (flow diagram), why it holds up, bottom-up market (54 lakh C-sections/yr, ₹108 cr at ₹199/mother), dependencies with cost and fallback, rollout and GTM, and the ask.
+  - Every number is sourced. PDF in `deck/Discharge-Saathi-deck.pdf`.
+- `docs/SUBMISSION.md`: checklist, what you must do (repo public, merge to main, record the video), and a 3-minute shot list.
+
 ### 2026-11-30 · `2308158` Voice-first intake (Wispr Flow at the centre), 4x faster extraction (`part-a`)
 - **Checked your real setup** (read-only):
   - Hospital "Sunrise Mother & Child Hospital" with Mahendar (admin, alerts); 1 auth user who has signed in successfully.

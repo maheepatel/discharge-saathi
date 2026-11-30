@@ -7,7 +7,7 @@ export type Access = "public" | "staff-page" | "staff-api" | "self-auth-api";
 
 const PUBLIC_PAGES = new Set(["/", "/login", "/privacy", "/terms"]);
 const PUBLIC_PREFIXES = ["/auth/", "/start/", "/_next/"]; // Google sign-in, family start page (code-checked), assets
-const PUBLIC_FILES = /^\/(icon\.svg|favicon\.ico|robots\.txt|sitemap\.xml)$/;
+const PUBLIC_FILES = /^\/(icon\.svg|favicon\.ico|robots\.txt|sitemap\.xml|api\/health)$/;
 // APIs that prove identity themselves: Meta's signature (webhook), family link token.
 const SELF_AUTH_API = ["/api/whatsapp/", "/api/family/"];
 

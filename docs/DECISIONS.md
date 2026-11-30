@@ -2,6 +2,10 @@
 
 Short records of choices that shape the code. Newest first.
 
+## D15. Ship as one Docker image; keys only at runtime
+- `docker compose up` must work with zero keys (demo mode) for judges. Live mode reads keys from a local `.env` at runtime. `.dockerignore` and the pre-commit hook keep keys out of the image and the repo.
+- `NEXT_PUBLIC_*` values are build arguments because Next compiles them into the browser bundle and CSP; they are public by design.
+
 ## D14. Voice first: one dictation box, details read from the words
 - Wispr Flow types into the focused box, so intake has one autofocused box and **Ctrl+Enter**. Typed fields are optional corrections, never required.
 - The patient's details come from the dictation: keyword parser live in the browser, then the same AI call as the plan, then validation in code. If something is missing, the app asks for it to be *said*, not typed.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { routeAccess } from "@/lib/auth/route-access";
 
 describe("routeAccess (login before anything)", () => {
-  it.each(["/", "/login", "/privacy", "/terms", "/auth/google", "/auth/callback", "/start/K7P2QXAB", "/icon.svg", "/_next/static/x.js"])(
+  it.each(["/", "/login", "/privacy", "/terms", "/auth/google", "/auth/callback", "/start/K7P2QXAB", "/icon.svg", "/_next/static/x.js", "/api/health"])(
     "%s is public",
     (p) => expect(routeAccess(p)).toBe("public"),
   );

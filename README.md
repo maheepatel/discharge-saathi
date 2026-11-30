@@ -1,60 +1,95 @@
 # Discharge-Saathi
 
-The doctor speaks once. The family hears the care plan in their own language. The nurse sees only the patients who need a call.
+**The doctor speaks once. The family hears the care plan in their own language. The nurse sees only the patients who need a call.**
 
-A voice-first discharge and follow-up assistant for Indian hospitals, starting with C-section patients. Built for the Scaler × Wispr Flow *India Runs on Voice* hackathon.
+A voice-first discharge and follow-up assistant for Indian hospitals, starting with C-section mothers. Built for the Scaler × Wispr Flow *India Runs on Voice* hackathon.
+
+## Run it in one command
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:3000** → **Open the ward demo** → **Continue as demo nurse**.
+
+- **No keys needed.** With no `.env` file it runs in demo mode: made-up patients, keyword extraction, every screen working.
+- For live AI and a real database: `cp .env.example .env`, fill in the keys below, and run the command again.
+
+Without Docker (Node 20.18+ and pnpm 10):
+
+```bash
+pnpm install
+cp .env.example .env.local
+pnpm dev
+```
+
+## Environment variables and API keys
+
+This table lists **names and where to get each value, never the values themselves.** Real values go only in your own `.env` (Docker) or `.env.local` (pnpm). Both are git-ignored and docker-ignored, and a pre-commit hook blocks them, so keys never reach GitHub or the image.
+
+| Variable | Needed for | Where to get it | Secret? |
+|---|---|---|---|
+| `DEMO_MODE` | `true` = demo data, no login set-up; `false` = real database and logins | — | no |
+| `OPENAI_API_KEY` | AI reading of dictation, PDFs, photos | platform.openai.com → API keys | **yes** |
+| `OPENAI_MODEL` | Model name (default `gpt-5-mini`) | — | no |
+| `OPENAI_REASONING_EFFORT` | `low` keeps intake fast (~8 s) | — | no |
+| `LLM_PROVIDER` | `auto` / `openai` / `anthropic` | — | no |
+| `ANTHROPIC_API_KEY` | Optional alternative to OpenAI | console.anthropic.com | **yes** |
+| `SARVAM_API_KEY` | Sarvam Vision OCR for photos, Indic speech | dashboard.sarvam.ai → API keys | **yes** |
+| `OCR_PROVIDER` | `auto` uses Sarvam when its key is set | — | no |
+| `WISPR_API_KEY` | Optional Wispr API speech-to-text (doctors use the Wispr Flow app regardless) | Wispr (by request) | **yes** |
+| `NEXT_PUBLIC_SUPABASE_URL` | Database (real mode) | Supabase → Project Settings → Data API (just `https://<ref>.supabase.co`) | no (public) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Database from the browser, limited by row-level security | Supabase → Project Settings → API Keys | no (public) |
+| `SUPABASE_SECRET_KEY` | Server-only database access | Supabase → API Keys → Secret | **yes** |
+| `NEXT_PUBLIC_SITE_URL` | Google sign-in return URL, QR links | Your URL, e.g. `http://localhost:3000` | no |
+| `WHATSAPP_ACCESS_TOKEN` | Sending WhatsApp messages | Meta for Developers → WhatsApp → API Setup | **yes** |
+| `WHATSAPP_PHONE_NUMBER_ID` | Which WhatsApp number sends | Same page (the ID, not the number) | no |
+| `WHATSAPP_APP_SECRET` | Verifying Meta's webhook signature | App settings → Basic | **yes** |
+| `WHATSAPP_VERIFY_TOKEN` | Webhook handshake | You make it up (32+ random chars) | **yes** |
+| `DEMO_SESSION_SECRET` | Signs demo logins (set on a server, 32+ chars) | You make it up | **yes** |
+| `AI_DAILY_CALL_LIMIT` | Daily AI cost cap per hospital (default 500) | — | no |
+
+`NEXT_PUBLIC_*` values are meant to be public: they reach the browser, and the database protects data with row-level security. Everything marked **yes** stays on the server.
+
+Real-mode setup (database, Google sign-in, staff logins, WhatsApp): see [docs/GO_LIVE.md](docs/GO_LIVE.md).
 
 ## How it works
 
-1. Staff bring the discharge plan in: upload the summary, import the day's Excel list, or dictate it through Wispr Flow.
-2. A nurse checks the extracted medicines and approves.
-3. The family gets a voice note in Hindi or Tamil, then a question to check they understood.
-4. Check-ins on days 1, 3, 7 and 14 ask about fever, the stitches and pain.
-5. Rules the surgeon signed decide red, amber or green. Red goes to the nurse dashboard.
-6. Families can ask questions. Care answers come from the plan, and money answers come from a cited table of scheme rules.
+1. **The doctor dictates once** with Wispr Flow into a single box. Patient name, WhatsApp number, language, date and the full plan are read from those words. A PDF, Word file, phone photo or the day's Excel list works too.
+2. **AI fills a strict schema**, and code re-checks it: real dates, bounded lengths, Aadhaar numbers removed.
+3. **The nurse checks** a hospital-style summary (℞ table with 1-0-1 dosing) next to the original, then approves.
+4. **The family** gets voice notes in Hindi, Tamil, Kannada or English, and a printable card with a QR code to join on WhatsApp.
+5. **Check-ins on days 1, 3, 7 and 14.** Clinician-signed rules in code, never the AI, decide red, amber or green.
+6. **The nurse dashboard** shows red first. A red case not called in 2 hours escalates.
 
 ## Safety model
 
 - The AI only turns words into fields. Code makes every safety decision.
 - Nothing reaches a family before a nurse approves.
-- No Aadhaar numbers, no PHI in logs, and media is deleted after 30 days.
+- Everyone signs in before anything (deny by default); each hospital sees only its own rows.
+- No Aadhaar numbers, no personal data in logs, keys server-side only.
 
-See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/ENGINEERING.md](docs/ENGINEERING.md).
+## Tech
 
-## Getting started
+Next.js 16 · TypeScript · Tailwind 4 · Zod · Supabase (Postgres + Auth + RLS, Mumbai) · OpenAI (structured outputs) · Sarvam Vision / Saaras / Bulbul · Meta WhatsApp Cloud API · Wispr Flow · Vitest (260+ tests) · Docker.
 
-1. Get the accounts and keys: [docs/SETUP.md](docs/SETUP.md).
-2. Install dependencies: `pnpm install`
-3. Turn on the commit hook once per clone: `git config core.hooksPath .githooks`
-4. Copy the environment file: `cp .env.example .env.local` (it works in demo mode with no keys).
-5. Start the app: `pnpm dev`
-6. Before every push: `pnpm verify && pnpm build`
+## Develop
 
-## Branches
-
-- `main`: only receives the two merges below, once everything works.
-- `part-a`: staff side (lead). See [docs/team/PART_A_LEAD.md](docs/team/PART_A_LEAD.md).
-- `part-b`: family side (teammate). See [docs/team/PART_B_TEAMMATE.md](docs/team/PART_B_TEAMMATE.md).
-
-Nobody pushes to `main` directly. On merge day, `part-a → main` goes first, then `part-b → main`, then we run the full demo. See [docs/PRD.md §13.3](docs/PRD.md#133-branches-two-part-branches-merged-later).
+- `pnpm verify`: lint + typecheck + tests
+- `pnpm build`: production build
+- `pnpm admin`: create the hospital and staff logins (see GO_LIVE)
+- `git config core.hooksPath .githooks`: commit hooks that block secrets and AI co-author lines
 
 ## Docs
 
 | File | What's in it |
 |---|---|
-| [docs/PRD.md](docs/PRD.md) | Full product requirements: features, diagrams, tech stack, API contracts, work split |
-| [docs/team/PART_A_LEAD.md](docs/team/PART_A_LEAD.md) | Part A (staff side, lead): tasks, tests, branch `part-a` |
-| [docs/team/PART_B_TEAMMATE.md](docs/team/PART_B_TEAMMATE.md) | Part B (family side, teammate): tasks, tests, branch `part-b` |
-| [docs/GO_LIVE.md](docs/GO_LIVE.md) | Move from demo to real: Supabase, staff logins, WhatsApp |
-| [docs/DEVLOG.md](docs/DEVLOG.md) | Development history and how to continue on your own |
-| [docs/FILES.md](docs/FILES.md) | Every file: what it does, who owns it, what is left to build |
-| [docs/QA_CHECKLIST.md](docs/QA_CHECKLIST.md) | Bug, security and bottleneck checks for every file |
-| [docs/BUILD_MAP.md](docs/BUILD_MAP.md) | Architecture, diagrams, files, build order and owners |
-| [docs/SETUP.md](docs/SETUP.md) | Accounts and keys, step by step |
-| [docs/ENGINEERING.md](docs/ENGINEERING.md) | How we write, test and review code |
-| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Risks and the control for each |
+| [docs/PRD.md](docs/PRD.md) | Product requirements: features, diagrams, architecture, APIs |
+| [docs/GO_LIVE.md](docs/GO_LIVE.md) | Real database, Google sign-in, staff logins, WhatsApp |
+| [docs/TESTING_PART_A.md](docs/TESTING_PART_A.md) | 15-minute manual test script |
+| [docs/DEVLOG.md](docs/DEVLOG.md) | Every change and decision, newest first |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Why things are the way they are |
-| [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md) | Review of the outside skill repos we used as reference |
-| [LAUNCH.md](LAUNCH.md) | Launch checklist |
-
-Private repository. All rights reserved.
+| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Risks and the control for each |
+| [docs/AI_PRACTICES.md](docs/AI_PRACTICES.md) | AI, agent, voice and memory practices we follow |
+| [docs/FILES.md](docs/FILES.md) | Every file and its owner |
+| [docs/team/](docs/team/) | Work split: Part A (staff side), Part B (family side) |

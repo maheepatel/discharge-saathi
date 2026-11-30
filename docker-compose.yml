@@ -1,0 +1,21 @@
+# docker compose up  →  http://localhost:3000
+# Works with no keys (DEMO_MODE=true: made-up patients, keyword extraction).
+# For live AI / real database: cp .env.example .env, fill the keys, run again.
+# .env is git-ignored and docker-ignored; values are passed at runtime only.
+services:
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    image: discharge-saathi:latest
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DEMO_MODE: ${DEMO_MODE:-true}
+    restart: unless-stopped
