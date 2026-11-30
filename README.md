@@ -4,6 +4,84 @@
 
 A voice-first discharge and follow-up assistant for Indian hospitals, starting with C-section mothers. Built for the Scaler × Wispr Flow *India Runs on Voice* hackathon.
 
+📊 **Pitch deck:** [deck/Discharge-Saathi-deck.pdf](deck/Discharge-Saathi-deck.pdf) · 🧪 **Test files:** [samples/](samples/README.md) · 🚀 **Deploy:** [docs/DEPLOY.md](docs/DEPLOY.md)
+
+## System design
+
+```mermaid
+flowchart LR
+  subgraph Hospital
+    D["👩‍⚕️ Doctor<br/>speaks via Wispr Flow"]
+    N["🧑‍⚕️ Nurse<br/>approves, red first"]
+  end
+  subgraph App["Discharge-Saathi · Next.js on Docker / Vercel"]
+    G["Login gate<br/>staff only, deny by default"]
+    X["AI → strict form<br/>checked in code"]
+    R["Rules in code<br/>clinician-signed"]
+    A["WhatsApp voice agent<br/>check-ins + reminders"]
+    C["Daily job 09:00 IST<br/>day 1·3·7·14, medicines, visit"]
+  end
+  DB[("Supabase Postgres<br/>Mumbai, per-hospital RLS")]
+  O["OpenAI<br/>plan + answer extraction"]
+  S["Sarvam<br/>OCR · speech-to-text · voice"]
+  W["Meta WhatsApp<br/>Cloud API"]
+  T["Twilio SMS<br/>emergency fallback"]
+  F["👪 Family<br/>WhatsApp, 4 languages"]
+
+  D --> G --> X --> O
+  X --> S
+  X --> DB
+  N --> G
+  DB --> N
+  C --> A
+  A --> S
+  A --> W --> F
+  F --> W --> A
+  A --> R --> DB
+  R -- red --> T
+```
+
+## Patient journey
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Doc as Doctor
+  participant App as Discharge-Saathi
+  actor Nurse
+  actor Fam as Family (WhatsApp)
+  Doc->>App: Speaks the plan once (Wispr Flow), or uploads a photo / PDF
+  App->>App: AI fills a strict form, code checks it
+  Nurse->>App: Reviews the 1-0-1 medicine table, approves
+  App-->>Nurse: Printable card with QR code
+  Fam->>App: Scans QR → "START code" → taps Send
+  App-->>Fam: Welcome + medicine table + voice check-in
+  loop Every day at 09:00
+    App-->>Fam: Medicines today · check-in on day 1, 3, 7, 14 · doctor-visit reminder
+  end
+  Fam->>App: Replies by voice ("fever since yesterday…")
+  App->>App: Speech-to-text → answers → signed rules decide red / amber / green
+  App-->>Fam: Red: call 108 / come now (SMS if WhatsApp fails)
+  App-->>Nurse: Red card on top of the dashboard → Mark called
+```
+
+## Tech and tools
+
+| Layer | What we use | Why |
+|---|---|---|
+| Voice input | **Wispr Flow** | Doctor speaks; the form fills itself, hands-free |
+| App (frontend + backend) | **Next.js 16** (App Router), **TypeScript**, **Tailwind 4** | One codebase, server-only secrets |
+| Validation | **Zod 4** | Every AI output and request is checked in code |
+| Database + login | **Supabase** (Postgres, Auth with Google, row-level security, Mumbai) | Each hospital sees only its own rows; data stays in India |
+| AI extraction | **OpenAI** (structured outputs, `gpt-5-mini`) | Words → strict plan and answer fields, never decisions |
+| Indian languages | **Sarvam** Document AI (OCR), **Saaras** (speech-to-text), **Bulbul** (voice) | Reads Hindi photos, understands and speaks Hindi, Tamil, Kannada, English |
+| Messaging | **Meta WhatsApp Cloud API** | Where Indian families already are |
+| Emergency fallback | **Twilio SMS** | Red alerts still go out if WhatsApp fails |
+| Scheduling | **Vercel Cron** (`/api/cron/checkins`) | Daily check-ins, medicine and visit reminders |
+| Files | `mammoth` (Word), `read-excel-file` (Excel), `qrcode` (card) | Upload and import any discharge format |
+| Quality | **Vitest** (278 tests), ESLint, strict TypeScript, git hooks that block secrets | Safety rules are tested |
+| Ship | **Docker** (one command), **Vercel**, **ngrok** for local webhooks | Judges run it with zero keys in demo mode |
+
 ## Run it in one command
 
 ```bash
@@ -72,10 +150,6 @@ Real-mode setup (database, Google sign-in, staff logins, WhatsApp): see [docs/GO
 - Nothing reaches a family before a nurse approves.
 - Everyone signs in before anything (deny by default); each hospital sees only its own rows.
 - No Aadhaar numbers, no personal data in logs, keys server-side only.
-
-## Tech
-
-Next.js 16 · TypeScript · Tailwind 4 · Zod · Supabase (Postgres + Auth + RLS, Mumbai) · OpenAI (structured outputs) · Sarvam Vision / Saaras / Bulbul · Meta WhatsApp Cloud API · Wispr Flow · Vitest (260+ tests) · Docker.
 
 ## Develop
 
