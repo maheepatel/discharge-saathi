@@ -27,6 +27,7 @@ pnpm build                 # production build, before every push
 ## 30 Nov 2026 (night): WhatsApp works end to end from a real phone
 - "Hi" to the test number +1 555 182 6105 → Hindi voice note + text check-in arrived on the owner's phone.
 - Fix was on Meta's side, not code: the WhatsApp account was linked only to Meta's own sample app. `POST /{WABA_ID}/subscribed_apps` linked our app; after that real messages reached the webhook.
+- Fix: admins can now Mark called and print the card QR (both routes allowed only nurse/doctor and returned 403).
 - Switched to a long-lived token (about 60 days) instead of the 24 h one.
 
 ## 30 Nov 2026 (evening): hands-free voice, readable WhatsApp, SMS fallback, samples, deck v2

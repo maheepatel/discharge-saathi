@@ -6,7 +6,7 @@ import { log } from "@/lib/log";
 
 // Nurse marks a flag as handled (called the family). Idempotent.
 export const POST = withRoute(async (_req, ctx: { params: Promise<{ id: string }> }, { requestId }) => {
-  const staff = await requireStaff({ roles: ["nurse", "doctor"] });
+  const staff = await requireStaff({ roles: ["nurse", "doctor", "admin"] });
   rateLimit("ai", staff.userId);
   const { id } = await ctx.params;
   if (!(await markFlagCalled(staff, id))) throw new HttpError(404, "Flag not found.");

@@ -10,7 +10,7 @@ import { issueJoinCode } from "@/lib/stubs/part-b";
 // Issues a fresh card code for an approved patient and returns everything the
 // printed discharge card needs. The QR is drawn here, never by an outside service.
 export const POST = withRoute(async (_req, ctx: { params: Promise<{ id: string }> }, { requestId }) => {
-  const staff = await requireStaff({ roles: ["nurse", "doctor"] });
+  const staff = await requireStaff({ roles: ["nurse", "doctor", "admin"] });
   rateLimit("ai", staff.userId);
   const { id } = await ctx.params;
   const draft = await getLatestPlan(staff, id);
