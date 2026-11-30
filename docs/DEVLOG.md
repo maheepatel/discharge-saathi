@@ -30,7 +30,7 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
-### 2026-11-30 · Secrets guard, real hospital record, go-live kit (`part-a`)
+### 2026-11-30 · `6b86168` Secrets guard, real hospital record, go-live kit (`part-a`)
 - **Rule (from you): never push API keys or env files.**
   - Audited every branch and commit: the only env file ever committed is `.env.example`, and no key patterns exist anywhere in history.
   - New `.githooks/pre-commit` blocks `.env*` (except `.env.example`), credential files, key-shaped strings, and values in `.env.example`. Tested: a force-staged `.env.local` and a fake key were both refused.
