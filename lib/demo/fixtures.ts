@@ -8,6 +8,8 @@ import type { PatientRow, PlanRow } from "@/lib/db/types";
 export const DEMO_HOSPITAL = {
   id: "00000000-0000-4000-8000-000000000001",
   name: "Saathi Demo Women's Hospital",
+  // Unreachable demo number in the +91 90000 000xx block.
+  whatsappE164: "+919000000099",
 } as const;
 
 export const DEMO_STAFF = {

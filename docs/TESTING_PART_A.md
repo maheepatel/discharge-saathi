@@ -74,6 +74,15 @@ Demo data lives in memory: **restarting `pnpm dev` clears patients you added.** 
 | 6.5 | **Mark called** on a card | The card disappears; "Call now" count drops |
 | 6.6 | Leave a red card for 2 minutes (demo window) | An "Escalated" chip appears (the server log shows `staff_alert_stub`) |
 
+## 6b. A6: discharge card
+
+| # | Do | Expect |
+|---|---|---|
+| 6b.1 | Open an approved patient → **Print discharge card** → **Create card** | Card with QR, WhatsApp number, `START XXXXXXXX`, warning signs, 108, 14555, follow-up date. No name or plan on it. |
+| 6b.2 | **New code** | A different code (the old one is void) |
+| 6b.3 | **Print** | Only the card prints (header and nav hidden) |
+| 6b.4 | Scan the QR | Opens `/start/<code>`: a 404 until Part B builds the start page (B8) |
+
 ## 7. Security spot checks (DevTools console, signed in)
 
 ```js
@@ -105,6 +114,5 @@ Sign out, then run any of them again → `401`.
 
 | Item | Waiting on |
 |---|---|
-| Printable discharge card with QR (A6) | Your OK to add a QR package, plus Part B's `issueJoinCode` |
 | Playwright end-to-end test (A7) | Your OK to add Playwright |
 | Deploy (A8) | A Vercel account + Supabase project (steps in `SETUP.md`) |

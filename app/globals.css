@@ -25,6 +25,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+@media print {
+  header,
+  nav,
+  footer {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
+
 :focus-visible {
   outline: 3px solid var(--color-brand);
   outline-offset: 2px;

@@ -40,6 +40,13 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
         eyebrow={draft.approved ? "Approved plan" : "Review draft"}
         title={patient.display_name}
         meta={draft.approved ? <Chip tone="green">Approved</Chip> : <Chip tone="amber">Not sent to family</Chip>}
+        action={
+          draft.approved ? (
+            <ButtonLink href={`/card/${patient.id}`} kind="secondary">
+              <Icon.File size={18} /> Print discharge card
+            </ButtonLink>
+          ) : undefined
+        }
       />
 
       {!draft.hasPlan ? (

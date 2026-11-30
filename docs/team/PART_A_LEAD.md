@@ -179,6 +179,6 @@ git push origin part-a
 | A3 Check-in trigger | ✅ | this push | Uses `lib/stubs/part-b.ts` until B's `startCheckin` lands (records, doesn't send) |
 | A4 Dashboard flags + Called | ✅ | this push | Red-first cards, Mark called, live refresh 5 s |
 | A5 Escalation + staff alerts | ✅ | this push | Sweep every 30 s from the dashboard; alert is a stub until B |
-| A6 Public site + discharge card | 🟡 | this push | Public site done; card waits on the QR package OK + B's `issueJoinCode` |
+| A6 Public site + discharge card | ✅ | this push | Card + QR (`qrcode`, drawn server-side); uses the `issueJoinCode` stub; QR opens B's `/start/<code>` |
 | A7 Demo, eval, Playwright | 🟡 | this push | Demo replies + scenario eval done; Playwright needs OK |
 | A8 Deploy + submission | ⬜ | | both |

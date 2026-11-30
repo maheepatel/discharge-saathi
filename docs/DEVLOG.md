@@ -30,6 +30,14 @@ pnpm build                 # production build, before every push
 
 ## Log (newest first)
 
+### 2026-11-30 · A6 discharge card with QR (`part-a`)
+- Added `qrcode` 1.5 (+ `@types/qrcode`) with your OK; audit clean. The QR is drawn on our server as a PNG data URL, never by an outside service.
+- `/card/[patientId]` + `POST /api/patients/[id]/card`: approved patients only (409 otherwise), nurse or doctor.
+  - Shows the QR to `/start/<code>`, the hospital WhatsApp number, `START <code>`, the language, warning signs, 108 / 14555 and the follow-up date.
+  - **No name or plan on the card.** A new code voids the old unused one. A print stylesheet prints the card only.
+- `lib/stubs/join-code.ts` + an `issueJoinCode` stub in `lib/stubs/part-b.ts`: 8 characters with no look-alike letters, only a peppered hash stored, 14-day expiry (3 tests). Part B replaces it in B8.
+- "Print discharge card" button on approved summaries. Tests: 219.
+
 ### 2026-11-30 · `7c93580` A4 flags, A5 escalation, A6 public site, hospital-style summary (`part-a`)
 - **Bug fixed:** seeded demo patients gave a 404 because they had no plan. They now have approved plans, and a patient without a plan shows a "No plan yet" card instead of a 404.
 - **Discharge summary** redesigned like a hospital printout: patient block, ℞ table with **1-0-1** codes (`lib/text/dose-code.ts`, 20 tests), food column, duration, and a red "Return to hospital if" box. Stacked rows on phones.

@@ -6,7 +6,8 @@ import { DEMO_PATIENTS, DEMO_PLANS } from "@/lib/demo/fixtures";
 // it; resets when the server restarts. Never holds real patient data.
 
 export type DemoCheckin = { id: string; patient_id: string; day: number; created_at: string };
-type DemoStore = { patients: PatientRow[]; plans: PlanRow[]; flags: FlagRow[]; checkins: DemoCheckin[] };
+export type DemoJoinCode = { patient_id: string; code_hash: string; expires_at: string; used_at: string | null };
+type DemoStore = { patients: PatientRow[]; plans: PlanRow[]; flags: FlagRow[]; checkins: DemoCheckin[]; joinCodes: DemoJoinCode[] };
 
 const g = globalThis as typeof globalThis & { __dsDemoStore?: DemoStore };
 
@@ -16,8 +17,10 @@ export function demoStore(): DemoStore {
     plans: DEMO_PLANS.map((p) => ({ ...p })),
     flags: [],
     checkins: [],
+    joinCodes: [],
   };
   g.__dsDemoStore.plans ??= [];
   g.__dsDemoStore.checkins ??= [];
+  g.__dsDemoStore.joinCodes ??= [];
   return g.__dsDemoStore;
 }

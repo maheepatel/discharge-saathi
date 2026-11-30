@@ -125,6 +125,8 @@ What each file does, who owns it, and what still has to be built. Owner: **A** =
 | `lib/intake/parse-rows.ts` | CSV parser + discharge-list row validation | A | ✅ |
 | `app/api/intake/excel/route.ts`, `app/(staff)/intake/excel-import.tsx` | Excel/CSV import + UI | A | ✅ |
 | `lib/checkins/schedule.ts`, `lib/db/checkins.ts` | Which check-in is due; check-in rows | A | ✅ |
+| `app/(staff)/card/[patientId]/{page,card-sheet}.tsx`, `app/api/patients/[id]/card/route.ts` | Printable discharge card with QR | A | ✅ |
+| `lib/stubs/join-code.ts` | TEMPORARY join-code rules until B8 | A | 🟡 delete on merge |
 | `lib/stubs/part-b.ts` | TEMPORARY `startCheckin` until part-b lands | A | 🟡 delete on merge |
 | `app/(staff)/dashboard/checkin-button.tsx` | "Send day N" demo button | A | ✅ |
 | `lib/ocr/sarvam-vision.ts` | Sarvam Document AI client (REST, 60 s cap) | A | ✅ |
