@@ -1,66 +1,41 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { signIn, signInDemo, type LoginState } from "./actions";
+import { DEMO_LOGINS } from "@/lib/demo/logins";
+import { signIn, type LoginState } from "./actions";
 
 const initial: LoginState = { error: null };
+const [DOCTOR, NURSE] = DEMO_LOGINS;
 
-// Public demo accounts for judges on the live site (set in the deploy's env).
-// These hold demo data only; never real patients.
-const demoAccounts = [
-  { label: "demo doctor", email: process.env.NEXT_PUBLIC_DEMO_DOCTOR_EMAIL ?? "", password: process.env.NEXT_PUBLIC_DEMO_DOCTOR_PASSWORD ?? "" },
-  { label: "demo nurse", email: process.env.NEXT_PUBLIC_DEMO_NURSE_EMAIL ?? "", password: process.env.NEXT_PUBLIC_DEMO_NURSE_PASSWORD ?? "" },
-].filter((a) => a.email && a.password);
-
-export function LoginForm({ demoMode, next }: { demoMode: boolean; next: string }) {
+export function LoginForm({ next }: { demoMode?: boolean; next: string }) {
   const [state, formAction, pending] = useActionState(signIn, initial);
   // Prefilled with the demo doctor so judges can sign in with one click.
-  const [email, setEmail] = useState(demoAccounts[0]?.email ?? "");
-  const [password, setPassword] = useState(demoAccounts[0]?.password ?? "");
-  const [demoState, demoAction, demoPending] = useActionState(signInDemo, initial);
-  const error = demoMode ? demoState.error : state.error;
-
-  if (demoMode) {
-    return (
-      <form action={demoAction} className="space-y-4">
-        <input type="hidden" name="next" value={next} />
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-flag ring-1 ring-inset ring-amber-flag/25">
-          <b>Demo for judges:</b> no password needed. Made-up patients only; no real data, no messages sent. The doctor can do everything; the nurse
-          sees the dashboard and handles red cases.
-        </p>
-        <button
-          type="submit"
-          name="role"
-          value="admin"
-          disabled={demoPending}
-          className="h-12 w-full rounded-xl bg-brand font-semibold text-white transition hover:-translate-y-px hover:bg-brand-dark active:translate-y-px disabled:opacity-60"
-        >
-          {demoPending ? "Signing in…" : "Continue as demo doctor (admin)"}
-        </button>
-        <button
-          type="submit"
-          name="role"
-          value="nurse"
-          disabled={demoPending}
-          className="h-12 w-full rounded-xl border border-brand/40 bg-white font-semibold text-brand transition hover:-translate-y-px active:translate-y-px disabled:opacity-60"
-        >
-          {demoPending ? "Signing in…" : "Continue as demo nurse"}
-        </button>
-        {error ? (
-          <p role="alert" className="text-sm text-red-flag">
-            {error}
-          </p>
-        ) : null}
-      </form>
-    );
-  }
+  const [email, setEmail] = useState<string>(DOCTOR.email);
+  const [password, setPassword] = useState<string>(DOCTOR.password);
 
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="next" value={next} />
-      {demoAccounts.length ? (
-        <p className="text-xs text-muted">Demo login filled in (not a real email). The nurse demo login is in the README.</p>
-      ) : null}
+      <div className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed ring-1 ring-inset ring-amber-flag/25">
+        <p className="font-semibold text-amber-flag">Demo logins: not real emails or people</p>
+        <p className="mt-1 text-ink">
+          Filled in: <b>{DOCTOR.label}</b>. Just press Sign in.
+        </p>
+        <p className="text-ink">
+          {NURSE.label}:{" "}
+          <button
+            type="button"
+            className="font-mono text-brand underline underline-offset-2"
+            onClick={() => {
+              setEmail(NURSE.email);
+              setPassword(NURSE.password);
+            }}
+          >
+            {NURSE.email}
+          </button>{" "}
+          · <span className="font-mono">{NURSE.password}</span>
+        </p>
+      </div>
       <div>
         <label htmlFor="email" className="block text-sm font-medium">
           Work email
@@ -92,9 +67,9 @@ export function LoginForm({ demoMode, next }: { demoMode: boolean; next: string 
           className="mt-1 h-12 w-full rounded-xl border border-line bg-white px-3 focus:border-brand"
         />
       </div>
-      {error ? (
+      {state.error ? (
         <p role="alert" className="text-sm text-red-flag">
-          {error}
+          {state.error}
         </p>
       ) : null}
       <button

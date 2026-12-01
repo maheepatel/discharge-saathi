@@ -11,6 +11,7 @@ import { HttpError } from "@/lib/http/errors";
 import { rateLimit } from "@/lib/http/rate-limit";
 import { log } from "@/lib/log";
 import { safeNextPath } from "@/lib/auth/redirect";
+import { matchDemoLogin } from "@/lib/demo/logins";
 
 export type LoginState = { error: string | null };
 
@@ -37,11 +38,18 @@ async function limitByIp(): Promise<string | null> {
 export async function signIn(_prev: LoginState, form: FormData): Promise<LoginState> {
   const limited = await limitByIp();
   if (limited) return { error: limited };
-  if (env.DEMO_MODE) return { error: "Demo mode is on. Use the demo sign-in button." };
-
   // Pick fields explicitly: Next adds its own hidden fields to the FormData.
   const parsed = CredentialsSchema.safeParse({ email: form.get("email"), password: form.get("password") });
   if (!parsed.success) return { error: BAD_LOGIN };
+
+  // Demo mode (no keys, e.g. docker compose up): the public demo logins open a
+  // demo session with made-up patients. Same form, same email and password.
+  if (env.DEMO_MODE) {
+    const demo = matchDemoLogin(parsed.data.email, parsed.data.password);
+    if (!demo) return { error: BAD_LOGIN };
+    (await cookies()).set(DEMO_COOKIE, issueDemoSessionToken(Date.now(), demo.role), demoCookieOptions);
+    redirect(safeNextPath(String(form.get("next") ?? "")));
+  }
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: "Sign-in is not set up yet." };
@@ -50,15 +58,6 @@ export async function signIn(_prev: LoginState, form: FormData): Promise<LoginSt
     log.warn("login_failed", { code: error.code ?? "unknown" });
     return { error: BAD_LOGIN };
   }
-  redirect(safeNextPath(String(form.get("next") ?? "")));
-}
-
-export async function signInDemo(_prev: LoginState, form: FormData): Promise<LoginState> {
-  const limited = await limitByIp();
-  if (limited) return { error: limited };
-  if (!env.DEMO_MODE) return { error: "Demo sign-in is turned off." };
-  const role = form.get("role") === "admin" ? "admin" : "nurse";
-  (await cookies()).set(DEMO_COOKIE, issueDemoSessionToken(Date.now(), role), demoCookieOptions);
   redirect(safeNextPath(String(form.get("next") ?? "")));
 }
 

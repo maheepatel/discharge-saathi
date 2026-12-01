@@ -48,6 +48,7 @@ export function CardSheet({ patientId }: { patientId: string }) {
             </>
           ) : card ? "New code (voids the old one)" : "Create card"}
         </Button>
+        {!card ? <span className="text-sm text-muted">Makes a one-time QR code. The family scans it, WhatsApp opens with the code typed, they tap Send.</span> : null}
         {card ? (
           <Button kind="secondary" onClick={() => window.print()}>
             Print

@@ -17,11 +17,11 @@ import { LANGUAGE_INFO as LANGUAGE } from "@/lib/config/constants";
 import { dueCheckinDay } from "@/lib/checkins/schedule";
 import { sentCheckinDays } from "@/lib/db/checkins";
 import { listPatients } from "@/lib/db/queries";
-import { DEMO_SCENARIOS } from "@/lib/demo/canned";
 import { minutesWaiting } from "@/lib/flags/core";
 import { listOpenFlagViews } from "@/lib/flags/flags";
 import type { FlagView } from "@/lib/db/types";
-import { AutoRefresh, CalledButton, DemoTools } from "./live";
+import { AutoRefresh, CalledButton } from "./live";
+import { Walkthrough } from "./walkthrough";
 import { CheckinButton } from "./checkin-button";
 import type { PatientRow, PatientStatus } from "@/lib/db/types";
 import { maskPhone } from "@/lib/text/normalize";
@@ -107,12 +107,7 @@ export default async function DashboardPage() {
         )}
       </section>
 
-      {staff.mode === "demo" ? (
-        <DemoTools
-          patients={patients.filter((p) => p.status !== "draft").map((p) => ({ id: p.id, name: p.display_name }))}
-          scenarios={DEMO_SCENARIOS.map((x) => ({ id: x.id, label: x.label }))}
-        />
-      ) : null}
+      <Walkthrough />
 
       {drafts.length > 0 ? (
         <section aria-labelledby="drafts" className="space-y-3">

@@ -39,6 +39,7 @@ export function CalledButton({ flagId }: { flagId: string }) {
       type="button"
       disabled={busy}
       aria-busy={busy}
+      title="You called the family: this moves the case off the red list"
       onClick={async () => {
         setState("saving");
         const res = await fetch(`/api/flags/${flagId}/called`, { method: "POST" }).catch(() => null);

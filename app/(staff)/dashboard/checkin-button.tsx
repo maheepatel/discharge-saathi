@@ -53,6 +53,7 @@ export function CheckinButton({ patientId, day }: { patientId: string; day: 1 | 
       <button
         type="button"
         onClick={send}
+        title="Sends this day's voice check-in on WhatsApp to the mother and linked family"
         disabled={state === "sending"}
         className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-brand/30 bg-teal-50 px-3 text-xs font-semibold whitespace-nowrap text-brand transition hover:-translate-y-px disabled:opacity-60"
       >

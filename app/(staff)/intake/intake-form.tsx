@@ -71,6 +71,7 @@ export function IntakeForm({ today }: { today: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
+  const [voiceSeen, setVoiceSeen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const touched = useRef<Set<keyof Patient>>(new Set()); // edited by hand: never auto-filled again
   const ids = { text: useId(), file: useId() };
@@ -215,6 +216,9 @@ export function IntakeForm({ today }: { today: string }) {
                   {text.length === 0 ? <span className="absolute inset-0 animate-ping rounded-full bg-brand/40" aria-hidden /> : null}
                 </span>
                 Hold your Wispr Flow key and say everything
+                {voiceSeen ? (
+                  <span className="rounded-full bg-green-flag/10 px-2 py-0.5 text-xs font-semibold text-green-flag">🎙️ Voice dictation detected</span>
+                ) : null}
               </label>
               <button type="button" onClick={() => setText(SAMPLE)} className="text-sm font-semibold text-brand hover:underline">
                 Use sample
@@ -234,6 +238,8 @@ export function IntakeForm({ today }: { today: string }) {
               value={text}
               onChange={(e) => {
                 const v = e.target.value;
+                // Wispr Flow (and phone voice typing) drops whole sentences in at once.
+                if (v.length - text.length > 25) setVoiceSeen(true);
                 const cmd = VOICE_SUBMIT.exec(v);
                 if (cmd && v.length > 40) {
                   setText(v.slice(0, cmd.index).trimEnd());

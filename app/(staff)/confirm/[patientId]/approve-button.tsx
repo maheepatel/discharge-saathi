@@ -36,6 +36,7 @@ export function ApproveButton({ patientId }: { patientId: string }) {
       >
         {busy ? <Spinner /> : <Icon.CheckCircle size={18} />} {busy ? "Approving…" : "Approve plan"}
       </Button>
+      <span className="max-w-64 text-right text-xs text-muted">Checked the medicines? Approving unlocks the WhatsApp card. Nothing is sent yet.</span>
       {error ? <span className="text-xs text-red-flag">{error}</span> : null}
     </span>
   );

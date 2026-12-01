@@ -27,7 +27,7 @@ Last updated 30 Nov 2026. Repo: https://github.com/maheepatel/discharge-saathi (
 
 ## 3. How to run
 - **Docker:** `docker compose up --build` → http://localhost:3000 (no keys needed: demo mode).
-- **Dev:** `pnpm install`, then `pnpm dev` → http://localhost:3000. Demo login: **Continue as demo nurse** (when `DEMO_MODE=true`).
+- **Dev:** `pnpm install`, then `pnpm dev` → http://localhost:3000. Demo login: the sign-in form is prefilled with the demo doctor (`lib/demo/logins.ts`); works with `DEMO_MODE=true` too.
 - **Real mode:** `.env.local` with `DEMO_MODE=false` plus keys (see the README table). Owner's real setup:
   - Supabase project (Mumbai), migrations 0001–0005 applied.
   - Hospital "Sunrise Mother & Child Hospital", owner = admin.

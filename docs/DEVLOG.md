@@ -24,6 +24,12 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 1 Dec 2026: judge-friendly sign-in and guidance
+- One sign-in form in every mode, prefilled with the demo doctor (admin); nurse login in a small note. Demo accounts `demo.doctor@example.com` (admin) and `demo.nurse@example.com` (nurse) live in the Sunrise hospital, so judges see real data. In demo mode (Docker, no keys) the same email and password open a demo session (`lib/demo/logins.ts`).
+- Removed the demo-only "Simulate family reply" tool from the dashboard; added a hideable 4-step walkthrough and short hints on Approve, Create card, Send day N and Mark called.
+- New discharge: Wispr Flow tip box (end with create draft / submit / done / bas) and a "Voice dictation detected" badge when text arrives in a burst. Loading screens on Create draft and Create card.
+- WhatsApp now uses a never-expiring System User token.
+
 ## 30 Nov 2026 (11:30 PM): README diagrams
 - README now opens with the system design diagram, the patient journey (sequence diagram) and a tech-and-tools table, plus links to the deck, test files and deploy guide.
 

@@ -10,9 +10,7 @@ A voice-first discharge and follow-up assistant for Indian hospitals, starting w
 
 > ⚠️ **Demo only.** These are not real people or real emails, just demo accounts made for judging. Please don't enter real patient data.
 
-**Running with Docker (`docker compose up`)**: no password needed. On the sign-in page click **Continue as demo doctor (admin)** or **Continue as demo nurse**.
-
-**On the live site**: the sign-in form is already filled with the demo doctor. Just press **Sign in**. For the nurse, type the nurse login below.
+The sign-in form is **already filled in with the demo doctor**: just press **Sign in**. For the nurse, click the nurse email in the small note above the form (or type it from the table below). The same logins work with `docker compose up` (demo data, no keys needed) and on the live site.
 
 | Role | Email | Password | Can do |
 |---|---|---|---|
@@ -22,7 +20,7 @@ A voice-first discharge and follow-up assistant for Indian hospitals, starting w
 ## 🧪 Try it in 3 minutes
 
 ### 1. Dictate with Wispr Flow (hands-free)
-Sign in → **New discharge**. The voice box is already selected. Hold your Wispr Flow key and read one of these out loud. **End with "create draft", "submit", "done" or "bas"**: the form fills itself and submits, no clicking.
+Sign in → **New discharge**. The voice box is already selected, and a green "Voice dictation detected" badge appears when Wispr Flow types into it. Hold your Wispr Flow key and read one of these out loud. **End with "create draft", "submit", "done" or "bas"**: the form fills itself and submits, no clicking.
 
 **English**
 > Priya Sharma, phone 98765 43210, Hindi, discharged today after C-section. Paracetamol 650 one-one-one for five days, Cefuroxime 500 twice a day for five days, iron folic acid at night for three months. Warning signs: fever, pus from stitches, heavy bleeding. Stitch check in seven days with Dr Anjali Rao. Create draft.
@@ -53,7 +51,7 @@ All names, numbers and dates in these files are made up.
 The draft opens as a hospital-style discharge summary (℞ table with 1-0-1 dosing). Click **Approve plan**, then **Print discharge card**, then **Create card**: you get a QR code that opens WhatsApp with the join code typed in.
 
 ### 4. Dashboard
-Red cases come first. In demo mode use **Simulate family reply** to see a red flag appear, then **Mark called**.
+A 4-step guide at the top walks you through it. Red cases come first: call the family, then **Mark called**. **Send day N** sends that day's WhatsApp voice check-in.
 
 ## System design
 
@@ -137,7 +135,7 @@ sequenceDiagram
 docker compose up --build
 ```
 
-Open **http://localhost:3000** → **Open the ward demo** → **Continue as demo nurse**.
+Open **http://localhost:3000** → **Sign in** (the demo doctor login is already filled in) → **Sign in**.
 
 - **No keys needed.** With no `.env` file it runs in demo mode: made-up patients, keyword extraction, every screen working.
 - For live AI and a real database: `cp .env.example .env`, fill in the keys below, and run the command again.
