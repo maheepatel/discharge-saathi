@@ -74,6 +74,20 @@ export function Spinner({ className }: { className?: string }) {
   return <span aria-hidden className={cx("inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent", className)} />;
 }
 
+/** Full-screen "working on it" layer for slow steps (AI draft, card). */
+export function LoadingOverlay({ show, title, detail }: { show: boolean; title: string; detail?: string }) {
+  if (!show) return null;
+  return (
+    <div role="status" aria-live="polite" className="fixed inset-0 z-50 grid place-items-center bg-paper/80 backdrop-blur-sm print:hidden">
+      <div className="flex max-w-sm flex-col items-center gap-3 rounded-2xl bg-white px-8 py-7 text-center shadow-xl ring-1 ring-line">
+        <Spinner className="size-9 border-[3px] text-brand" />
+        <p className="text-lg font-bold">{title}</p>
+        {detail ? <p className="text-sm text-muted">{detail}</p> : null}
+      </div>
+    </div>
+  );
+}
+
 export function ButtonLink({
   kind = "primary",
   className,

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Icon } from "@/app/components/icons";
 import { goToLoginIfSignedOut } from "@/app/components/session";
-import { Banner, Button } from "@/app/components/ui";
+import { Banner, Button, LoadingOverlay, Spinner } from "@/app/components/ui";
 import { LANGUAGE_INFO, type Language } from "@/lib/config/constants";
 
 type Card = {
@@ -39,9 +39,14 @@ export function CardSheet({ patientId }: { patientId: string }) {
 
   return (
     <div className="space-y-4">
+      <LoadingOverlay show={busy} title="Creating the discharge card…" detail="Making a one-time code and the WhatsApp QR for the family." />
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <Button onClick={generate} disabled={busy}>
-          {busy ? "Creating…" : card ? "New code (voids the old one)" : "Create card"}
+          {busy ? (
+            <>
+              <Spinner /> Creating…
+            </>
+          ) : card ? "New code (voids the old one)" : "Create card"}
         </Button>
         {card ? (
           <Button kind="secondary" onClick={() => window.print()}>

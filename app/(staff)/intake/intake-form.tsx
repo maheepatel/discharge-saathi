@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/app/components/icons";
 import { goToLoginIfSignedOut } from "@/app/components/session";
-import { Banner, Button, Card, Chip, cx } from "@/app/components/ui";
+import { Banner, Button, Card, Chip, LoadingOverlay, cx } from "@/app/components/ui";
 import { LANGUAGE_INFO, LANGUAGES, type Language } from "@/lib/config/constants";
 import { extractPatientDetails } from "@/lib/intake/patient-details";
 import { demoExtractPlan } from "@/lib/ai/demo-extract";
@@ -131,6 +131,7 @@ export function IntakeForm({ today }: { today: string }) {
     setError(null);
     setMissing([]);
     const form = new FormData(e.currentTarget);
+    let opened = false;
 
     try {
       let res: Response;
@@ -179,16 +180,24 @@ export function IntakeForm({ today }: { today: string }) {
         }
         return;
       }
+      // Keep the loading screen up until the summary page opens.
+      opened = true;
+      setPending("Opening the discharge summary…");
       router.push(`/confirm/${data.patientId}`);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : "Network problem. Check the connection and try again.");
     } finally {
-      setPending(null);
+      if (!opened) setPending(null);
     }
   }
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-5">
+      <LoadingOverlay
+        show={pending !== null}
+        title={pending ?? ""}
+        detail="AI is reading the plan and filling the discharge summary. This usually takes 5 to 15 seconds."
+      />
       <Card className="p-5">
         <StepTitle n={1} title="Discharge plan" hint="Dictate everything once, or upload the summary" />
         <div role="tablist" aria-label="How to add the plan" className="mt-4 grid gap-2 sm:grid-cols-3">
@@ -211,6 +220,10 @@ export function IntakeForm({ today }: { today: string }) {
                 Use sample
               </button>
             </div>
+            <p className="rounded-xl bg-teal-50 px-4 py-3 text-sm text-ink ring-1 ring-inset ring-brand/20">
+              🎙️ <b>Using Wispr Flow?</b> Say everything in one go: name, phone, language, discharge date, medicines, warning signs and follow-up.
+              Then end with <b>“create draft”</b>, <b>“submit”</b>, <b>“done”</b> or <b>“bas”</b>: the form fills and submits by itself, no clicking.
+            </p>
             <textarea
               ref={voiceBox}
               id={ids.text}

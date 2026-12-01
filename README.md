@@ -8,16 +8,52 @@ A voice-first discharge and follow-up assistant for Indian hospitals, starting w
 
 ## 🔑 Demo logins for judges
 
-> ⚠️ **Demo only.** These are not real people or real emails. They open a separate demo hospital with made-up patients. Never use them for real patient data.
+> ⚠️ **Demo only.** These are not real people or real emails, just demo accounts made for judging. Please don't enter real patient data.
 
 **Running with Docker (`docker compose up`)**: no password needed. On the sign-in page click **Continue as demo doctor (admin)** or **Continue as demo nurse**.
 
-**On the live site** (real database): the sign-in form is already filled with the demo doctor. Press **Sign in**, or click **Use demo nurse**.
+**On the live site**: the sign-in form is already filled with the demo doctor. Just press **Sign in**. For the nurse, type the nurse login below.
 
 | Role | Email | Password | Can do |
 |---|---|---|---|
-| Doctor + admin | `demo.doctor@example.com` | `Saathi-Doctor-HKJvdS` | Everything: new discharge, approve, print QR card, dashboard |
-| Nurse | `demo.nurse@example.com` | `Saathi-Nurse-p9Cieu` | Dashboard, red cases, Mark called, check-ins, approve |
+| Doctor + admin | `demo.doctor@example.com` | `Saathi-Doctor-HKJvdS` | Everything: new discharge, approve, discharge card with QR, dashboard |
+| Nurse | `demo.nurse@example.com` | `Saathi-Nurse-p9Cieu` | Dashboard, red cases, Mark called, check-ins, approve, card |
+
+## 🧪 Try it in 3 minutes
+
+### 1. Dictate with Wispr Flow (hands-free)
+Sign in → **New discharge**. The voice box is already selected. Hold your Wispr Flow key and read one of these out loud. **End with "create draft", "submit", "done" or "bas"**: the form fills itself and submits, no clicking.
+
+**English**
+> Priya Sharma, phone 98765 43210, Hindi, discharged today after C-section. Paracetamol 650 one-one-one for five days, Cefuroxime 500 twice a day for five days, iron folic acid at night for three months. Warning signs: fever, pus from stitches, heavy bleeding. Stitch check in seven days with Dr Anjali Rao. Create draft.
+
+**Hinglish**
+> Sunita Yadav, 91234 56780, Hindi, aaj discharge hua, C-section. Paracetamol 650 din mein teen baar paanch din, iron ki goli raat ko teen mahine. Bukhar ya tanke se paani aaye to turant aayein. Saat din baad tanke ki jaanch. Bas.
+
+**Tamil patient, English dictation**
+> Meenakshi Iyer, phone 99401 23456, Tamil, discharged on 27 November after LSCS. Cefuroxime 500 one-zero-one for five days, Pantoprazole 40 before breakfast for five days. Come back for fever, wound redness or bleeding. Follow-up on 4 December. Done.
+
+No Wispr Flow? Click **Use sample**, or type the text and press **Ctrl + Enter**.
+
+### 2. Upload a discharge document
+**New discharge → Upload**, then pick a file from [`samples/`](samples/):
+
+| File | What it shows |
+|---|---|
+| [`samples/discharge-summary-english.pdf`](samples/discharge-summary-english.pdf) | Printed English summary |
+| [`samples/discharge-summary-english-photo.jpg`](samples/discharge-summary-english-photo.jpg) | Phone photo of the same paper |
+| [`samples/discharge-summary-hindi.pdf`](samples/discharge-summary-hindi.pdf) | Hindi (Devanagari) summary, read by Sarvam |
+| [`samples/discharge-summary-hindi-photo.jpg`](samples/discharge-summary-hindi-photo.jpg) | Phone photo of the Hindi paper |
+| [`samples/discharge-summary-english.docx`](samples/discharge-summary-english.docx) | Word document |
+| [`samples/discharge-list.xlsx`](samples/discharge-list.xlsx) / [`.csv`](samples/discharge-list.csv) | **Excel list** (New discharge → Excel list): 5 patients at once, last row is rejected on purpose |
+
+All names, numbers and dates in these files are made up.
+
+### 3. Review → approve → card
+The draft opens as a hospital-style discharge summary (℞ table with 1-0-1 dosing). Click **Approve plan**, then **Print discharge card**, then **Create card**: you get a QR code that opens WhatsApp with the join code typed in.
+
+### 4. Dashboard
+Red cases come first. In demo mode use **Simulate family reply** to see a red flag appear, then **Mark called**.
 
 ## System design
 

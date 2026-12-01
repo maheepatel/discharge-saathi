@@ -59,25 +59,7 @@ export function LoginForm({ demoMode, next }: { demoMode: boolean; next: string 
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="next" value={next} />
       {demoAccounts.length ? (
-        <div className="rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-inset ring-amber-flag/25">
-          <p className="font-semibold text-amber-flag">Demo accounts for judges: already filled in, just press Sign in</p>
-          <p className="mt-0.5 text-xs text-muted">Demo hospital with made-up patients only. Not real people or real emails.</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {demoAccounts.map((a) => (
-              <button
-                key={a.label}
-                type="button"
-                onClick={() => {
-                  setEmail(a.email);
-                  setPassword(a.password);
-                }}
-                className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand ring-1 ring-brand/30"
-              >
-                Use {a.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <p className="text-xs text-muted">Demo login filled in (not a real email). The nurse demo login is in the README.</p>
       ) : null}
       <div>
         <label htmlFor="email" className="block text-sm font-medium">

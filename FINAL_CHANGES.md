@@ -55,12 +55,12 @@ Invoke-RestMethod -Method Post -Uri "https://graph.facebook.com/v21.0/3753033894
 
 ## 3. Demo logins for judges (DONE)
 
-- A separate **demo hospital** ("Saathi Demo Hospital (for judges)") with two accounts was created in Supabase:
+- Two demo accounts were added to the existing hospital (Sunrise Mother & Child Hospital), so judges see the existing patients:
   - Doctor + admin: `demo.doctor@example.com`
   - Nurse: `demo.nurse@example.com`
   - Passwords: in `.env.local` (`NEXT_PUBLIC_DEMO_*`) and in the README table "Demo logins for judges".
 - **Docker / demo mode:** two buttons, "Continue as demo doctor (admin)" and "Continue as demo nurse". No password.
-- **Live site:** the sign-in form is prefilled with the demo doctor; "Use demo nurse" switches. This needs the four `NEXT_PUBLIC_DEMO_*` variables in Vercel (copy them from `.env.local`).
+- **Live site:** the sign-in form is prefilled with the demo doctor; the nurse login is in the README. This needs the four `NEXT_PUBLIC_DEMO_*` variables in Vercel (copy them from `.env.local`).
 - After judging: delete both users in Supabase → Authentication → Users.
 
 ---
