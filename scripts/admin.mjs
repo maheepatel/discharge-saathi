@@ -66,7 +66,9 @@ async function main() {
     const role = need("role", (v) => ["nurse", "doctor", "admin"].includes(v), "nurse, doctor or admin");
     const phone = args.phone ? need("phone", (v) => E164.test(v), "phone in +91XXXXXXXXXX form") : null;
     const googleOnly = Boolean(args.google);
-    const temp = googleOnly ? null : password();
+    // --password is only for public demo accounts (demo data only); real staff get a random one.
+    const given = typeof args.password === "string" && args.password.length >= 10 ? args.password : null;
+    const temp = googleOnly ? null : (given ?? password());
     const { data: user, error } = await db.auth.admin.createUser({ email, email_confirm: true, ...(temp ? { password: temp } : {}) });
     if (error) throw new Error(`Could not create the login: ${error.message}`);
     const { error: staffError } = await db.from("staff").insert({
@@ -82,7 +84,9 @@ async function main() {
       throw new Error(`Could not add the staff row: ${staffError.message}`);
     }
     console.log(`Staff account ready: ${email} (${role})`);
-    if (temp) {
+    if (given) {
+      console.log("Password set from --password (demo account).");
+    } else if (temp) {
       console.log(`One-time password (shown once, share it in person): ${temp}`);
       console.log("They should change it after first sign-in (Supabase → Authentication → Users → Send password recovery).");
     } else {

@@ -21,13 +21,16 @@ function demoSecret(): string {
   return g.__dsDemoSecret;
 }
 
-export function issueDemoSessionToken(now = Date.now()): string {
+export type DemoRole = "nurse" | "admin";
+
+/** Demo sign-in as the ward nurse (default) or as the doctor with admin rights. */
+export function issueDemoSessionToken(now = Date.now(), role: DemoRole = "nurse"): string {
   return signDemoSession(
     {
-      sub: DEMO_STAFF.userId,
+      sub: role === "admin" ? "00000000-0000-4000-8000-0000000000d1" : DEMO_STAFF.userId,
       hid: DEMO_STAFF.hospitalId,
-      role: DEMO_STAFF.role,
-      name: DEMO_STAFF.displayName,
+      role: role === "admin" ? "admin" : DEMO_STAFF.role,
+      name: role === "admin" ? "Dr Demo (admin)" : DEMO_STAFF.displayName,
       exp: now + DEMO_SESSION_MS,
     },
     demoSecret(),

@@ -4,7 +4,20 @@
 
 A voice-first discharge and follow-up assistant for Indian hospitals, starting with C-section mothers. Built for the Scaler × Wispr Flow *India Runs on Voice* hackathon.
 
-📊 **Pitch deck:** [deck/Discharge-Saathi-deck.pdf](deck/Discharge-Saathi-deck.pdf) · 🧪 **Test files:** [samples/](samples/README.md) · 🚀 **Deploy:** [docs/DEPLOY.md](docs/DEPLOY.md)
+🌐 **Live demo:** (add link after Vercel deploy) · 📊 **Pitch deck:** [deck/Discharge-Saathi-deck.pdf](deck/Discharge-Saathi-deck.pdf) · 🧪 **Test files:** [samples/](samples/README.md) · 🚀 **Deploy:** [docs/DEPLOY.md](docs/DEPLOY.md)
+
+## 🔑 Demo logins for judges
+
+> ⚠️ **Demo only.** These are not real people or real emails. They open a separate demo hospital with made-up patients. Never use them for real patient data.
+
+**Running with Docker (`docker compose up`)**: no password needed. On the sign-in page click **Continue as demo doctor (admin)** or **Continue as demo nurse**.
+
+**On the live site** (real database): the sign-in form is already filled with the demo doctor. Press **Sign in**, or click **Use demo nurse**.
+
+| Role | Email | Password | Can do |
+|---|---|---|---|
+| Doctor + admin | `demo.doctor@example.com` | `Saathi-Doctor-HKJvdS` | Everything: new discharge, approve, print QR card, dashboard |
+| Nurse | `demo.nurse@example.com` | `Saathi-Nurse-p9Cieu` | Dashboard, red cases, Mark called, check-ins, approve |
 
 ## System design
 

@@ -57,7 +57,8 @@ export async function signInDemo(_prev: LoginState, form: FormData): Promise<Log
   const limited = await limitByIp();
   if (limited) return { error: limited };
   if (!env.DEMO_MODE) return { error: "Demo sign-in is turned off." };
-  (await cookies()).set(DEMO_COOKIE, issueDemoSessionToken(), demoCookieOptions);
+  const role = form.get("role") === "admin" ? "admin" : "nurse";
+  (await cookies()).set(DEMO_COOKIE, issueDemoSessionToken(Date.now(), role), demoCookieOptions);
   redirect(safeNextPath(String(form.get("next") ?? "")));
 }
 
