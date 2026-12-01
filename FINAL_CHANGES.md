@@ -8,6 +8,8 @@ Three things: (1) judges run it with `docker compose up`, (2) a WhatsApp token t
 
 Already in the repo: `Dockerfile`, `docker-compose.yml` (port `3000:3000`), `.env.example`. With no `.env` file the app starts in **demo mode** (made-up patients, no keys needed).
 
+**On this PC Docker can't start yet:** Docker Desktop needs WSL, which isn't installed. Fix once: open **PowerShell as Administrator**, run `wsl --install`, restart the PC, then open Docker Desktop. (A fresh clone was already tested without Docker and with no keys: it starts and shows the app.)
+
 **Test it yourself once:**
 1. Open **Docker Desktop** and wait until it says "Engine running".
 2. In PowerShell:
