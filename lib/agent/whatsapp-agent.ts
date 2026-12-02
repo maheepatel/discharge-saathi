@@ -19,7 +19,7 @@ import { DEMO_HOSPITAL } from "@/lib/demo/fixtures";
 import { createFlag } from "@/lib/flags/flags";
 import { stripAadhaar } from "@/lib/intake/sanitize";
 import { log } from "@/lib/log";
-import { sentenceChunks, speechToText, textToSpeech, translateText } from "@/lib/speech/sarvam";
+import { SARVAM_TTS_MAX, sentenceChunks, speechToText, textToSpeech, translateText } from "@/lib/speech/sarvam";
 import { detectEmergency } from "@/lib/triage/emergency";
 
 // The WhatsApp voice agent: one inbound message → one reply.
@@ -132,9 +132,10 @@ async function extractAnswers(transcript: string, requestId: string) {
 
 /** Voice first (Sarvam Bulbul → MP3, read without formatting marks), then the formatted text. */
 async function say(to: string, lang: Language, text: string, requestId: string, tag: string): Promise<boolean> {
-  // Long texts (a full summary) go as several voice notes of whole sentences.
+  // One voice note per task, as long as the text needs: a check-in question is ~15 s, a full
+  // summary can be 1-3 minutes. Only text beyond Sarvam's 2,500-character limit (~3 min) is split.
   let voiced = 0, made = 0;
-  for (const part of sentenceChunks(speakable(text), 1400)) {
+  for (const part of sentenceChunks(speakable(text), SARVAM_TTS_MAX - 100)) {
     const audio = await textToSpeech(part, lang, requestId);
     if (audio) { made += 1; if (await sendAudio(to, audio, "audio/mpeg", requestId)) voiced += 1; }
   }

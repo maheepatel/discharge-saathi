@@ -24,6 +24,10 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 2 Dec 2026: longer voice notes, general hospital name
+- Voice notes are as long as the task needs: Sarvam Bulbul takes up to 2,500 characters per request (measured: 1,572 chars = 127 s, 2,358 chars = 182 s). Text was cut at 1,500 and split at 1,400; now one note up to ~2,400 characters, so a full SUMMARY is one 1-3 minute note while a check-in question stays ~15 s. TTS timeout 30 s -> 90 s.
+- Hospital renamed in the database to "Sunrise Multi-Speciality Hospital" (was "Sunrise Mother & Child Hospital"); demo hospital "Saathi Demo Hospital".
+
 ## 2 Dec 2026: care for every condition, SUMMARY and LANGUAGE on WhatsApp
 - **Condition-aware check-ins:** `lib/agent/care.ts` picks the care type by code from the plan's own words (C-section, surgery, fracture, dengue, fever/malaria/typhoid, pregnancy, general). Each has its own questions in 4 languages and its own rulebook (`content/rules/*.json`; new ones are DRAFT until a clinician signs). 10 new answer fields (gum bleeding, vomiting, stomach pain, drowsy, breathless, numbness, swelling, baby moving less, vaginal bleeding, headache/vision).
 - **SUMMARY:** the approved plan as plain sentences built by code (`summaryEnglish`), translated by Sarvam Translate (`sarvam-translate:v1`, better with medical words than mayura), read aloud in sentence-sized voice notes + text. Falls back to English if translation fails.

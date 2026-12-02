@@ -34,6 +34,9 @@ export async function speechToText(audio: Uint8Array, mime: string, lang: Langua
   }
 }
 
+/** Sarvam text-to-speech accepts up to 2,500 characters per request (about 3 minutes of speech). */
+export const SARVAM_TTS_MAX = 2500;
+
 /** Returns MP3 bytes (WhatsApp plays audio/mpeg), or null when this language has no voice yet. */
 export async function textToSpeech(text: string, lang: Language, requestId: string): Promise<Uint8Array | null> {
   const speaker = SARVAM.speakers[lang];
@@ -50,14 +53,14 @@ export async function textToSpeech(text: string, lang: Language, requestId: stri
       method: "POST",
       headers: { "api-subscription-key": env.SARVAM_API_KEY, "content-type": "application/json" },
       body: JSON.stringify({
-        text: text.slice(0, 1500),
+        text: text.slice(0, SARVAM_TTS_MAX), // Sarvam limit: 2,500 characters (about 3 minutes of speech) per request
         language_code: lang,
         target_language_code: lang,
         model: SARVAM.ttsModel,
         speaker,
         output_audio_codec: "mp3",
       }),
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(90_000), // a 3-minute summary takes longer to generate
     });
     const json = (await res.json().catch(() => null)) as { audios?: string[]; error?: { message?: string } } | null;
     if (!res.ok || !json?.audios?.[0]) {

@@ -30,7 +30,7 @@ Last updated 30 Nov 2026. Repo: https://github.com/maheepatel/discharge-saathi (
 - **Dev:** `pnpm install`, then `pnpm dev` → http://localhost:3000. Demo login: the sign-in form is prefilled with the demo doctor (`lib/demo/logins.ts`); works with `DEMO_MODE=true` too.
 - **Real mode:** `.env.local` with `DEMO_MODE=false` plus keys (see the README table). Owner's real setup:
   - Supabase project (Mumbai), migrations 0001–0005 applied.
-  - Hospital "Sunrise Mother & Child Hospital", owner = admin.
+  - Hospital "Sunrise Multi-Speciality Hospital", owner = admin.
   - Google sign-in; WhatsApp test number +1 555 182 6105 (token verified).
 - **Admin:** `pnpm admin hospital|staff|list` (see `scripts/admin.mjs`, `docs/GO_LIVE.md`).
 - **Claude's preview** runs on port 5340 with `NEXT_DIST_DIR=.next-preview` and `DEMO_MODE=true` (set in `D:\Vibe coing apps\.claude\launch.json`), so it never touches real data.
