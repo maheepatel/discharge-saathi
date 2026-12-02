@@ -2,7 +2,7 @@
 
 **The doctor speaks once. The family hears the care plan in their own language. The nurse sees only the patients who need a call.**
 
-A voice-first discharge and follow-up assistant for Indian hospitals, starting with C-section mothers. Built for the Scaler × Wispr Flow *India Runs on Voice* hackathon.
+A voice-first discharge and follow-up assistant for Indian hospitals, for **every patient going home**: fever, malaria, dengue, stitches, surgery, serious injury or pregnancy, and for whoever cares for them at home. It reads the discharge summary aloud in their language, sends medicine and doctor-visit reminders, and checks in by voice on WhatsApp. Built for the Scaler × Wispr Flow *India Runs on Voice* hackathon.
 
 🌐 **Live Link:** ([Vercel deploy](https://discharge-saathi-iota.vercel.app/)) · 📊 **Pitch deck:** [deck/Discharge-Saathi-deck.pdf](deck/Discharge-Saathi-deck.pdf) · 🧪 **Test files:** [samples/](samples/README.md) · 🚀 **Demo Video Link:** [Watch on youtube](https://youtu.be/nUuuAEDktqE)
 
@@ -23,13 +23,13 @@ The sign-in form is **already filled in with the demo doctor**: just press **Sig
 Sign in → **New discharge**. The voice box is already selected, and a green "Voice dictation detected" badge appears when Wispr Flow types into it. Hold your Wispr Flow key and read one of these out loud. **End with "create draft", "submit", "done" or "bas"**: the form fills itself and submits, no clicking.
 
 **English**
-> Priya Sharma, phone 98765 43210, Hindi, discharged today after C-section. Paracetamol 650 one-one-one for five days, Cefuroxime 500 twice a day for five days, iron folic acid at night for three months. Warning signs: fever, pus from stitches, heavy bleeding. Stitch check in seven days with Dr Anjali Rao. Create draft.
+> Ramesh Kumar, phone 98765 43210, Hindi, discharged today after dengue. Paracetamol 650 one-one-one for five days, ORS three times a day, Pantoprazole 40 every morning for five days. Warning signs: bleeding gums, vomiting, severe stomach pain. Platelet test after three days, review on 6 December with Dr Anjali Rao. Create draft.
 
 **Hinglish**
-> Sunita Yadav, 91234 56780, Hindi, aaj discharge hua, C-section. Paracetamol 650 din mein teen baar paanch din, iron ki goli raat ko teen mahine. Bukhar ya tanke se paani aaye to turant aayein. Saat din baad tanke ki jaanch. Bas.
+> Sunita Yadav, 91234 56780, Hindi, aaj malaria se discharge hua. Malaria ki dawa teen din, poora course zaroor khatam karna. Paracetamol 650 bukhar ho to. Bukhar wapas aaye to turant aayein. Ek hafte baad review. Bas.
 
-**Tamil patient, English dictation**
-> Meenakshi Iyer, phone 99401 23456, Tamil, discharged on 27 November after LSCS. Cefuroxime 500 one-zero-one for five days, Pantoprazole 40 before breakfast for five days. Come back for fever, wound redness or bleeding. Follow-up on 4 December. Done.
+**Tamil patient after surgery, English dictation**
+> Meenakshi Iyer, phone 99401 23456, Tamil, discharged on 27 November after knee replacement surgery. Cefuroxime 500 one-zero-one for five days, Pantoprazole 40 before breakfast for five days, physiotherapy twice a day. Come back for fever, wound redness or calf swelling. Stitch removal on 4 December. Done.
 
 No Wispr Flow? Click **Use sample**, or type the text and press **Ctrl + Enter**.
 
@@ -188,7 +188,7 @@ Real-mode setup (database, Google sign-in, staff logins, WhatsApp): see [docs/GO
 2. **AI fills a strict schema**, and code re-checks it: real dates, bounded lengths, Aadhaar numbers removed.
 3. **The nurse checks** a hospital-style summary (℞ table with 1-0-1 dosing) next to the original, then approves.
 4. **The family** gets voice notes in Hindi, Tamil, Kannada or English, and a printable card with a QR code to join on WhatsApp.
-5. **Check-ins on days 1, 3, 7 and 14.** Clinician-signed rules in code, never the AI, decide red, amber or green.
+5. **Check-ins on days 1, 3, 7 and 14**, plus daily medicine reminders and a reminder the day before the doctor visit. Clinician-signed rules in code, never the AI, decide red, amber or green. The first signed rulebook covers post-surgery wound warning signs; dengue, fever and other rulebooks are next.
 6. **The nurse dashboard** shows red first. A red case not called in 2 hours escalates.
 
 ## Safety model

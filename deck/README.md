@@ -11,4 +11,8 @@ node ~/.claude/skills/attention-deck/tools/build-deck.mjs slides.html index.html
 node ~/.claude/skills/attention-deck/tools/deck-lint.mjs index.html --mode async
 ```
 
-Sources behind the numbers (kept here, not on the slides): Civil Registration System 2024 (births); NFHS-5 (C-section share, private vs public); postpartum mortality timing review (PMC9594153); Meta (WhatsApp users in India).
+Sources behind the numbers (kept here, not on the slides):
+- Hospital stays: NSS 75th round, 2017-18 (MoSPI Report 586): 28 hospitalisations per 1,000 people a year, about 4 crore at today's population.
+- Births: Civil Registration System 2024 (2.54 crore).
+- Market: ~6.5 crore discharges x Rs 199 per discharge = about Rs 1,300 crore a year (our estimate).
+- WhatsApp users in India: Meta.

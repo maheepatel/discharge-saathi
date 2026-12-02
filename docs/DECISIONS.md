@@ -2,6 +2,10 @@
 
 Short records of choices that shape the code. Newest first.
 
+## D17. For every discharge, not one procedure
+- The product covers any patient going home and their home caregiver: reading the summary aloud, medicine and doctor-visit reminders, voice check-ins, pregnancy care. C-section is one example, not the positioning; copy stays gender-neutral.
+- Red/amber triage needs a clinician-signed rulebook per condition. The first one is post-surgery wound signs; dengue, fever and others are added the same way (content/rules/*.json), never by the AI.
+
 ## D16. WhatsApp messages are built by code, structured; SMS backs up emergencies
 - Plan messages are a monospace medicine table (name, dose, 1-0-1 code, days), then warning signs, follow-up and 108. WhatsApp has no real tables, so monospace keeps columns aligned on every phone. Built only from approved fields, never written by the model.
 - Voice notes read a `speakable()` copy with the formatting marks and emoji removed.

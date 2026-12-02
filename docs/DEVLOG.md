@@ -24,6 +24,12 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 2 Dec 2026: repositioned for every discharge
+- Discharge-Saathi is for every patient going home (fever, malaria, dengue, stitches, surgery, serious injury, pregnancy) and whoever cares for them at home, not C-section only.
+- Deck rewritten: dengue cold open with a caregiver, general stakes, market = about 6.5 crore discharges a year (NSS 75th round: 28 hospital stays per 1,000 people, plus 2.54 crore births) at Rs 199 = about Rs 1,300 crore; rollout = one hospital, 100 patients. Lint 100/100, PDF regenerated. Sources in deck/README.md.
+- README: description, dictation examples (dengue, malaria, knee surgery), honest note that the first signed red/amber rulebook covers post-surgery wound signs; dengue, fever and other rulebooks are next.
+- Landing page chip: "For every patient going home · any diagnosis".
+
 ## 2 Dec 2026: live on Vercel, voice fixed, System status page
 - Live at https://discharge-saathi-iota.vercel.app (Meta webhook points there; ngrok no longer needed). Verified end to end from a real phone: START code → welcome, medicine table, Hindi voice note.
 - Voice notes now also for Kannada (`chaitra_kn_conversation`) and English (`ishita_en_medical`); before, those languages got text only.

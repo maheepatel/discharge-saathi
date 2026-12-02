@@ -36,7 +36,7 @@ export default function HomePage() {
         {/* Hero: what it is, for whom, one hard fact, and the real product */}
         <section className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-2 lg:py-20">
           <div>
-            <Chip tone="brand">For maternity wards · starting with C-section</Chip>
+            <Chip tone="brand">For every patient going home · any diagnosis</Chip>
             <h1 className="mt-4 text-4xl font-bold tracking-tight text-balance sm:text-5xl">
               Discharge follow-up that speaks the family&apos;s language
             </h1>
