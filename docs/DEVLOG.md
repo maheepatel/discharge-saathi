@@ -24,6 +24,9 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 2 Dec 2026: demo video plays from the live site
+- GitHub won't play large repo videos ("we can't show files that are this big"). The MP4 moved to `public/media/` and is served by the site at /media/discharge-saathi-motion.mp4; the README links there. `routeAccess` allows only `/media/<name>.(mp4|jpg|png)` without login; Dockerfile now copies `public/`.
+
 ## 2 Dec 2026: longer voice notes, general hospital name
 - Voice notes are as long as the task needs: Sarvam Bulbul takes up to 2,500 characters per request (measured: 1,572 chars = 127 s, 2,358 chars = 182 s). Text was cut at 1,500 and split at 1,400; now one note up to ~2,400 characters, so a full SUMMARY is one 1-3 minute note while a check-in question stays ~15 s. TTS timeout 30 s -> 90 s.
 - Hospital renamed in the database to "Sunrise Multi-Speciality Hospital" (was "Sunrise Mother & Child Hospital"); demo hospital "Saathi Demo Hospital".

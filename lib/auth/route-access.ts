@@ -7,7 +7,8 @@ export type Access = "public" | "staff-page" | "staff-api" | "self-auth-api";
 
 const PUBLIC_PAGES = new Set(["/", "/login", "/privacy", "/terms"]);
 const PUBLIC_PREFIXES = ["/auth/", "/start/", "/_next/"]; // Google sign-in, family start page (code-checked), assets
-const PUBLIC_FILES = /^\/(icon\.svg|favicon\.ico|robots\.txt|sitemap\.xml|api\/health)$/;
+// media/: the public demo video for the README (GitHub cannot play large repo videos).
+const PUBLIC_FILES = /^\/(icon\.svg|favicon\.ico|robots\.txt|sitemap\.xml|api\/health|media\/[a-z0-9-]+\.(mp4|jpg|png))$/;
 // APIs that prove identity themselves: Meta's signature (webhook), family link token, cron secret.
 const SELF_AUTH_API = ["/api/whatsapp/", "/api/family/", "/api/cron/"]; // cron: CRON_SECRET header
 
