@@ -4,7 +4,7 @@
 
 A voice-first discharge and follow-up assistant for Indian hospitals, starting with C-section mothers. Built for the Scaler × Wispr Flow *India Runs on Voice* hackathon.
 
-🌐 **Live demo:** (Vercel deploy) · 📊 **Pitch deck:** [deck/Discharge-Saathi-deck.pdf](deck/Discharge-Saathi-deck.pdf) · 🧪 **Test files:** [samples/](samples/README.md) · 🚀 **Deploy:** [docs/DEPLOY.md](docs/DEPLOY.md)
+🌐 **Live Link:** ([Vercel deploy](https://discharge-saathi-iota.vercel.app/)) · 📊 **Pitch deck:** [deck/Discharge-Saathi-deck.pdf](deck/Discharge-Saathi-deck.pdf) · 🧪 **Test files:** [samples/](samples/README.md) · 🚀 **Deploy:** [docs/DEPLOY.md](docs/DEPLOY.md)
 
 ## 🔑 Demo logins for judges
 
