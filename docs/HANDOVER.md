@@ -74,6 +74,7 @@ Next.js 16 (App Router, Turbopack, `proxy.ts`) · TypeScript strict · Tailwind 
   - Sender → patient, approved plans only.
   - Voice → Sarvam STT → strict answers → rules → voice + text reply → flag.
   - **Tested end to end from a real phone (30 Nov):** "Hi" → Hindi voice note + text check-in.
+- **Live:** https://discharge-saathi-iota.vercel.app · **Status page** `/status` shows every connected tool live (first place to look when something breaks).
 - **Daily reminders** (`lib/agent/reminders.ts`, sent by `/api/cron/checkins`): today's medicines by time of day, doctor-visit reminder the day before and on the day. Deploy steps: `docs/DEPLOY.md`.
 - **Follow-ups:** dashboard "Send day N" sends on WhatsApp; daily job `/api/cron/checkins` (needs `CRON_SECRET`) sends due days automatically.
 - Docker, judge README (env var names, never values), 10-slide explanatory deck (`deck/`, corporate style, no citations on slides), video script.

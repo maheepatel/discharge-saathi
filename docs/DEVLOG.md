@@ -24,6 +24,12 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 2 Dec 2026: live on Vercel, voice fixed, System status page
+- Live at https://discharge-saathi-iota.vercel.app (Meta webhook points there; ngrok no longer needed). Verified end to end from a real phone: START code → welcome, medicine table, Hindi voice note.
+- Voice notes now also for Kannada (`chaitra_kn_conversation`) and English (`ishita_en_medical`); before, those languages got text only.
+- Every reply logs `wa_reply` with `voice: sent | upload_failed | no_audio`; `tts_skipped` says why.
+- New **Status** page (`/status`, staff only): live checks of Supabase, OpenAI, Sarvam, WhatsApp token expiry, number quality, where Meta's webhook points, the account-app link, Twilio and the cron secret, each with a Fix line.
+
 ## 1 Dec 2026: judge-friendly sign-in and guidance
 - One sign-in form in every mode, prefilled with the demo doctor (admin); nurse login in a small note. Demo accounts `demo.doctor@example.com` (admin) and `demo.nurse@example.com` (nurse) live in the Sunrise hospital, so judges see real data. In demo mode (Docker, no keys) the same email and password open a demo session (`lib/demo/logins.ts`).
 - Removed the demo-only "Simulate family reply" tool from the dashboard; added a hideable 4-step walkthrough and short hints on Approve, Create card, Send day N and Mark called.
