@@ -24,6 +24,9 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 2 Dec 2026: motion demo in the repo
+- `media/discharge-saathi-motion.mp4` (52 s, 1080p, 60 fps) + poster, linked at the top of the README. Built in code outside the repo (discharge-saathi-video: renderAt(t) HTML, synthesized soundtrack, real Sarvam voices that play only while their on-screen voice note plays).
+
 ## 2 Dec 2026: repositioned for every discharge
 - Discharge-Saathi is for every patient going home (fever, malaria, dengue, stitches, surgery, serious injury, pregnancy) and whoever cares for them at home, not C-section only.
 - Deck rewritten: dengue cold open with a caregiver, general stakes, market = about 6.5 crore discharges a year (NSS 75th round: 28 hospital stays per 1,000 people, plus 2.54 crore births) at Rs 199 = about Rs 1,300 crore; rollout = one hospital, 100 patients. Lint 100/100, PDF regenerated. Sources in deck/README.md.
