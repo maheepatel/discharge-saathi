@@ -1,0 +1,73 @@
+{
+  "procedure": "fever",
+  "version": "0.1.0-draft",
+  "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
+  "signedOn": "2026-12-02",
+  "required": [
+    "fever",
+    "vomiting",
+    "drowsy"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        {
+          "field": "drowsy",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Very drowsy or confused"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [
+        {
+          "field": "breathless",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Trouble breathing"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [
+        {
+          "field": "vomiting",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Vomiting, may not keep the medicines down"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fever has not settled or came back"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [
+        {
+          "field": "medicinesTaken",
+          "op": "eq",
+          "value": false
+        }
+      ],
+      "reason": "Medicine course not being taken"
+    }
+  ]
+}

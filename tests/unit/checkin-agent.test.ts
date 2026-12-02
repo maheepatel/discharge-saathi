@@ -6,7 +6,9 @@ import { parseRulebook } from "@/lib/triage/rules-engine";
 
 const book = parseRulebook(rulebookJson);
 const fresh = (): Conversation => ({ answers: {}, asks: 1, startedAt: 0, done: false });
-const none: AnswerExtraction = { fever: "not_said", woundDischarge: "not_said", woundRedness: "not_said", bleeding: "not_said", pain: null, medicinesTaken: "not_said" };
+const none: AnswerExtraction = { fever: "not_said", woundDischarge: "not_said", woundRedness: "not_said", bleeding: "not_said", pain: null, medicinesTaken: "not_said",
+  gumBleeding: "not_said", vomiting: "not_said", abdominalPain: "not_said", drowsy: "not_said", breathless: "not_said", numbness: "not_said",
+  swelling: "not_said", babyMovementReduced: "not_said", vaginalBleeding: "not_said", headacheVision: "not_said" };
 
 describe("toCheckinAnswers", () => {
   it("keeps only what was said; 'not_said' is not 'no'", () => {

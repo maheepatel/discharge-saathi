@@ -1,0 +1,109 @@
+{
+  "procedure": "pregnancy",
+  "version": "0.1.0-draft",
+  "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
+  "signedOn": "2026-12-02",
+  "required": [
+    "babyMovementReduced",
+    "vaginalBleeding",
+    "headacheVision"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        {
+          "field": "babyMovementReduced",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Baby moving less"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [
+        {
+          "field": "vaginalBleeding",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Bleeding or fluid from the vagina"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [
+        {
+          "field": "headacheVision",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Severe headache or blurred vision"
+    },
+    {
+      "id": "R4",
+      "level": "red",
+      "all": [
+        {
+          "field": "abdominalPain",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Severe stomach pain"
+    },
+    {
+      "id": "R5",
+      "level": "red",
+      "all": [
+        {
+          "field": "breathless",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Trouble breathing"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [
+        {
+          "field": "swelling",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Sudden swelling"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fever"
+    },
+    {
+      "id": "A3",
+      "level": "amber",
+      "all": [
+        {
+          "field": "medicinesTaken",
+          "op": "eq",
+          "value": false
+        }
+      ],
+      "reason": "Medicines not taken"
+    }
+  ]
+}

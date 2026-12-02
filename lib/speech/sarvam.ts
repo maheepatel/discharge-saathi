@@ -70,3 +70,46 @@ export async function textToSpeech(text: string, lang: Language, requestId: stri
     return null;
   }
 }
+
+/** Splits text into chunks of whole sentences, each at most `max` characters. */
+export function sentenceChunks(text: string, max: number): string[] {
+  const parts = text.match(/[^.!?।]+[.!?।]+|\S[^.!?।]*$/gu) ?? [text];
+  const out: string[] = [];
+  let cur = "";
+  for (const p of parts.map((x) => x.trim()).filter(Boolean)) {
+    if (cur && (cur + " " + p).length > max) { out.push(cur); cur = ""; }
+    cur = cur ? `${cur} ${p}` : p.slice(0, max);
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/**
+ * English -> the family's language with Sarvam Translate (good with medical words).
+ * Returns null on failure so the caller can fall back to the English text.
+ */
+export async function translateText(text: string, lang: Language, requestId: string): Promise<string | null> {
+  if (lang === "en-IN") return text;
+  if (!env.SARVAM_API_KEY) return null;
+  const out: string[] = [];
+  for (const chunk of sentenceChunks(text, 900)) {
+    try {
+      const res = await fetch(`${SARVAM.baseUrl}/translate`, {
+        method: "POST",
+        headers: { "api-subscription-key": env.SARVAM_API_KEY, "content-type": "application/json" },
+        body: JSON.stringify({ input: chunk, source_language_code: "en-IN", target_language_code: lang, model: "sarvam-translate:v1" }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      const json = (await res.json().catch(() => null)) as { translated_text?: string } | null;
+      if (!res.ok || !json?.translated_text) {
+        log.warn("translate_failed", { requestId, status: res.status });
+        return null;
+      }
+      out.push(json.translated_text.trim());
+    } catch {
+      log.warn("translate_failed", { requestId, status: 0 });
+      return null;
+    }
+  }
+  return out.join(" ");
+}

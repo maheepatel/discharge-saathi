@@ -6,6 +6,7 @@ import { Banner, ButtonLink, Card, Chip, PageHeader, STEPS, Stepper, cx } from "
 import { requireStaffPage } from "@/lib/auth/guard";
 import { LANGUAGE_INFO } from "@/lib/config/constants";
 import { getLatestPlan } from "@/lib/db/plans";
+import { CARE_LABEL, careQuestionsEn, careTypeOf, RULEBOOKS } from "@/lib/agent/care";
 import { getHospital } from "@/lib/db/hospital";
 import { doseCode } from "@/lib/text/dose-code";
 import { maskPhone } from "@/lib/text/normalize";
@@ -33,6 +34,9 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
   const checkAll = unsure.has("all");
   const flagged = (key: string) => checkAll || [...unsure].some((u) => u === key || u.startsWith(`${key}.`));
   const hospital = (await getHospital(staff)).name;
+  // Which follow-up this patient gets: chosen by code from the plan's own words.
+  const care = careTypeOf(patient.procedure, fields, rawText);
+  const book = RULEBOOKS[care];
 
   return (
     <main className="space-y-6">
@@ -177,6 +181,17 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
                 <Section title="Return to hospital if" icon={<Icon.Alert size={18} />} items={fields.warningSigns} flagged={flagged("warningSigns")} tone="red" />
                 <Section title="Activity & diet" icon={<Icon.Activity size={18} />} items={fields.activity} flagged={flagged("activity")} />
                 <Section title="Emergency" icon={<Icon.Phone size={18} />} items={["Call 108 for heavy bleeding, fainting or trouble breathing"]} tone="red" />
+              </div>
+
+              <div className="border-t border-line bg-teal-50/60 px-5 py-4 text-sm sm:px-6">
+                <p className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
+                  Follow-up plan <Chip tone="brand">{CARE_LABEL[care]}</Chip>
+                  {book.signedBy.startsWith("DRAFT") ? <Chip tone="amber">Draft rules · needs clinician sign-off</Chip> : null}
+                </p>
+                <p className="mt-2">
+                  WhatsApp voice check-ins on days 1, 3, 7 and 14 ask: <b>{careQuestionsEn(care).join(" · ")}</b>
+                </p>
+                <p className="mt-1 text-muted">Plus daily medicine reminders and a reminder the day before the doctor visit. Families can send SUMMARY or LANGUAGE anytime.</p>
               </div>
 
               {fields.notes ? (

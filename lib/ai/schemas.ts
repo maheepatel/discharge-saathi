@@ -24,7 +24,7 @@ export const PlanFieldsSchema = z.object({
   activity: z.array(z.string()).describe("Diet, rest, lifting, bathing instructions"),
   followUpDate: z.string().nullable().describe("YYYY-MM-DD of the follow-up visit if written, else null"),
   followUpWith: z.string().nullable().describe("Who or which OPD to see at follow-up"),
-  notes: z.string().nullable().describe("Anything else a nurse must see; null if nothing"),
+  notes: z.string().nullable().describe("Start with the diagnosis or procedure as written (e.g. 'Dengue fever', 'Fracture left femur, ORIF', 'Pregnancy 32 weeks, anaemia'), then anything else a nurse must see; null if nothing"),
   uncertain: z
     .array(z.string())
     .describe("Field names you could not read clearly or had to guess, e.g. 'medicines.1.dose'"),

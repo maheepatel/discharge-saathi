@@ -1,0 +1,109 @@
+{
+  "procedure": "dengue",
+  "version": "0.1.0-draft",
+  "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
+  "signedOn": "2026-12-02",
+  "required": [
+    "gumBleeding",
+    "vomiting",
+    "abdominalPain"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        {
+          "field": "gumBleeding",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Bleeding from gums or nose (dengue warning sign)"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [
+        {
+          "field": "vomiting",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Repeated vomiting (dengue warning sign)"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [
+        {
+          "field": "abdominalPain",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Severe stomach pain (dengue warning sign)"
+    },
+    {
+      "id": "R4",
+      "level": "red",
+      "all": [
+        {
+          "field": "drowsy",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Very drowsy or confused"
+    },
+    {
+      "id": "R5",
+      "level": "red",
+      "all": [
+        {
+          "field": "breathless",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Trouble breathing"
+    },
+    {
+      "id": "R6",
+      "level": "red",
+      "all": [
+        {
+          "field": "bleeding",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Bleeding"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fever still present"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [
+        {
+          "field": "medicinesTaken",
+          "op": "eq",
+          "value": false
+        }
+      ],
+      "reason": "Medicines or fluids not taken"
+    }
+  ]
+}

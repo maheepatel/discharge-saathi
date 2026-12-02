@@ -1,0 +1,138 @@
+{
+  "procedure": "surgery",
+  "version": "0.1.0-draft",
+  "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
+  "signedOn": "2026-12-02",
+  "required": [
+    "fever",
+    "woundDischarge",
+    "pain"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "woundDischarge",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fever with fluid from the wound: possible wound infection"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [
+        {
+          "field": "pain",
+          "op": "gte",
+          "value": 7
+        }
+      ],
+      "reason": "Severe pain, 7 or more out of 10"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [
+        {
+          "field": "bleeding",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Bleeding from the wound"
+    },
+    {
+      "id": "R4",
+      "level": "red",
+      "all": [
+        {
+          "field": "breathless",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Trouble breathing"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fever"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [
+        {
+          "field": "woundDischarge",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fluid from the wound"
+    },
+    {
+      "id": "A3",
+      "level": "amber",
+      "all": [
+        {
+          "field": "woundRedness",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Redness around the wound"
+    },
+    {
+      "id": "A4",
+      "level": "amber",
+      "all": [
+        {
+          "field": "pain",
+          "op": "gte",
+          "value": 4
+        }
+      ],
+      "reason": "Moderate pain, 4 to 6 out of 10"
+    },
+    {
+      "id": "A5",
+      "level": "amber",
+      "all": [
+        {
+          "field": "vomiting",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Vomiting"
+    },
+    {
+      "id": "A6",
+      "level": "amber",
+      "all": [
+        {
+          "field": "medicinesTaken",
+          "op": "eq",
+          "value": false
+        }
+      ],
+      "reason": "Medicines not taken"
+    }
+  ]
+}

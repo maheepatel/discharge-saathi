@@ -51,10 +51,15 @@ No Wispr Flow? Click **Use sample**, or type the text and press **Ctrl + Enter**
 
 All names, numbers and dates in these files are made up.
 
+More samples, one per kind of care: dengue (Hindi), malaria, appendix surgery, femur fracture, pregnancy at 32 weeks (Kannada). See [samples/README.md](samples/README.md).
+
 ### 3. Review → approve → card
 The draft opens as a hospital-style discharge summary (℞ table with 1-0-1 dosing). Click **Approve plan**, then **Print discharge card**, then **Create card**: you get a QR code that opens WhatsApp with the join code typed in.
 
-### 4. Dashboard
+### 4. On WhatsApp
+Each patient gets **check-in questions for their own condition** (a dengue patient is asked about bleeding gums and vomiting, a fracture patient about numbness and swelling, a pregnancy about the baby's movement). Anytime, send **SUMMARY** to hear the discharge summary read aloud in your language, or **LANGUAGE** (or just "Tamil", "ಕನ್ನಡ") to switch language mid-conversation.
+
+### 5. Dashboard
 A 4-step guide at the top walks you through it. Red cases come first: call the family, then **Mark called**. **Send day N** sends that day's WhatsApp voice check-in.
 
 ## System design

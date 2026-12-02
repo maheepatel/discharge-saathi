@@ -1,0 +1,109 @@
+{
+  "procedure": "fracture",
+  "version": "0.1.0-draft",
+  "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
+  "signedOn": "2026-12-02",
+  "required": [
+    "pain",
+    "numbness",
+    "swelling"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        {
+          "field": "numbness",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Numbness or cold, blue fingers or toes: blood flow or nerve problem"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [
+        {
+          "field": "breathless",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Sudden breathlessness"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [
+        {
+          "field": "pain",
+          "op": "gte",
+          "value": 8
+        }
+      ],
+      "reason": "Severe pain, 8 or more out of 10"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [
+        {
+          "field": "swelling",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Swelling of the limb"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [
+        {
+          "field": "pain",
+          "op": "gte",
+          "value": 5
+        }
+      ],
+      "reason": "Moderate pain, 5 to 7 out of 10"
+    },
+    {
+      "id": "A3",
+      "level": "amber",
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fever"
+    },
+    {
+      "id": "A4",
+      "level": "amber",
+      "all": [
+        {
+          "field": "woundDischarge",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fluid from the wound"
+    },
+    {
+      "id": "A5",
+      "level": "amber",
+      "all": [
+        {
+          "field": "medicinesTaken",
+          "op": "eq",
+          "value": false
+        }
+      ],
+      "reason": "Medicines or injections not taken"
+    }
+  ]
+}

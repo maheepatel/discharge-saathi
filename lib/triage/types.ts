@@ -10,6 +10,17 @@ export const CheckinAnswersSchema = z
     bleeding: z.boolean().nullable().optional(),
     pain: z.number().int().min(0).max(10).nullable().optional(),
     medicinesTaken: z.boolean().nullable().optional(),
+    // condition-specific warning signs (dengue, fever/malaria, fracture, pregnancy)
+    gumBleeding: z.boolean().nullable().optional(),
+    vomiting: z.boolean().nullable().optional(),
+    abdominalPain: z.boolean().nullable().optional(),
+    drowsy: z.boolean().nullable().optional(),
+    breathless: z.boolean().nullable().optional(),
+    numbness: z.boolean().nullable().optional(),
+    swelling: z.boolean().nullable().optional(),
+    babyMovementReduced: z.boolean().nullable().optional(),
+    vaginalBleeding: z.boolean().nullable().optional(),
+    headacheVision: z.boolean().nullable().optional(),
   })
   .strict();
 export type CheckinAnswers = z.infer<typeof CheckinAnswersSchema>;
@@ -25,7 +36,18 @@ const FieldSchema = z.enum([
   "bleeding",
   "pain",
   "medicinesTaken",
+  "gumBleeding",
+  "vomiting",
+  "abdominalPain",
+  "drowsy",
+  "breathless",
+  "numbness",
+  "swelling",
+  "babyMovementReduced",
+  "vaginalBleeding",
+  "headacheVision",
 ]);
+export const ANSWER_FIELDS = FieldSchema.options;
 
 export const ConditionSchema = z
   .object({

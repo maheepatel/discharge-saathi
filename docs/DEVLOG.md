@@ -24,6 +24,13 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 2 Dec 2026: care for every condition, SUMMARY and LANGUAGE on WhatsApp
+- **Condition-aware check-ins:** `lib/agent/care.ts` picks the care type by code from the plan's own words (C-section, surgery, fracture, dengue, fever/malaria/typhoid, pregnancy, general). Each has its own questions in 4 languages and its own rulebook (`content/rules/*.json`; new ones are DRAFT until a clinician signs). 10 new answer fields (gum bleeding, vomiting, stomach pain, drowsy, breathless, numbness, swelling, baby moving less, vaginal bleeding, headache/vision).
+- **SUMMARY:** the approved plan as plain sentences built by code (`summaryEnglish`), translated by Sarvam Translate (`sarvam-translate:v1`, better with medical words than mayura), read aloud in sentence-sized voice notes + text. Falls back to English if translation fails.
+- **LANGUAGE:** menu or a language name (typed or spoken) switches and saves `patients.language`.
+- Review page shows the Follow-up plan chip and the exact check-in questions. Extraction notes now start with the diagnosis.
+- 5 new samples (dengue Hindi, malaria, appendix surgery, femur fracture, pregnancy Kannada). Tests: 313.
+
 ## 2 Dec 2026: motion demo in the repo
 - `media/discharge-saathi-motion.mp4` (52 s, 1080p, 60 fps) + poster, linked at the top of the README. Built in code outside the repo (discharge-saathi-video: renderAt(t) HTML, synthesized soundtrack, real Sarvam voices that play only while their on-screen voice note plays).
 
