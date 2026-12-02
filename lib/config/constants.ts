@@ -42,7 +42,7 @@ export const SARVAM = {
   ttsModel: "bulbul:v4-flash",
   // kn-IN and en-IN voices: pick a bulbul:v4 speaker ID from docs.sarvam.ai before
   // use (a wrong ID returns 400). null = no voice yet; send text only.
-  speakers: { "hi-IN": "aparna_hi_customer", "ta-IN": "gokul_ta_narration", "kn-IN": null, "en-IN": null } as Record<
+  speakers: { "hi-IN": "aparna_hi_customer", "ta-IN": "gokul_ta_narration", "kn-IN": "chaitra_kn_conversation", "en-IN": "ishita_en_medical" } as Record<
     Language,
     string | null
   >,

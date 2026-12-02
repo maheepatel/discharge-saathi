@@ -99,7 +99,8 @@ async function reply(to: string, lang: Language, key: AgentKey, hospital: string
   const text = agentText(lang, key, hospital);
   // Voice first (Sarvam Bulbul → MP3, read without formatting marks), then the formatted text.
   const audio = await textToSpeech(speakable(text), lang, requestId);
-  if (audio) await sendAudio(to, audio, "audio/mpeg", requestId);
+  const voiced = audio ? await sendAudio(to, audio, "audio/mpeg", requestId) : false;
+  log.info("wa_reply", { requestId, key, voice: voiced ? "sent" : audio ? "upload_failed" : "no_audio" });
   const delivered = await sendText(to, text, requestId);
   // Emergency path never depends on WhatsApp alone: fall back to SMS.
   if (!delivered && key === "red") await sendSms(to, speakable(text), requestId);

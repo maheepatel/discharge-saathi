@@ -37,7 +37,14 @@ export async function speechToText(audio: Uint8Array, mime: string, lang: Langua
 /** Returns MP3 bytes (WhatsApp plays audio/mpeg), or null when this language has no voice yet. */
 export async function textToSpeech(text: string, lang: Language, requestId: string): Promise<Uint8Array | null> {
   const speaker = SARVAM.speakers[lang];
-  if (!env.SARVAM_API_KEY || !speaker) return null;
+  if (!env.SARVAM_API_KEY) {
+    log.warn("tts_skipped", { requestId, reason: "SARVAM_API_KEY not set" });
+    return null;
+  }
+  if (!speaker) {
+    log.warn("tts_skipped", { requestId, reason: `no voice for ${lang}` });
+    return null;
+  }
   try {
     const res = await fetch(`${SARVAM.baseUrl}/text-to-speech`, {
       method: "POST",

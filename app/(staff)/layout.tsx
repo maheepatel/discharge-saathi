@@ -31,6 +31,10 @@ export default async function StaffLayout({ children }: { children: ReactNode })
               <Icon.Plus size={18} />
               <span className="sr-only sm:not-sr-only">New discharge</span>
             </Link>
+            <Link href="/status" className={navLink}>
+              <Icon.Activity size={18} />
+              <span className="sr-only sm:not-sr-only">Status</span>
+            </Link>
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-2 text-sm sm:gap-3">
             {staff.mode === "demo" ? (
