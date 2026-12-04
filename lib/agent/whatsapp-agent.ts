@@ -209,6 +209,11 @@ export const systemStaff = (p: PatientRow): StaffContext => ({
 });
 
 export async function handleInbound(msg: Inbound, requestId: string): Promise<void> {
+  // Off switch: no replies and no paid speech/AI calls while messaging is paused.
+  if (env.MESSAGING_PAUSED) {
+    log.info("wa_paused_ignored", { requestId });
+    return;
+  }
   if (seen.has(msg.id)) return;
   seen.add(msg.id);
   if (seen.size > 5000) seen.clear();

@@ -71,6 +71,7 @@ export const GET = withRoute(async (req, _ctx: unknown, { requestId }) => {
   const given = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!secret || !given || !same(given, secret)) throw new HttpError(401, "Not allowed.");
 
+  if (env.MESSAGING_PAUSED) return Response.json({ ok: true, paused: true });
   const now = Date.now();
   const todayIst = new Date(now + 5.5 * 3_600_000).toISOString().slice(0, 10);
   const counts = { checkins: 0, medicines: 0, visits: 0 };

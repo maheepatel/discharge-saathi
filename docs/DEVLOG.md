@@ -24,6 +24,10 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 4 Dec 2026: daily reminder job off, messaging off switch
+- The owner's phone was linked (by scanning test cards) to 6 active patients, so the 09:00 job sent ~15 voice + text messages a day. Removed the cron from `vercel.json` (crons: []).
+- New env `MESSAGING_PAUSED` (default false): when true, nothing is sent (WhatsApp text/voice, SMS), incoming messages are ignored, and the cron returns early, so no OpenAI/Sarvam spend either. Turn reminders back on by restoring the cron entry.
+
 ## 2 Dec 2026: demo video plays from the live site
 - GitHub won't play large repo videos ("we can't show files that are this big"). The MP4 moved to `public/media/` and is served by the site at /media/discharge-saathi-motion.mp4; the README links there. `routeAccess` allows only `/media/<name>.(mp4|jpg|png)` without login; Dockerfile now copies `public/`.
 

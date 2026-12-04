@@ -9,6 +9,7 @@ import { log } from "@/lib/log";
 // as MSG91 or Twilio with a registered entity. Without keys this only logs.
 
 export async function sendSms(toE164: string, text: string, requestId: string): Promise<boolean> {
+  if (env.MESSAGING_PAUSED) return false; // off switch
   const sid = env.TWILIO_ACCOUNT_SID;
   const token = env.TWILIO_AUTH_TOKEN;
   const from = env.TWILIO_FROM_NUMBER;

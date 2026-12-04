@@ -18,6 +18,13 @@ const EnvSchema = z
       .default("true")
       .transform((v) => v === "true"),
 
+    // Off switch: "true" stops every outgoing WhatsApp/SMS message, voice note and
+    // reminder (and the paid AI/voice calls behind them). Incoming messages are ignored.
+    MESSAGING_PAUSED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
+
     ANTHROPIC_API_KEY: optional,
     OPENAI_API_KEY: optional,
     // Any chat model with strict JSON-schema output and image/PDF input.

@@ -27,6 +27,7 @@ async function post(path: string, body: unknown): Promise<{ ok: boolean; status:
 }
 
 export async function sendText(toE164: string, text: string, requestId: string): Promise<boolean> {
+  if (env.MESSAGING_PAUSED) return false; // off switch
   const r = await post(`${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
     messaging_product: "whatsapp",
     to: toE164.replace(/^\+/, ""),
@@ -38,6 +39,7 @@ export async function sendText(toE164: string, text: string, requestId: string):
 }
 
 export async function sendAudio(toE164: string, audio: Uint8Array, mime: string, requestId: string): Promise<boolean> {
+  if (env.MESSAGING_PAUSED) return false; // off switch
   const form = new FormData();
   form.append("messaging_product", "whatsapp");
   form.append("type", mime);
