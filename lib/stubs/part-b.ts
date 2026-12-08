@@ -81,9 +81,10 @@ export async function redeemJoinCode(code: string, phoneE164: string, demo: bool
     const jc = store.joinCodes.find((c) => c.code_hash === code_hash);
     if (!jc || jc.used_at || new Date(jc.expires_at) < now) return null;
     jc.used_at = now.toISOString();
-    if (!store.contacts.some((c) => c.patient_id === jc.patient_id && c.phone_e164 === phoneE164)) {
-      store.contacts.push({ patient_id: jc.patient_id, phone_e164: phoneE164 });
-    }
+    // START again after STOP turns messages back on for this patient.
+    const existing = store.contacts.find((c) => c.patient_id === jc.patient_id && c.phone_e164 === phoneE164);
+    if (existing) existing.opted_out = false;
+    else store.contacts.push({ patient_id: jc.patient_id, phone_e164: phoneE164 });
     return jc.patient_id;
   }
   const db = createSupabaseAdminClient();

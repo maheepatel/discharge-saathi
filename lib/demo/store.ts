@@ -7,7 +7,7 @@ import { DEMO_PATIENTS, DEMO_PLANS } from "@/lib/demo/fixtures";
 
 export type DemoCheckin = { id: string; patient_id: string; day: number; created_at: string };
 export type DemoJoinCode = { patient_id: string; code_hash: string; expires_at: string; used_at: string | null };
-export type DemoContact = { patient_id: string; phone_e164: string };
+export type DemoContact = { patient_id: string; phone_e164: string; opted_out?: boolean };
 type DemoStore = { patients: PatientRow[]; plans: PlanRow[]; flags: FlagRow[]; checkins: DemoCheckin[]; joinCodes: DemoJoinCode[]; contacts: DemoContact[] };
 
 const g = globalThis as typeof globalThis & { __dsDemoStore?: DemoStore };

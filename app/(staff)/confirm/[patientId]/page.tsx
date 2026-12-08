@@ -11,6 +11,7 @@ import { getHospital } from "@/lib/db/hospital";
 import { doseCode } from "@/lib/text/dose-code";
 import { maskPhone } from "@/lib/text/normalize";
 import { ApproveButton } from "./approve-button";
+import { PlanEditor } from "./plan-editor";
 
 export const metadata = { title: "Discharge summary" };
 
@@ -23,7 +24,7 @@ const fmtDate = (iso: string | null) =>
 
 // The draft shown the way hospitals print a discharge summary: patient block,
 // a ℞ table with 1-0-1 dosing, then care sections, beside the original text.
-// Editing and Approve come in task B1 (Part B).
+// Staff can edit the draft (PlanEditor) until they approve it.
 export default async function ConfirmPage({ params }: { params: Promise<{ patientId: string }> }) {
   const staff = await requireStaffPage();
   const { patientId } = await params;
@@ -78,6 +79,9 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
               Marked rows need a closer look.
             </Banner>
           ) : null}
+
+          {/* Only a draft can change; the key remounts the form with the saved values. */}
+          {!draft.approved ? <PlanEditor key={JSON.stringify(fields)} patientId={patient.id} fields={fields} /> : null}
 
           <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
             <Card className="overflow-hidden">

@@ -34,7 +34,8 @@ const approvedFields = (plans: { fields: unknown; approved_at: string | null; cr
 async function activePatients(): Promise<Active[]> {
   if (env.DEMO_MODE) {
     const s = demoStore();
-    return s.patients
+    return [...s.patients]
+      .reverse() // newest first, like the database query
       .filter((p) => p.status === "approved" || p.status === "onboarded")
       .map((p) => ({
         patient: p,
@@ -49,6 +50,7 @@ async function activePatients(): Promise<Active[]> {
     .from("patients")
     .select("id, hospital_id, display_name, phone_e164, language, procedure, discharge_date, status, hospitals(name), checkins(day), plans(fields, approved_at, created_at)")
     .in("status", ["approved", "onboarded"])
+    .order("created_at", { ascending: false })
     .limit(500);
   if (error) throw new Error(`cron patients query failed: ${error.code}`);
   return (data ?? []).map((row) => {
@@ -75,22 +77,23 @@ export const GET = withRoute(async (req, _ctx: unknown, { requestId }) => {
   const now = Date.now();
   const todayIst = new Date(now + 5.5 * 3_600_000).toISOString().slice(0, 10);
   const counts = { checkins: 0, medicines: 0, visits: 0 };
+  // One phone linked to several patients (a relative, or a tester scanning
+  // many cards) gets at most one of each kind per day, for its newest patient,
+  // the same patient its replies go to.
+  const reached = { checkin: new Set<string>(), medicines: new Set<string>(), visit: new Set<string>() };
 
   for (const { patient, hospitalName, sent, plan } of await activePatients()) {
     try {
       const day = dueCheckinDay(patient.discharge_date, now, sent);
       if (day) {
         const r = await insertCheckin(systemStaff(patient), patient, day);
-        if (!("duplicate" in r)) {
-          await sendCheckinPrompt(patient, day, hospitalName, requestId);
-          counts.checkins += 1;
-        }
+        if (!("duplicate" in r) && (await sendCheckinPrompt(patient, day, hospitalName, requestId, reached.checkin))) counts.checkins += 1;
       }
       if (!plan) continue;
       const meds = medicineReminder(plan, patient.language, daysSinceDischarge(patient.discharge_date, now));
-      if (meds && (await sendToFamily(patient, meds, requestId))) counts.medicines += 1;
+      if (meds && (await sendToFamily(patient, meds, requestId, reached.medicines))) counts.medicines += 1;
       const visit = visitReminder(plan, patient.language, todayIst);
-      if (visit && (await sendToFamily(patient, visit, requestId))) counts.visits += 1;
+      if (visit && (await sendToFamily(patient, visit, requestId, reached.visit))) counts.visits += 1;
     } catch {
       // One patient's failure never stops everyone else's reminders.
       log.error("cron_patient_failed", { requestId });

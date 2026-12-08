@@ -33,7 +33,7 @@ Last updated 30 Nov 2026. Repo: https://github.com/maheepatel/discharge-saathi (
   - Hospital "Sunrise Multi-Speciality Hospital", owner = admin.
   - Google sign-in; WhatsApp test number +1 555 182 6105 (token verified).
 - **Admin:** `pnpm admin hospital|staff|list` (see `scripts/admin.mjs`, `docs/GO_LIVE.md`).
-- **Claude's preview** runs on port 5340 with `NEXT_DIST_DIR=.next-preview` and `DEMO_MODE=true` (set in `D:\Vibe coing apps\.claude\launch.json`), so it never touches real data.
+- **Claude's preview** runs on port 5340 with `NEXT_DIST_DIR=.next-preview` and `DEMO_MODE=true` (set in `D:\Vibe coing apps\.claude\launch.json`), but `.env.local` has `DEMO_MODE=false` and wins, so it reads and writes the REAL Supabase data. Don't save test edits there.
 
 ## 4. Stack
 Next.js 16 (App Router, Turbopack, `proxy.ts`) · TypeScript strict · Tailwind 4 · Zod 4 · Supabase (Postgres + Auth + RLS) via `@supabase/ssr` · OpenAI Chat Completions with strict json_schema (plain fetch; default `gpt-5-mini`, `OPENAI_REASONING_EFFORT=low`) · optional Claude (`@anthropic-ai/sdk`) · Sarvam (Vision OCR `doc-ai`, Saaras STT, Bulbul TTS → MP3) · Meta WhatsApp Cloud API (Graph v21.0) · `qrcode` · `mammoth` · `read-excel-file` · Vitest · Docker (standalone).
@@ -83,12 +83,10 @@ Next.js 16 (App Router, Turbopack, `proxy.ts`) · TypeScript strict · Tailwind 
 ## 7. Pending
 1. **Phone test of the WhatsApp agent**, including scanning the card QR and an SMS test with Twilio keys (owner: ngrok + Meta webhook; steps in `SUBMISSION.md`).
 2. Make the repo public; close the Dependabot PRs; `docker compose up` test; record the YouTube video; submit.
-3. Part B work still open:
-   - Editable confirm screen (B1 edit; approve exists).
+3. Part B work still open (B1 editing done 8 Dec; check-in progress saved in Supabase table `conversations` once migration 0006 is run; STOP opt-out done):
    - Home-plan voice note after approval (B2), teach-back (B3).
    - Join codes + contacts now work through WhatsApp (`START <code>`); a `/start/<code>` web page is still open (B8).
    - Family web chat (B4).
-   - Persisting conversations in DB (now in memory; `lib/agent/whatsapp-agent.ts`).
    - Approved WhatsApp templates for business-initiated messages.
 4. Before real patients:
    - Clinician signs the rulebook.

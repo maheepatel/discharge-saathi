@@ -100,3 +100,21 @@ export function summaryEnglish(fields: PlanFields, hospital: string): string {
   out.push("In an emergency, call 108.");
   return out.join(" ").replace(/\.\./g, ".");
 }
+
+// STOP: the family can end all messages from this number at any time (WhatsApp
+// policy and plain respect). Sending START <code> from a new card turns them back on.
+const STOP_WORDS = /^(stop|unsubscribe|stop messages|band karo|bandh karo|बंद|बंद करो|बंद करें|நிறுத்து|நிறுத்துங்கள்|ನಿಲ್ಲಿಸಿ)$/i;
+
+/** "STOP", "band karo", "बंद करो" ... (whole message only, so "stop the bleeding?" is not an opt-out). */
+export function wantsStop(text: string): boolean {
+  if (!text || text.length > 30) return false;
+  return STOP_WORDS.test(text.trim().toLowerCase().replace(/[.!।]+$/u, "").replace(/\s+/g, " "));
+}
+
+const STOPPED: Record<Language, string> = {
+  "hi-IN": "🔕 ठीक है, इस नंबर पर अब कोई संदेश नहीं आएगा। तबीयत बिगड़े तो 108 पर कॉल करें या अस्पताल जाएँ।",
+  "ta-IN": "🔕 சரி, இந்த எண்ணுக்கு இனி செய்திகள் வராது. உடல்நிலை மோசமானால் 108 ஐ அழையுங்கள் அல்லது மருத்துவமனைக்குச் செல்லுங்கள்.",
+  "kn-IN": "🔕 ಸರಿ, ಈ ಸಂಖ್ಯೆಗೆ ಇನ್ನು ಸಂದೇಶಗಳು ಬರುವುದಿಲ್ಲ. ಆರೋಗ್ಯ ಹದಗೆಟ್ಟರೆ 108 ಗೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ಆಸ್ಪತ್ರೆಗೆ ಹೋಗಿ.",
+  "en-IN": "🔕 Okay, this number will get no more messages. If things get worse, call 108 or go to the hospital.",
+};
+export const stoppedText = (lang: Language) => STOPPED[lang];

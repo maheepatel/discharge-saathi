@@ -24,6 +24,16 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 8 Dec 2026: no more reminder spam, saved check-in progress, editable draft plans
+- **Reset:** the owner's phone was linked to 6 test patients (START codes from test cards). Those 6 are now `closed` in Supabase (nothing deleted; audit rows `patient_closed_test_reset`). Left: 1 approved, 2 drafts.
+- **One message per phone:** the daily job goes newest patient first and sends each phone at most one check-in, one medicine reminder and one visit reminder per run, even if it is linked to several patients (`recipients(patient, skip)` in `lib/agent/whatsapp-agent.ts`). The 09:00 cron stays OFF in `vercel.json` until the owner turns it on.
+- **STOP:** a family member can reply STOP / band karo / बंद करो (and Tamil, Kannada) to end all messages to that phone, for every patient it is linked to. Stored as a `patient_contacts` row with no WhatsApp opt-in (no schema change). START with a new card code turns that patient back on.
+- **Check-in progress in Supabase:** new table `conversations` (migration `0006_conversations.sql`): answers so far, how many asks, done, language-menu time. No message text or voice. Until the migration is run, the app keeps using memory as before (logs `convo_table_missing` once). A finished check-in now also writes its answers, colour and completed time onto the open day-N `checkins` row, and the flag links to it.
+- **Edit the draft plan (B1):** "Edit plan" on the review page for signed-in staff (nurse, doctor, admin; the demo doctor is admin). Medicines, procedure, follow-up date and place, care lists, notes. Only before approval; saving cleans input like AI output, clears the "check" marks and writes `plan_edited` to the audit log. `PUT /api/plans/[id]`, `lib/db/edit-plan.ts`, `app/(staff)/confirm/[patientId]/plan-editor.tsx`.
+- **Owner to do:** paste `supabase/migrations/0006_conversations.sql` into Supabase → SQL Editor → Run.
+- Note: the local preview (port 5340) reads the real Supabase project, because `.env.local` sets `DEMO_MODE=false`. Edits there change real rows.
+- Tests: 335.
+
 ## 4 Dec 2026: daily reminder job off, messaging off switch
 - The owner's phone was linked (by scanning test cards) to 6 active patients, so the 09:00 job sent ~15 voice + text messages a day. Removed the cron from `vercel.json` (crons: []).
 - New env `MESSAGING_PAUSED` (default false): when true, nothing is sent (WhatsApp text/voice, SMS), incoming messages are ignored, and the cron returns early, so no OpenAI/Sarvam spend either. Turn reminders back on by restoring the cron entry.

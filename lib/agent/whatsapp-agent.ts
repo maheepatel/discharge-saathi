@@ -3,7 +3,8 @@ import { z } from "zod";
 import { env, llmProvider } from "@/lib/config/env";
 import { MODEL, type Language } from "@/lib/config/constants";
 import { askMessage, careTypeOf, RULEBOOKS, startMessage, type CareType } from "@/lib/agent/care";
-import { helpText, languageIntent, languageSetText, LANGUAGE_MENU, noPlanText, summaryEnglish, summaryTitle, translatedNote, wantsSummary } from "@/lib/agent/conversation";
+import { helpText, languageIntent, languageSetText, LANGUAGE_MENU, noPlanText, stoppedText, summaryEnglish, summaryTitle, translatedNote, wantsStop, wantsSummary } from "@/lib/agent/conversation";
+import { completeOpenCheckin, getConvo, getLangMenuAt, saveConvo, setLangMenuAt } from "@/lib/agent/convo-store";
 import { openaiStructured } from "@/lib/ai/openai";
 import { AnswerExtractionSchema, nextTurn, toCheckinAnswers, type Conversation } from "@/lib/agent/checkin-agent";
 import { agentText, speakable, type AgentKey } from "@/lib/agent/messages";
@@ -31,10 +32,9 @@ import { detectEmergency } from "@/lib/triage/emergency";
 // LANGUAGE switches the language (remembered).
 
 const CONVO_TTL_MS = 6 * 60 * 60 * 1000;
-const g = globalThis as typeof globalThis & { __dsConvos?: Map<string, Conversation>; __dsSeen?: Set<string>; __dsLangMenu?: Map<string, number> };
-const convos = (g.__dsConvos ??= new Map());
+const g = globalThis as typeof globalThis & { __dsSeen?: Set<string> };
 const seen = (g.__dsSeen ??= new Set()); // webhook retries: process each message id once
-const langMenu = (g.__dsLangMenu ??= new Map()); // patient id -> when the language menu was sent
+const freshConvo = (): Conversation => ({ answers: {}, asks: 1, startedAt: Date.now(), done: false });
 
 export type Inbound = { id: string; fromE164: string; text?: string; audioId?: string };
 
@@ -165,36 +165,85 @@ async function sendSummary(to: string, found: Found, lang: Language, requestId: 
   log.info("wa_summary_sent", { requestId, translated: Boolean(translated) });
 }
 
-async function recipients(patient: PatientRow): Promise<string[]> {
+/**
+ * Who gets this patient's messages: the patient's phone and linked family,
+ * minus anyone who sent STOP (a contact row with no WhatsApp opt-in), minus
+ * phones in `skip` (already messaged in this run, e.g. one phone linked to
+ * several patients gets one reminder, not one per patient).
+ */
+export async function recipients(patient: PatientRow, skip?: Set<string>): Promise<string[]> {
+  let contacts: { phone_e164: string; optedIn: boolean }[];
   if (env.DEMO_MODE) {
-    const linked = demoStore().contacts.filter((c) => c.patient_id === patient.id).map((c) => c.phone_e164);
-    return [...new Set([patient.phone_e164, ...linked])];
+    contacts = demoStore()
+      .contacts.filter((c) => c.patient_id === patient.id)
+      .map((c) => ({ phone_e164: c.phone_e164, optedIn: !c.opted_out }));
+  } else {
+    const db = createSupabaseAdminClient();
+    const { data } = db ? await db.from("patient_contacts").select("phone_e164, whatsapp_opt_in_at").eq("patient_id", patient.id).limit(10) : { data: [] };
+    contacts = (data ?? []).map((c) => ({ phone_e164: c.phone_e164 as string, optedIn: Boolean(c.whatsapp_opt_in_at) }));
   }
-  const db = createSupabaseAdminClient();
-  const { data } = db ? await db.from("patient_contacts").select("phone_e164").eq("patient_id", patient.id).limit(5) : { data: [] };
-  return [...new Set([patient.phone_e164, ...(data ?? []).map((c) => c.phone_e164 as string)])];
+  const stopped = new Set(contacts.filter((c) => !c.optedIn).map((c) => c.phone_e164));
+  const all = [patient.phone_e164, ...contacts.filter((c) => c.optedIn).map((c) => c.phone_e164)];
+  const out = [...new Set(all)].filter((p) => !stopped.has(p) && !skip?.has(p));
+  for (const p of out) skip?.add(p);
+  return out;
 }
 
-/** A reminder (medicines, doctor visit) as voice + text to the mother and linked family. */
-export async function sendToFamily(patient: PatientRow, text: string, requestId: string): Promise<number> {
+/** STOP from a phone: no more messages to it about any patient it belongs to. Returns how many patients. */
+async function optOut(phone: string): Promise<number> {
+  if (env.DEMO_MODE) {
+    const store = demoStore();
+    const ids = new Set([...store.patients.filter((p) => p.phone_e164 === phone).map((p) => p.id), ...store.contacts.filter((c) => c.phone_e164 === phone).map((c) => c.patient_id)]);
+    for (const id of ids) {
+      const c = store.contacts.find((x) => x.patient_id === id && x.phone_e164 === phone);
+      if (c) c.opted_out = true;
+      else store.contacts.push({ patient_id: id, phone_e164: phone, opted_out: true });
+    }
+    return ids.size;
+  }
+  const db = createSupabaseAdminClient();
+  if (!db) return 0;
+  const [{ data: own }, { data: linked }] = await Promise.all([
+    db.from("patients").select("id").eq("phone_e164", phone).limit(50),
+    db.from("patient_contacts").select("patient_id").eq("phone_e164", phone).limit(50),
+  ]);
+  const linkedIds = new Set((linked ?? []).map((c) => c.patient_id as string));
+  const ownIds = (own ?? []).map((p) => p.id as string).filter((id) => !linkedIds.has(id));
+  const { error: e1 } = linkedIds.size
+    ? await db.from("patient_contacts").update({ whatsapp_opt_in_at: null }).eq("phone_e164", phone)
+    : { error: null };
+  // The patient's own phone has no contact row yet: add one that records the opt-out.
+  const { error: e2 } = ownIds.length
+    ? await db.from("patient_contacts").insert(ownIds.map((id) => ({ patient_id: id, phone_e164: phone, relation: "self", verified_by: "join_code", whatsapp_opt_in_at: null })))
+    : { error: null };
+  if (e1 || e2) log.warn("opt_out_failed", { code: (e1 ?? e2)?.code ?? "unknown" });
+  return linkedIds.size + ownIds.length;
+}
+
+/** A reminder (medicines, doctor visit) as voice + text to the patient and linked family. */
+export async function sendToFamily(patient: PatientRow, text: string, requestId: string, skip?: Set<string>): Promise<number> {
+  const to = await recipients(patient, skip);
+  if (!to.length) return 0;
   const audio = await textToSpeech(speakable(text), patient.language, requestId);
   let delivered = 0;
-  for (const to of await recipients(patient)) {
-    if (audio) await sendAudio(to, audio, "audio/mpeg", requestId);
-    if (await sendText(to, text, requestId)) delivered += 1;
+  for (const phone of to) {
+    if (audio) await sendAudio(phone, audio, "audio/mpeg", requestId);
+    if (await sendText(phone, text, requestId)) delivered += 1;
   }
   return delivered;
 }
 
-/** Scheduled follow-up (day 1, 3, 7, 14): voice + text check-in to the mother and linked family. Returns how many got it. */
-export async function sendCheckinPrompt(patient: PatientRow, day: number, hospitalName: string, requestId: string): Promise<number> {
+/** Scheduled follow-up (day 1, 3, 7, 14): voice + text check-in to the patient and linked family. Returns how many got it. */
+export async function sendCheckinPrompt(patient: PatientRow, day: number, hospitalName: string, requestId: string, skip?: Set<string>): Promise<number> {
   const lang = patient.language;
+  const to = await recipients(patient, skip);
+  if (!to.length) return 0;
   const care = careOf({ patient, ...(await latestPlan(patient)) });
-  convos.set(patient.id, { answers: {}, asks: 1, startedAt: Date.now(), done: false });
+  await saveConvo(patient.id, freshConvo());
   let delivered = 0;
-  for (const to of await recipients(patient)) {
-    await sendText(to, `🗓️ *Day ${day} check-in* · ${hospitalName}`, requestId);
-    if (await say(to, lang, startMessage(lang, hospitalName, care), requestId, `start_${care}`)) delivered += 1;
+  for (const phone of to) {
+    await sendText(phone, `🗓️ *Day ${day} check-in* · ${hospitalName}`, requestId);
+    if (await say(phone, lang, startMessage(lang, hospitalName, care), requestId, `start_${care}`)) delivered += 1;
   }
   log.info("wa_checkin_sent", { requestId, day, delivered, care });
   return delivered;
@@ -232,13 +281,22 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
     await sendText(msg.fromE164, `${agentText(lang0, "linked", linked.hospitalName)}\n\n${helpText(lang0)}`, requestId);
     const fields = fieldsOf(linked.plan);
     if (linked.approved && fields) await sendText(msg.fromE164, planMessage(fields, lang0, linked.hospitalName), requestId);
-    convos.set(linked.patient.id, { answers: {}, asks: 1, startedAt: Date.now(), done: false });
+    await saveConvo(linked.patient.id, freshConvo());
     await say(msg.fromE164, lang0, startMessage(lang0, linked.hospitalName, careOf(linked)), requestId, "start");
     log.info("wa_linked_by_code", { requestId, patientId });
     return;
   }
 
   const found = await findPatient(msg.fromE164);
+
+  // STOP: no more messages to this phone, for every patient it is linked to.
+  if (wantsStop(msg.text ?? "")) {
+    const patients = await optOut(msg.fromE164);
+    if (found) await sendText(msg.fromE164, stoppedText(found.patient.language), requestId);
+    log.info("wa_opted_out", { requestId, patients });
+    return;
+  }
+
   if (!found) {
     // A stranger learns nothing; English + Hindi so anyone can read it.
     await sendText(msg.fromE164, `${agentText("en-IN", "unknown", "")}\n${agentText("hi-IN", "unknown", "")}`, requestId);
@@ -250,15 +308,15 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
 
   // LANGUAGE (typed): switch before anything else, even before approval.
   const typed = (msg.text ?? "").trim();
-  const menuOpen = Date.now() - (langMenu.get(patient.id) ?? 0) < 10 * 60 * 1000;
+  const menuOpen = Date.now() - (await getLangMenuAt(patient.id)) < 10 * 60 * 1000;
   const typedLang = typed ? languageIntent(typed, menuOpen) : null;
   if (typedLang === "menu") {
-    langMenu.set(patient.id, Date.now());
+    await setLangMenuAt(patient.id, Date.now());
     await sendText(msg.fromE164, LANGUAGE_MENU, requestId);
     return;
   }
   if (typedLang) {
-    langMenu.delete(patient.id);
+    await setLangMenuAt(patient.id, null);
     await setLanguage(patient, typedLang);
     await say(msg.fromE164, typedLang, languageSetText(typedLang), requestId, "language");
     log.info("wa_language_set", { requestId, lang: typedLang });
@@ -296,12 +354,12 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
   const book = RULEBOOKS[care];
 
   // A greeting or a new day starts a fresh check-in.
-  let convo = convos.get(patient.id);
+  let convo = await getConvo(patient.id);
   const stale = !convo || convo.done || Date.now() - convo.startedAt > CONVO_TTL_MS;
   const emergency = detectEmergency(transcript).emergency;
   const answers = await extractAnswers(transcript, requestId);
   if (stale && !emergency && Object.keys(answers).length === 0) {
-    convos.set(patient.id, { answers: {}, asks: 1, startedAt: Date.now(), done: false });
+    await saveConvo(patient.id, freshConvo());
     await say(msg.fromE164, lang, startMessage(lang, hospitalName, care), requestId, "start");
     return;
   }
@@ -309,20 +367,22 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
 
   const turn = nextTurn(book, convo!, answers, emergency);
   if (turn.kind === "ask") {
-    convos.set(patient.id, { ...convo!, answers: turn.answers, asks: convo!.asks + 1 });
+    await saveConvo(patient.id, { ...convo!, answers: turn.answers, asks: convo!.asks + 1 });
     const next = turn.missing[0];
     await say(msg.fromE164, lang, next ? askMessage(lang, next) : startMessage(lang, hospitalName, care), requestId, `ask_${next ?? "start"}`);
     return;
   }
 
-  convos.set(patient.id, { ...convo!, answers: turn.answers, done: true });
+  await saveConvo(patient.id, { ...convo!, answers: turn.answers, done: true });
+  // The result lands on the open day-N check-in, so the dashboard shows it.
+  const checkinId = await completeOpenCheckin(patient.id, turn.answers, turn.level);
   if (turn.level !== "green") {
     await createFlag(systemStaff(patient), patient, {
       level: turn.level,
       ruleIds: turn.rules,
       reasons: turn.reasons,
       transcript,
-      checkinId: null,
+      checkinId,
     });
   }
   log.info("wa_checkin_done", { requestId, level: turn.level, rules: turn.rules.join(","), care });
