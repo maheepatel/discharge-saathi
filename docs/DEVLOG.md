@@ -24,6 +24,9 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 9 Dec 2026: slower motion demo (1:21)
+- Replaced `public/media/discharge-saathi-motion.mp4` with the 81-second cut: every scene 1.55x slower for readability, Sarvam voices still at natural speed and in sync with their on-screen voice notes; new poster frame. README captions updated.
+
 ## 4 Dec 2026: daily reminder job off, messaging off switch
 - The owner's phone was linked (by scanning test cards) to 6 active patients, so the 09:00 job sent ~15 voice + text messages a day. Removed the cron from `vercel.json` (crons: []).
 - New env `MESSAGING_PAUSED` (default false): when true, nothing is sent (WhatsApp text/voice, SMS), incoming messages are ignored, and the cron returns early, so no OpenAI/Sarvam spend either. Turn reminders back on by restoring the cron entry.
