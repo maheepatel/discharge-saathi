@@ -24,6 +24,10 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 10 Dec 2026: daily reminder job back on
+- Owner asked to turn WhatsApp reminders back on. Restored the cron in `vercel.json` (`/api/cron/checkins`, `30 3 * * *` UTC = 09:00 IST). Each phone still gets at most one check-in, one medicine and one visit reminder per run.
+- To stop again: set `MESSAGING_PAUSED=true` in Vercel and redeploy or empty the crons list.
+
 ## 10 Dec 2026: one handover file for fresh sessions
 - `docs/HANDOVER.md` rewritten so a new chat needs only this file plus the top DEVLOG entry: summary, current state, hard rules, how to run, every feature and how it works, data model, file map, env var names, deploy, open work, gotchas. Saves tokens versus continuing one long chat.
 
