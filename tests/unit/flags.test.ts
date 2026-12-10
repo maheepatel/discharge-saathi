@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import rulebookJson from "@/content/rules/c-section.json";
+import { RULEBOOKS } from "@/lib/agent/care";
 import { DEMO_SCENARIOS } from "@/lib/demo/canned";
 import { overdueForEscalation, sortFlags } from "@/lib/flags/core";
-import { parseRulebook, triage } from "@/lib/triage/rules-engine";
+import { triage } from "@/lib/triage/rules-engine";
 import { detectEmergency } from "@/lib/triage/emergency";
 
 const f = (id: string, level: "red" | "amber", created: string, extra: Partial<{ called_at: string | null; escalated_at: string | null }> = {}) => ({
@@ -42,8 +42,8 @@ describe("overdueForEscalation", () => {
 });
 
 describe("demo scenarios run through the real rules", () => {
-  const book = parseRulebook(rulebookJson);
   it.each(DEMO_SCENARIOS.map((s) => [s.id, s] as const))("%s gives its expected level", (_id, s) => {
+    const book = RULEBOOKS[s.care ?? "c-section"];
     const emergency = detectEmergency(s.transcript).emergency;
     const r = triage(book, s.answers, { emergency, finalAttempt: true });
     expect(r.status).toBe("complete");

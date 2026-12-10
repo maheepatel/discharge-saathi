@@ -1,5 +1,5 @@
 import type { PlanFields } from "@/lib/ai/schemas";
-import type { PatientRow, PlanRow } from "@/lib/db/types";
+import type { FlagRow, PatientRow, PlanRow } from "@/lib/db/types";
 
 // Made-up hospital, staff and patients for DEMO_MODE. No real person.
 // Phone numbers use the +91 90000 000xx block and are not reachable.
@@ -36,7 +36,7 @@ export const DEMO_PATIENTS: readonly PatientRow[] = [
     display_name: "Meena R. (demo)",
     phone_e164: "+919000000002",
     language: "ta-IN",
-    procedure: "c-section",
+    procedure: "other", // dengue
     discharge_date: "2026-11-27",
     status: "onboarded",
   },
@@ -53,17 +53,18 @@ export const DEMO_PATIENTS: readonly PatientRow[] = [
   {
     id: "00000000-0000-4000-8000-000000001004",
     hospital_id: DEMO_HOSPITAL.id,
-    display_name: "Kavya S. (demo)",
+    display_name: "Ravi S. (demo)",
     phone_e164: "+919000000004",
-    language: "ta-IN",
-    procedure: "c-section",
+    language: "kn-IN",
+    procedure: "other", // appendix surgery
     discharge_date: "2026-11-23",
     status: "onboarded",
   },
 ];
 
-// Approved plans for the seeded patients, so every demo patient opens with a
-// realistic post-C-section plan. Made up; not medical advice.
+// Approved plans for the seeded patients: two C-sections, a dengue fever and
+// an appendix surgery, so the demo shows care for every kind of discharge.
+// Made up; not medical advice.
 const CSECTION_PLAN: PlanFields = {
   procedure: "c-section",
   dischargeDate: null,
@@ -89,17 +90,92 @@ const addDays = (iso: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-export const DEMO_PLANS: readonly PlanRow[] = DEMO_PATIENTS.map((p, i) => ({
-  id: `00000000-0000-4000-8000-00000000200${i + 1}`,
-  patient_id: p.id,
-  source: "dictation",
-  raw_text:
-    "LSCS under spinal. Uneventful recovery. Tab Paracetamol 500 mg TDS x 5 days. Tab Cefuroxime 500 mg BD x 5 days. " +
-    "Tab Pantoprazole 40 mg OD before breakfast x 5 days. Iron + Folic acid OD x 90 days. Calcium 500 mg BD x 90 days. " +
-    "Dressing day 3, stitches out day 7. Return if fever, wound discharge, heavy bleeding or uncontrolled pain. Review Gynae OPD in 7 days.",
-  fields: { ...CSECTION_PLAN, dischargeDate: p.discharge_date, followUpDate: addDays(p.discharge_date, 7) },
-  rulebook_version: "0.1.0-demo",
-  approved_by: DEMO_STAFF.userId,
-  approved_at: `${p.discharge_date}T11:00:00+05:30`,
-  created_at: `${p.discharge_date}T10:30:00+05:30`,
-}));
+const CSECTION_TEXT =
+  "LSCS under spinal. Uneventful recovery. Tab Paracetamol 500 mg TDS x 5 days. Tab Cefuroxime 500 mg BD x 5 days. " +
+  "Tab Pantoprazole 40 mg OD before breakfast x 5 days. Iron + Folic acid OD x 90 days. Calcium 500 mg BD x 90 days. " +
+  "Dressing day 3, stitches out day 7. Return if fever, wound discharge, heavy bleeding or uncontrolled pain. Review Gynae OPD in 7 days.";
+
+const DENGUE_PLAN: PlanFields = {
+  procedure: "other",
+  dischargeDate: null,
+  medicines: [
+    { name: "Paracetamol", dose: "650 mg", frequency: "one-zero-one after food", days: 5 },
+    { name: "ORS", dose: "1 sachet in 1 litre water", frequency: "sip through the day", days: 7 },
+  ],
+  woundCare: [],
+  warningSigns: ["Bleeding from gums or nose", "Repeated vomiting", "Severe stomach pain", "Drowsiness or restlessness"],
+  activity: ["Drink 3 litres of fluids a day", "No ibuprofen or aspirin", "Rest at home for a week"],
+  followUpDate: null,
+  followUpWith: "Medicine OPD, repeat CBC",
+  notes: "Dengue fever, platelets recovered to 1.2 lakh.",
+  uncertain: [],
+};
+const DENGUE_TEXT =
+  "Dengue fever, platelets recovered to 1.2 lakh. Paracetamol 650 one-zero-one x 5 days. ORS through the day x 7 days. " +
+  "3 litres fluids, no ibuprofen or aspirin. Return if gum bleeding, vomiting, stomach pain or drowsiness. Review with CBC in 7 days.";
+
+const SURGERY_PLAN: PlanFields = {
+  procedure: "other",
+  dischargeDate: null,
+  medicines: [
+    { name: "Amoxiclav", dose: "625 mg", frequency: "twice a day", days: 5 },
+    { name: "Paracetamol", dose: "500 mg", frequency: "as needed for pain", days: null },
+  ],
+  woundCare: ["Keep the port sites dry", "Dressing change on day 3"],
+  warningSigns: ["Fever", "Pus or fluid from the wound", "Severe stomach pain", "Vomiting"],
+  activity: ["No heavy lifting for 4 weeks", "Soft diet for 3 days"],
+  followUpDate: null,
+  followUpWith: "Surgery OPD",
+  notes: "Laparoscopic appendectomy.",
+  uncertain: [],
+};
+const SURGERY_TEXT =
+  "Laparoscopic appendectomy, uneventful. Amoxiclav 625 BD x 5 days, Paracetamol 500 SOS. Port sites dry, dressing day 3. " +
+  "Return if fever, wound discharge, severe pain or vomiting. Surgery OPD in 7 days for suture removal.";
+
+const PLAN_FOR: Record<string, { fields: PlanFields; text: string; version: string }> = {
+  "00000000-0000-4000-8000-000000001002": { fields: DENGUE_PLAN, text: DENGUE_TEXT, version: "0.1.0-draft" },
+  "00000000-0000-4000-8000-000000001004": { fields: SURGERY_PLAN, text: SURGERY_TEXT, version: "0.1.0-draft" },
+};
+
+export const DEMO_PLANS: readonly PlanRow[] = DEMO_PATIENTS.map((p, i) => {
+  const plan = PLAN_FOR[p.id] ?? { fields: CSECTION_PLAN, text: CSECTION_TEXT, version: "0.1.0-demo" };
+  return {
+    id: `00000000-0000-4000-8000-00000000200${i + 1}`,
+    patient_id: p.id,
+    source: "dictation",
+    raw_text: plan.text,
+    fields: { ...plan.fields, dischargeDate: p.discharge_date, followUpDate: addDays(p.discharge_date, 7) },
+    rulebook_version: plan.version,
+    approved_by: DEMO_STAFF.userId,
+    approved_at: `${p.discharge_date}T11:00:00+05:30`,
+    created_at: `${p.discharge_date}T10:30:00+05:30`,
+  };
+});
+
+/** Open flags on first load, so the demo dashboard shows the triage queue at once. */
+export function demoSeedFlags(now = Date.now()): FlagRow[] {
+  const ago = (min: number) => new Date(now - min * 60_000).toISOString();
+  return [
+    {
+      id: "00000000-0000-4000-8000-000000003001",
+      patient_id: "00000000-0000-4000-8000-000000001002",
+      level: "red",
+      rule_ids: ["R1"],
+      created_at: ago(12),
+      called_at: null,
+      escalated_at: null,
+      evidence: { transcriptExcerpt: "Kal se bukhar hai aur masoodon se khoon aa raha hai", reasons: ["Bleeding from gums or nose (dengue warning sign)"] },
+    },
+    {
+      id: "00000000-0000-4000-8000-000000003002",
+      patient_id: "00000000-0000-4000-8000-000000001001",
+      level: "amber",
+      rule_ids: ["A3"],
+      created_at: ago(95),
+      called_at: null,
+      escalated_at: null,
+      evidence: { transcriptExcerpt: "Tanke ke paas thoda laal hai. Bukhaar nahi. Dard teen.", reasons: ["Redness around the stitches"] },
+    },
+  ];
+}

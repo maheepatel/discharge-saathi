@@ -61,6 +61,15 @@ export async function issueJoinCode(staff: StaffContext, patient: PatientRow): P
   }
   const supabase = await createSupabaseServerClient();
   if (!supabase) throw new Error("Supabase is not configured");
+  // Void older unused codes, so only the newest printed QR works (as in demo).
+  // Staff have no UPDATE policy on join_codes, so this uses the server-only
+  // admin client, scoped to a patient already checked to be this hospital's.
+  await createSupabaseAdminClient()
+    ?.from("join_codes")
+    .update({ expires_at: new Date().toISOString() })
+    .eq("patient_id", patient.id)
+    .is("used_at", null)
+    .gt("expires_at", new Date().toISOString());
   const { error } = await supabase
     .from("join_codes")
     .insert({ patient_id: patient.id, code_hash, expires_at: expiresAt, created_by: staff.userId });
@@ -71,26 +80,42 @@ export async function issueJoinCode(staff: StaffContext, patient: PatientRow): P
 /**
  * TEMPORARY stand-in for Part B's redeemJoinCode. "START <code>" from a phone:
  * a valid, unused, unexpired code links that phone to the patient (with
- * WhatsApp opt-in) and is used up. Returns the patient id or null.
+ * WhatsApp opt-in) and is used up. Returns the patient id, with already=true
+ * when this same phone already used this code (sent START twice). Throws when
+ * the database can't be read, so the message is retried instead of being
+ * answered "code doesn't work".
  */
-export async function redeemJoinCode(code: string, phoneE164: string, demo: boolean): Promise<string | null> {
+export type Redeemed = { patientId: string; already: boolean };
+export async function redeemJoinCode(code: string, phoneE164: string, demo: boolean): Promise<Redeemed | null> {
   const code_hash = hashJoinCode(code.toUpperCase(), pepper());
   const now = new Date();
   if (demo) {
     const store = demoStore();
     const jc = store.joinCodes.find((c) => c.code_hash === code_hash);
-    if (!jc || jc.used_at || new Date(jc.expires_at) < now) return null;
+    if (!jc) return null;
+    if (jc.used_at) {
+      const mine = store.contacts.some((c) => c.patient_id === jc.patient_id && c.phone_e164 === phoneE164 && !c.opted_out);
+      return mine ? { patientId: jc.patient_id, already: true } : null;
+    }
+    if (new Date(jc.expires_at) < now) return null;
     jc.used_at = now.toISOString();
     // START again after STOP turns messages back on for this patient.
     const existing = store.contacts.find((c) => c.patient_id === jc.patient_id && c.phone_e164 === phoneE164);
     if (existing) existing.opted_out = false;
     else store.contacts.push({ patient_id: jc.patient_id, phone_e164: phoneE164 });
-    return jc.patient_id;
+    return { patientId: jc.patient_id, already: false };
   }
   const db = createSupabaseAdminClient();
   if (!db) return null;
-  const { data: jc } = await db.from("join_codes").select("id, patient_id, expires_at, used_at, attempts").eq("code_hash", code_hash).maybeSingle();
-  if (!jc || jc.used_at || new Date(jc.expires_at) < now) return null;
+  const { data: jc, error } = await db
+    .from("join_codes")
+    .select("id, patient_id, expires_at, used_at, used_by_phone_e164")
+    .eq("code_hash", code_hash)
+    .maybeSingle();
+  if (error) throw new Error(`join code lookup failed: ${error.code}`);
+  if (!jc) return null;
+  if (jc.used_at) return jc.used_by_phone_e164 === phoneE164 ? { patientId: jc.patient_id as string, already: true } : null;
+  if (new Date(jc.expires_at) < now) return null;
   await db.from("join_codes").update({ used_at: now.toISOString(), used_by_phone_e164: phoneE164 }).eq("id", jc.id).is("used_at", null);
   await db
     .from("patient_contacts")
@@ -98,5 +123,5 @@ export async function redeemJoinCode(code: string, phoneE164: string, demo: bool
       { patient_id: jc.patient_id, phone_e164: phoneE164, relation: "other", verified_by: "join_code", whatsapp_opt_in_at: now.toISOString() },
       { onConflict: "patient_id,phone_e164" },
     );
-  return jc.patient_id as string;
+  return { patientId: jc.patient_id as string, already: false };
 }

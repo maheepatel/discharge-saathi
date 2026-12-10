@@ -1,5 +1,6 @@
 import { PageHeader, STEPS, Stepper } from "@/app/components/ui";
 import { requireStaffPage } from "@/lib/auth/guard";
+import { features } from "@/lib/config/env";
 import { IntakeForm } from "./intake-form";
 
 export const metadata = { title: "New discharge" };
@@ -15,7 +16,7 @@ export default async function IntakePage() {
     <main className="mx-auto max-w-3xl space-y-6">
       <Stepper steps={STEPS} current={0} />
       <PageHeader eyebrow="Step 1 of 4" title="New discharge" meta={<span>About 1 minute · Aadhaar numbers are removed automatically</span>} />
-      <IntakeForm today={istToday()} />
+      <IntakeForm today={istToday()} wispr={features.wisprStt} />
     </main>
   );
 }

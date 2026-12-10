@@ -19,7 +19,7 @@ The sign-in form is **already filled in with the demo doctor**: just press **Sig
 
 | Role | Email | Password | Can do |
 |---|---|---|---|
-| Doctor + admin | `demo.doctor@example.com` | `Saathi-Doctor-HKJvdS` | Everything: new discharge, approve, discharge card with QR, dashboard |
+| Doctor + admin | `demo.doctor@example.com` | `Saathi-Doctor-HKJvdS` | Everything: new discharge, approve and print the report with its QR, dashboard |
 | Nurse | `demo.nurse@example.com` | `Saathi-Nurse-p9Cieu` | Dashboard, red cases, Mark called, check-ins, approve, card |
 
 ## 🧪 Try it in 3 minutes
@@ -55,7 +55,7 @@ All names, numbers and dates in these files are made up.
 More samples, one per kind of care: dengue (Hindi), malaria, appendix surgery, femur fracture, pregnancy at 32 weeks (Kannada). See [samples/README.md](samples/README.md).
 
 ### 3. Review → approve → card
-The draft opens as a hospital-style discharge summary (℞ table with 1-0-1 dosing). Click **Approve plan**, then **Print discharge card**, then **Create card**: you get a QR code that opens WhatsApp with the join code typed in.
+The draft opens as a hospital-style discharge summary (℞ table with 1-0-1 dosing). Click **Approve & print report**: the plan is approved and the report prints with a WhatsApp QR on it (one paper for the family). The QR opens WhatsApp with the join code typed in.
 
 ### 4. On WhatsApp
 Each patient gets **check-in questions for their own condition** (a dengue patient is asked about bleeding gums and vomiting, a fracture patient about numbness and swelling, a pregnancy about the baby's movement). Anytime, send **SUMMARY** to hear the discharge summary read aloud in your language, or **LANGUAGE** (or just "Tamil", "ಕನ್ನಡ") to switch language mid-conversation.

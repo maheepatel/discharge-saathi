@@ -36,7 +36,7 @@ const T: Record<Language, Pack> = {
     notApproved: "⏳ आपकी देखभाल योजना अभी *अस्पताल में तैयार* हो रही है।\nतैयार होते ही हम संदेश भेजेंगे।",
     voiceFailed: "🎙️ माफ़ कीजिए, आवाज़ साफ़ नहीं सुनाई दी।\nकृपया *फिर से बोलिए* या *लिखकर* भेजिए।",
     linked: "✅ *जुड़ गए!* अब {h} से आपको देखभाल संदेश मिलेंगे।",
-    badCode: "यह कोड काम नहीं कर रहा (पुराना या पहले इस्तेमाल हो चुका)।\nकृपया वार्ड डेस्क से *नया कार्ड* लें।",
+    badCode: "यह कोड काम नहीं कर रहा (पुराना या पहले इस्तेमाल हो चुका)।\nकृपया वार्ड डेस्क से *नया QR* लें।",
     labels: { medicines: "💊 आपकी दवाइयाँ", warn: "⚠️ अस्पताल को फ़ोन करें अगर", follow: "📅 अगली जाँच", emergency: "🚑 इमरजेंसी: *108*", table: ["दवा", "खुराक", "सु-दो-रा", "दिन"] },
   },
   "ta-IN": {
@@ -51,7 +51,7 @@ const T: Record<Language, Pack> = {
     notApproved: "⏳ உங்கள் பராமரிப்புத் திட்டம் *மருத்துவமனையில் தயாராகிறது*.\nதயாரானதும் செய்தி அனுப்புவோம்.",
     voiceFailed: "🎙️ மன்னிக்கவும், குரல் தெளிவாக இல்லை.\n*மீண்டும் சொல்லுங்கள்* அல்லது *எழுதி* அனுப்புங்கள்.",
     linked: "✅ *இணைக்கப்பட்டது!* இனி {h} இலிருந்து பராமரிப்புச் செய்திகள் வரும்.",
-    badCode: "இந்தக் குறியீடு வேலை செய்யவில்லை.\nவார்டு மேசையில் *புதிய அட்டை* பெறுங்கள்.",
+    badCode: "இந்தக் குறியீடு வேலை செய்யவில்லை.\nவார்டு மேசையில் *புதிய QR* பெறுங்கள்.",
     labels: { medicines: "💊 உங்கள் மருந்துகள்", warn: "⚠️ மருத்துவமனையை அழையுங்கள்", follow: "📅 அடுத்த பரிசோதனை", emergency: "🚑 அவசரம்: *108*", table: ["மருந்து", "அளவு", "கா-ம-இ", "நாள்"] },
   },
   "kn-IN": {
@@ -66,7 +66,7 @@ const T: Record<Language, Pack> = {
     notApproved: "⏳ ನಿಮ್ಮ ಆರೈಕೆ ಯೋಜನೆ *ಆಸ್ಪತ್ರೆಯಲ್ಲಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ*.\nಸಿದ್ಧವಾದ ತಕ್ಷಣ ಸಂದೇಶ ಕಳುಹಿಸುತ್ತೇವೆ.",
     voiceFailed: "🎙️ ಕ್ಷಮಿಸಿ, ಧ್ವನಿ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ.\n*ಮತ್ತೆ ಹೇಳಿ* ಅಥವಾ *ಬರೆದು* ಕಳುಹಿಸಿ.",
     linked: "✅ *ಜೋಡಿಸಲಾಗಿದೆ!* ಇನ್ನು {h} ಇಂದ ಆರೈಕೆ ಸಂದೇಶಗಳು ಬರುತ್ತವೆ.",
-    badCode: "ಈ ಕೋಡ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ.\nವಾರ್ಡ್ ಡೆಸ್ಕ್‌ನಲ್ಲಿ *ಹೊಸ ಕಾರ್ಡ್* ಪಡೆಯಿರಿ.",
+    badCode: "ಈ ಕೋಡ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ.\nವಾರ್ಡ್ ಡೆಸ್ಕ್‌ನಲ್ಲಿ *ಹೊಸ QR* ಪಡೆಯಿರಿ.",
     labels: { medicines: "💊 ನಿಮ್ಮ ಔಷಧಿಗಳು", warn: "⚠️ ಆಸ್ಪತ್ರೆಗೆ ಕರೆ ಮಾಡಿ", follow: "📅 ಮುಂದಿನ ತಪಾಸಣೆ", emergency: "🚑 ತುರ್ತು: *108*", table: ["ಔಷಧಿ", "ಪ್ರಮಾಣ", "ಬೆ-ಮ-ರಾ", "ದಿನ"] },
   },
   "en-IN": {
@@ -77,11 +77,11 @@ const T: Record<Language, Pack> = {
     green: "✅ *Thank you! Everything looks fine.*\n\n• Keep taking your medicines on time\n• Keep the stitches clean and dry\n\nWe'll check in again on the next day.",
     amber: "🟠 *Thank you.*\n\nThe nurse will look at your answers and *call if needed*.",
     red: "🔴 *The nurse will call you within 2 hours.*\n\nCall *108 now* if there is:\n• Trouble breathing\n• Heavy bleeding\n• Fainting",
-    unknown: "This number isn't linked to a discharge.\nPlease get your *discharge card* from the ward desk and scan its QR.",
+    unknown: "This number isn't linked to a discharge.\nPlease scan the QR on your *discharge report*, or ask the ward desk for it.",
     notApproved: "⏳ Your care plan is still being *prepared at the hospital*.\nWe'll message you when it's ready.",
     voiceFailed: "🎙️ Sorry, the voice note wasn't clear.\nPlease *say it again* or *type it*.",
     linked: "✅ *You're connected!* {h} will send your care messages here.",
-    badCode: "This code doesn't work (old or already used).\nPlease get a *new card* from the ward desk.",
+    badCode: "This code doesn't work (old or already used).\nPlease ask the ward desk for a *new QR*.",
     labels: { medicines: "💊 Your medicines", warn: "⚠️ Call the hospital if", follow: "📅 Next check-up", emergency: "🚑 Emergency: *108*", table: ["Medicine", "Dose", "M-A-N", "Days"] },
   },
 };

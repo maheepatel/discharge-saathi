@@ -24,6 +24,18 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 10 Dec 2026: one paper with the QR, faster dictation, WhatsApp queue, Wispr in the browser, audit
+- **Independent audit:** `docs/AUDIT.md` covers architecture, security, scaling, reliability, cost per patient (~₹26, could be ~₹13-15) and a roadmap. **Read its two Critical items:** (1) the live login is prefilled with a real admin account; (2) red flags escalate only while a dashboard is open.
+- **One step instead of three:** the review page's **Approve & print report** approves the plan, issues the join code and prints ONE report with the WhatsApp QR on it (`app/(staff)/confirm/[patientId]/report-print.tsx`). Approved plans show **Print report with QR** / **New QR + print**. `/card/<id>` now redirects to the report. A new print voids older unused codes in real mode too (was demo only; uses the admin client because staff have no UPDATE policy on `join_codes`).
+- **Faster dictation:** typed or dictated text uses `reasoning_effort: "minimal"` (measured on gpt-5-mini: 7-8 s → 4-5 s, same fields on two test dictations). gpt-5-nano was 2 s but invented a duration and dropped dates, so not used. Scans and PDFs keep the configured effort.
+- **WhatsApp inbound queue** (`lib/agent/inbound-queue.ts`, migration **0007_inbound_queue.sql**): the webhook saves every message first (Meta message id = key, so retries and second servers never double-handle), answers 503 if the database is down (Meta retries), then works through the queue. OpenAI/Sarvam/DB down → message stays pending and is retried 1 min → 5 min → 15 min → 1 h → 6 h (6 tries; the last try falls back to a polite reply). Retries also run from the dashboard's 30 s poll and the daily cron. After the first reply goes out nothing is retried (`ctx.commit()`), so no double replies. Text is cleared once handled; rows deleted after 7 days. Without the table (or in demo mode) the same queue runs in memory.
+- **Repeat messages:** "Hi" (any language) or the same START code from one phone within 10 minutes gets one reply. START with an already-used code from the same phone now says "connected" instead of "code doesn't work". Emergency words are never skipped.
+- **Wispr Flow in the website:** "Speak with Wispr" mic on New discharge (shown only when `WISPR_API_KEY` is set). Browser records 16 kHz WAV (max 2 min) → `POST /api/intake/transcribe` → Wispr REST API with the server-side key → text into the box (voice commands still submit). Key is not set yet; get one from Wispr's developer platform.
+- **Benefits Q&A on WhatsApp:** PM-JAY / insurance / records / pharmacy questions are routed by code (`lib/benefits/intent.ts`) to the reviewed answers in `content/benefits/benefits.json`.
+- **Demo mode:** patients now include dengue and appendix surgery, a red and an amber flag are seeded, the "Simulate family reply" tool is back (demo mode only) and uses the patient's own rulebook (was hard-coded to C-section); new "Dengue: gum bleeding" scenario.
+- **Owner to do:** run `supabase/migrations/0007_inbound_queue.sql` (and 0006 if not yet) in Supabase → SQL Editor. Add `WISPR_API_KEY` in `.env.local` and Vercel to turn on the in-page mic.
+- Tests: 362.
+
 ## 10 Dec 2026: daily reminder job back on
 - Owner asked to turn WhatsApp reminders back on. Restored the cron in `vercel.json` (`/api/cron/checkins`, `30 3 * * *` UTC = 09:00 IST). Each phone still gets at most one check-in, one medicine and one visit reminder per run.
 - To stop again: set `MESSAGING_PAUSED=true` in Vercel and redeploy or empty the crons list.

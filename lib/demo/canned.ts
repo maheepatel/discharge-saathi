@@ -10,6 +10,8 @@ export type DemoScenario = {
   transcript: string;
   answers: CheckinAnswers;
   expected: Level;
+  /** Which rulebook the expected level is for (default C-section). */
+  care?: "dengue";
 };
 
 export const DEMO_SCENARIOS: readonly DemoScenario[] = [
@@ -47,6 +49,14 @@ export const DEMO_SCENARIOS: readonly DemoScenario[] = [
     transcript: "Haan woh... pata nahi.",
     answers: {},
     expected: "amber",
+  },
+  {
+    id: "dengue_bleeding",
+    label: "Dengue: gum bleeding",
+    transcript: "Kal se bukhar hai aur masoodon se khoon aa raha hai. Ulti nahi, pet mein dard nahi.",
+    answers: { gumBleeding: true, vomiting: false, abdominalPain: false },
+    expected: "red",
+    care: "dengue",
   },
   {
     id: "emergency",

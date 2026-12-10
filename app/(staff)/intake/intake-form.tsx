@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { WisprMic } from "./wispr-mic";
 import { Icon } from "@/app/components/icons";
 import { goToLoginIfSignedOut } from "@/app/components/session";
 import { Banner, Button, Card, Chip, LoadingOverlay, cx } from "@/app/components/ui";
@@ -61,7 +62,7 @@ function formatSize(bytes: number): string {
   return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function IntakeForm({ today }: { today: string }) {
+export function IntakeForm({ today, wispr }: { today: string; wispr: boolean }) {
   const router = useRouter();
   const [method, setMethod] = useState<Method>("dictate");
   const [text, setText] = useState("");
@@ -111,6 +112,19 @@ export function IntakeForm({ today }: { today: string }) {
     }, 400);
     return () => clearTimeout(timer);
   }, [text, method, today]);
+
+  // New text in the box (typed, pasted, Wispr desktop app or the in-page mic).
+  // Ending with "create draft" / "submit" / "done" / "bas" submits by itself.
+  function acceptText(v: string) {
+    if (v.length - text.length > 25) setVoiceSeen(true);
+    const cmd = VOICE_SUBMIT.exec(v);
+    if (cmd && v.length > 40) {
+      setText(v.slice(0, cmd.index).trimEnd());
+      setTimeout(() => formRef.current?.requestSubmit(), 50);
+      return;
+    }
+    setText(v);
+  }
 
   function setField<K extends keyof Patient>(key: K, value: Patient[K]) {
     touched.current.add(key);
@@ -197,7 +211,7 @@ export function IntakeForm({ today }: { today: string }) {
       <LoadingOverlay
         show={pending !== null}
         title={pending ?? ""}
-        detail="AI is reading the plan and filling the discharge summary. This usually takes 5 to 15 seconds."
+        detail="AI is reading the plan and filling the discharge summary. Dictation usually takes about 5 seconds; a scanned document up to a minute."
       />
       <Card className="p-5">
         <StepTitle n={1} title="Discharge plan" hint="Dictate everything once, or upload the summary" />
@@ -224,8 +238,17 @@ export function IntakeForm({ today }: { today: string }) {
                 Use sample
               </button>
             </div>
+            {wispr ? (
+              <WisprMic
+                disabled={pending !== null}
+                onText={(spoken) => {
+                  acceptText(text ? `${text.trimEnd()} ${spoken}` : spoken);
+                  voiceBox.current?.focus();
+                }}
+              />
+            ) : null}
             <p className="rounded-xl bg-teal-50 px-4 py-3 text-sm text-ink ring-1 ring-inset ring-brand/20">
-              🎙️ <b>Using Wispr Flow?</b> Say everything in one go: name, phone, language, discharge date, medicines, warning signs and follow-up.
+              🎙️ <b>{wispr ? "Speak with Wispr, or use the Wispr Flow app." : "Using Wispr Flow?"}</b> Say everything in one go: name, phone, language, discharge date, medicines, warning signs and follow-up.
               Then end with <b>“create draft”</b>, <b>“submit”</b>, <b>“done”</b> or <b>“bas”</b>: the form fills and submits by itself, no clicking.
             </p>
             <textarea
@@ -236,18 +259,8 @@ export function IntakeForm({ today }: { today: string }) {
               maxLength={30000}
               rows={9}
               value={text}
-              onChange={(e) => {
-                const v = e.target.value;
-                // Wispr Flow (and phone voice typing) drops whole sentences in at once.
-                if (v.length - text.length > 25) setVoiceSeen(true);
-                const cmd = VOICE_SUBMIT.exec(v);
-                if (cmd && v.length > 40) {
-                  setText(v.slice(0, cmd.index).trimEnd());
-                  setTimeout(() => formRef.current?.requestSubmit(), 50);
-                  return;
-                }
-                setText(v);
-              }}
+              // Wispr Flow (and phone voice typing) drops whole sentences in at once.
+              onChange={(e) => acceptText(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                   e.preventDefault();

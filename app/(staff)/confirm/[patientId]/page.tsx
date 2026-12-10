@@ -10,8 +10,8 @@ import { CARE_LABEL, careQuestionsEn, careTypeOf, RULEBOOKS } from "@/lib/agent/
 import { getHospital } from "@/lib/db/hospital";
 import { doseCode } from "@/lib/text/dose-code";
 import { maskPhone } from "@/lib/text/normalize";
-import { ApproveButton } from "./approve-button";
 import { PlanEditor } from "./plan-editor";
+import { ApproveAndPrintButton, PrintReportButton, ReportPrintProvider, ReportQr } from "./report-print";
 
 export const metadata = { title: "Discharge summary" };
 
@@ -40,25 +40,24 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
   const book = RULEBOOKS[care];
 
   return (
+    <ReportPrintProvider patientId={patient.id}>
     <main className="space-y-6">
       <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline print:hidden">
         ← Back to dashboard
       </Link>
-      <Stepper steps={STEPS} current={draft.approved ? 3 : 2} />
+      <div className="print:hidden">
+        <Stepper steps={STEPS} current={draft.approved ? 3 : 2} />
+      </div>
+      <div className="print:hidden">
       <PageHeader
         eyebrow={draft.approved ? "Approved plan" : "Review draft"}
         title={patient.display_name}
         meta={draft.approved ? <Chip tone="green">Approved</Chip> : <Chip tone="amber">Not sent to family</Chip>}
         action={
-          draft.approved ? (
-            <ButtonLink href={`/card/${patient.id}`} kind="secondary">
-              <Icon.File size={18} /> Print discharge card
-            </ButtonLink>
-          ) : draft.hasPlan ? (
-            <ApproveButton patientId={patient.id} />
-          ) : undefined
+          draft.approved ? <PrintReportButton /> : draft.hasPlan ? <ApproveAndPrintButton /> : undefined
         }
       />
+      </div>
 
       {!draft.hasPlan ? (
         <Card className="flex flex-col items-start gap-3 p-6">
@@ -81,10 +80,14 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
           ) : null}
 
           {/* Only a draft can change; the key remounts the form with the saved values. */}
-          {!draft.approved ? <PlanEditor key={JSON.stringify(fields)} patientId={patient.id} fields={fields} /> : null}
+          {!draft.approved ? (
+            <div className="print:hidden">
+              <PlanEditor key={JSON.stringify(fields)} patientId={patient.id} fields={fields} />
+            </div>
+          ) : null}
 
-          <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-            <Card className="overflow-hidden">
+          <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr] print:block">
+            <Card className="overflow-hidden print:rounded-none print:border-0 print:shadow-none">
               <div className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-ink/80 px-5 py-4 sm:px-6">
                 <div>
                   <p className="text-xs font-semibold tracking-widest text-muted uppercase">{hospital}</p>
@@ -204,9 +207,11 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
                   <p className="mt-1">{fields.notes}</p>
                 </div>
               ) : null}
+
+              {draft.approved ? <ReportQr /> : null}
             </Card>
 
-            <Card className="h-fit p-5 xl:sticky xl:top-24">
+            <Card className="h-fit p-5 xl:sticky xl:top-24 print:hidden">
               <details open className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-muted">
                   <Icon.File size={18} /> Original text
@@ -222,6 +227,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
       )}
 
     </main>
+    </ReportPrintProvider>
   );
 }
 

@@ -20,7 +20,8 @@ import { listPatients } from "@/lib/db/queries";
 import { minutesWaiting } from "@/lib/flags/core";
 import { listOpenFlagViews } from "@/lib/flags/flags";
 import type { FlagView } from "@/lib/db/types";
-import { AutoRefresh, CalledButton } from "./live";
+import { AutoRefresh, CalledButton, DemoTools } from "./live";
+import { DEMO_SCENARIOS } from "@/lib/demo/canned";
 import { Walkthrough } from "./walkthrough";
 import { CheckinButton } from "./checkin-button";
 import type { PatientRow, PatientStatus } from "@/lib/db/types";
@@ -108,6 +109,14 @@ export default async function DashboardPage() {
       </section>
 
       <Walkthrough />
+
+      {/* Demo mode only (Docker, no keys): play a family's WhatsApp reply through the real rules. */}
+      {staff.mode === "demo" ? (
+        <DemoTools
+          patients={patients.filter((p) => p.status !== "draft").map((p) => ({ id: p.id, name: p.display_name }))}
+          scenarios={DEMO_SCENARIOS.map((s) => ({ id: s.id, label: s.label }))}
+        />
+      ) : null}
 
       {drafts.length > 0 ? (
         <section aria-labelledby="drafts" className="space-y-3">

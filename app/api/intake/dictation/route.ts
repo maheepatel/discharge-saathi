@@ -25,7 +25,7 @@ export const POST = withRoute(async (req, _ctx: unknown, { requestId }) => {
   const text = stripAadhaar(body.text);
   const today = istToday();
   const heard = extractPatientDetails(text, today);
-  const result = await extractPlan({ kind: "text", text }, { hospitalId: staff.hospitalId, requestId, withPatient: { today } });
+  const result = await extractPlan({ kind: "text", text }, { hospitalId: staff.hospitalId, requestId, withPatient: { today }, fast: true });
 
   const resolved = resolvePatient(
     {

@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { medicineReminder, visitReminder } from "@/lib/agent/reminders";
-import { sendCheckinPrompt, sendToFamily, systemStaff } from "@/lib/agent/whatsapp-agent";
+import { handleInbound, sendCheckinPrompt, sendToFamily, systemStaff } from "@/lib/agent/whatsapp-agent";
+import { drainInbound } from "@/lib/agent/inbound-queue";
 import { PlanFieldsSchema, type PlanFields } from "@/lib/ai/schemas";
 import { daysSinceDischarge, dueCheckinDay } from "@/lib/checkins/schedule";
 import { env } from "@/lib/config/env";
@@ -74,6 +75,8 @@ export const GET = withRoute(async (req, _ctx: unknown, { requestId }) => {
   if (!secret || !given || !same(given, secret)) throw new HttpError(401, "Not allowed.");
 
   if (env.MESSAGING_PAUSED) return Response.json({ ok: true, paused: true });
+  // Family messages still waiting for a retry go first.
+  await drainInbound(handleInbound, { limit: 50 });
   const now = Date.now();
   const todayIst = new Date(now + 5.5 * 3_600_000).toISOString().slice(0, 10);
   const counts = { checkins: 0, medicines: 0, visits: 0 };

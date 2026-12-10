@@ -10,8 +10,8 @@ const KEY = "ds-walkthrough-hidden";
 
 const STEPS = [
   { icon: Icon.Mic, title: "New discharge", text: "Speak the plan with Wispr Flow (or upload a PDF, photo or Excel). End with “create draft”." },
-  { icon: Icon.CheckCircle, title: "Review & approve", text: "Check the ℞ table with 1-0-1 doses, then Approve plan. Nothing reaches the family before this." },
-  { icon: Icon.File, title: "Discharge card", text: "Print discharge card → Create card. The family scans the QR and WhatsApp opens." },
+  { icon: Icon.CheckCircle, title: "Review & approve", text: "Check the ℞ table with 1-0-1 doses, edit if needed. Nothing reaches the family before this." },
+  { icon: Icon.File, title: "Approve & print", text: "One click approves and prints the report with the WhatsApp QR on it. The family scans it and WhatsApp opens." },
   { icon: Icon.Phone, title: "Follow-up", text: "Voice check-ins on days 1, 3, 7, 14. Red answers appear here first: call, then Mark called." },
 ];
 

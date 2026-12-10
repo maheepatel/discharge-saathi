@@ -16,8 +16,8 @@ Last updated 10 Dec 2026. This file alone should be enough to continue in a fres
 ## 2. Where things stand (10 Dec 2026)
 - **Live:** https://discharge-saathi-iota.vercel.app (Vercel auto-deploys `main`). Repo: github.com/maheepatel/discharge-saathi. Work on `part-a`, then push `part-a` and `part-a:main`.
 - **Real Supabase data:** hospital "Sunrise Multi-Speciality Hospital". 9 test patients: 6 `closed` (were linked to the owner's phone), 1 approved, 2 drafts.
-- **Daily 9 AM job is OFF** (`vercel.json` has `"crons": []`). Turn on only when the owner asks.
-- **Owner to do:** run `supabase/migrations/0006_conversations.sql` in Supabase → SQL Editor. Until then check-in progress stays in memory.
+- **Daily 9 AM job is ON** (`vercel.json` runs `/api/cron/checkins` at 03:30 UTC). To stop: `MESSAGING_PAUSED=true` or empty the crons list.
+- **Owner to do:** run `supabase/migrations/0006_conversations.sql` and `0007_inbound_queue.sql` in Supabase → SQL Editor. Until then check-in progress and the inbound queue stay in memory. Read `docs/AUDIT.md` (two Critical items).
 - Tests: 335 passing. Last commit: `2ea5411`.
 
 ## 3. Hard rules (never break)
@@ -51,7 +51,7 @@ Next.js 16 (App Router, Turbopack, `proxy.ts` instead of middleware; read `node_
 - Demo logins: `demo.doctor@example.com` (role admin, labelled "Doctor + admin") and `demo.nurse@example.com`. Passwords in README / `lib/demo/logins.ts`.
 
 ### 6.2 New discharge (intake) — `app/(staff)/intake/*`
-- **Dictate:** one autofocused box. Wispr Flow fills it; live "Heard" chips show name, phone, language, date read from the words (`lib/intake/patient-details.ts`). Ending with "create draft / submit / done / bas" submits by itself.
+- **Dictate:** one autofocused box. Wispr Flow fills it; live "Heard" chips show name, phone, language, date read from the words (`lib/intake/patient-details.ts`). Ending with "create draft / submit / done / bas" submits by itself. Or the in-page **Speak with Wispr** mic (needs `WISPR_API_KEY`): browser 16 kHz WAV → `POST /api/intake/transcribe` → Wispr REST (`lib/speech/wispr.ts`). Dictation extraction runs with `reasoning_effort: minimal` (~4-5 s).
 - `POST /api/intake/dictation` → `extractPlan` (`lib/ai/extract-plan.ts`) → `sanitizePlanFields` (`lib/ai/schemas.ts`: real dates, length limits, no Aadhaar; anything dropped goes to `uncertain`) → `createDraft` (`lib/db/plans.ts`). About 8 s.
 - **Upload** PDF/Word/photo: `POST /api/intake/upload` → Sarvam Vision OCR (`lib/ocr/sarvam-vision.ts`) or mammoth for DOCX → same extraction. Photos shrunk in the browser (Vercel 4.5 MB limit).
 - **Excel/CSV list:** `POST /api/intake/excel` → many patients at once, plan added later.
@@ -63,14 +63,14 @@ Next.js 16 (App Router, Turbopack, `proxy.ts` instead of middleware; read `node_
 - **Edit plan** (`plan-editor.tsx` → `PUT /api/plans/[id]` → `lib/db/edit-plan.ts`): staff only, draft only (409 once approved). Medicines, procedure, follow-up date/place, care lists, notes. Cleaned like AI output, clears `uncertain`, audit row `plan_edited`.
 - **Approve** (`POST /api/plans/[id]/approve` → `lib/db/approve.ts`): needs at least one medicine; sets `approved_by/at`, patient → `approved`, audit row. Idempotent.
 
-### 6.4 Discharge card and QR — `app/(staff)/card/[patientId]/*`
-- After approval: printable card. `POST /api/patients/[id]/card` issues a single-use join code (hash stored only, 14 days; `issueJoinCode` in `lib/stubs/part-b.ts`).
+### 6.4 One report with the QR — `app/(staff)/confirm/[patientId]/report-print.tsx`
+- **Approve & print report** (one click): approve → `POST /api/patients/[id]/card` issues a single-use join code (hash stored only, 14 days; `issueJoinCode` in `lib/stubs/part-b.ts`, voids older unused codes) → the QR block appears inside the discharge report → print dialog. One paper for the family. Reprint = new code. `/card/<id>` redirects here.
 - QR = `wa.me/<hospital WhatsApp>?text=START <code>`. The family just presses send.
 
 ### 6.5 WhatsApp agent — `lib/agent/whatsapp-agent.ts` (`handleInbound`)
-Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsapp-signature.ts`), then one message → one reply, in this order:
-1. `MESSAGING_PAUSED=true` → ignore everything.
-2. Duplicate message id → ignore.
+Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsapp-signature.ts`), saves each message to the **inbound queue** (`lib/agent/inbound-queue.ts`, table `inbound_messages`, 0007; 503 if the DB is down so Meta retries), then drains it: same message id once; "Hi"/same START code from one phone within 10 min answered once; a service down before the first reply (`RetryLater` before `ctx.commit()`) → retried 1 min…6 h, 6 tries; drained also by the dashboard poll and the cron. Then one message → one reply, in this order:
+1. `MESSAGING_PAUSED=true` → ignore everything (queue left pending).
+2. Duplicate message id → ignore (queue primary key).
 3. **START <code>** → `redeemJoinCode` links the phone (`patient_contacts`, opt-in time set), sends welcome + help, the medicine table (`lib/agent/plan-message.ts`) and the first check-in question.
 4. Find the patient by phone (own number or linked contact; newest non-closed patient).
 5. **STOP** (STOP / band karo / बंद करो / Tamil / Kannada) → opt-out for every patient that phone belongs to; reply in their language with 108 advice.
@@ -92,7 +92,7 @@ Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsa
 ### 6.7 Follow-ups and reminders
 - Check-in days 1, 3, 7, 14 (`lib/checkins/schedule.ts`; DB allows only these).
 - **Manual:** dashboard "Send day N" → `POST /api/checkins/[patientId]/trigger` → `sendCheckinPrompt`.
-- **Daily job** `GET /api/cron/checkins` (header `Authorization: Bearer <CRON_SECRET>`; currently not scheduled): due check-in + today's medicines grouped morning/afternoon/night + doctor-visit reminder the day before and on the day (`lib/agent/reminders.ts`). Newest patient first; **each phone gets at most one of each kind per run**; phones that sent STOP are skipped (`recipients()`).
+- **Daily job** `GET /api/cron/checkins` (header `Authorization: Bearer <CRON_SECRET>`; scheduled daily 09:00 IST; also retries queued inbound messages): due check-in + today's medicines grouped morning/afternoon/night + doctor-visit reminder the day before and on the day (`lib/agent/reminders.ts`). Newest patient first; **each phone gets at most one of each kind per run**; phones that sent STOP are skipped (`recipients()`).
 - WhatsApp allows free-form messages only within 24 h of the family's last message. Outside that, approved templates are needed (not built yet).
 
 ### 6.8 Flags, escalation, SMS

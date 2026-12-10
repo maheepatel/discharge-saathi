@@ -1,5 +1,4 @@
 import { z } from "zod";
-import rulebookJson from "@/content/rules/c-section.json";
 import { env } from "@/lib/config/env";
 import { dueCheckinDay } from "@/lib/checkins/schedule";
 import { getPatient, insertCheckin, sentCheckinDays } from "@/lib/db/checkins";
@@ -11,9 +10,10 @@ import { parseJsonBody } from "@/lib/http/parse-body";
 import { rateLimit } from "@/lib/http/rate-limit";
 import { requireStaff } from "@/lib/http/require-staff";
 import { detectEmergency } from "@/lib/triage/emergency";
-import { parseRulebook, triage } from "@/lib/triage/rules-engine";
+import { triage } from "@/lib/triage/rules-engine";
+import { careTypeOf, RULEBOOKS } from "@/lib/agent/care";
+import { PlanFieldsSchema } from "@/lib/ai/schemas";
 
-const book = parseRulebook(rulebookJson);
 const Body = z.object({ patientId: z.uuid(), scenario: z.enum(DEMO_SCENARIO_IDS) }).strict();
 
 // DEMO ONLY: pretend the family answered a check-in with a recorded reply,
@@ -37,6 +37,10 @@ export const POST = withRoute(async (req, _ctx: unknown, { requestId }) => {
   const ins = await insertCheckin(staff, patient, day);
   const checkin = demoStore().checkins.find((c) => c.patient_id === patient.id && c.day === day);
 
+  // The patient's own rulebook (dengue, surgery, C-section, ...), as on WhatsApp.
+  const plan = demoStore().plans.filter((p) => p.patient_id === patient.id).at(-1);
+  const fields = PlanFieldsSchema.safeParse(plan?.fields);
+  const book = RULEBOOKS[careTypeOf(patient.procedure, fields.success ? fields.data : null, plan?.raw_text)];
   const emergency = detectEmergency(s.transcript).emergency;
   const result = triage(book, s.answers, { emergency, finalAttempt: true });
   if (result.status !== "complete") throw new HttpError(500, "Triage did not complete.");

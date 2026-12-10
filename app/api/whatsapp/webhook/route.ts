@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
 import { env } from "@/lib/config/env";
 import { WebhookSchema, handleInbound, type Inbound } from "@/lib/agent/whatsapp-agent";
+import { drainInbound, enqueue } from "@/lib/agent/inbound-queue";
 import { verifyWhatsAppSignature } from "@/lib/channels/whatsapp-signature";
 import { waIdToE164 } from "@/lib/channels/whatsapp";
 import { clientIp } from "@/lib/http/client-ip";
@@ -20,8 +21,9 @@ export function GET(req: Request) {
   return new Response("Forbidden", { status: 403 });
 }
 
-// Inbound messages. Signature over the RAW body first (T1); answer 200 fast
-// and do the slow work (speech, AI, replies) after the response.
+// Inbound messages. Signature over the RAW body first (T1). Each message is
+// saved to the inbound queue before we answer 200; the slow work (speech, AI,
+// replies) runs after the response and is retried if a service is down.
 export async function POST(req: Request) {
   try {
     rateLimit("webhook", clientIp(req.headers));
@@ -49,15 +51,14 @@ export async function POST(req: Request) {
         else if ((m.type === "audio" || m.type === "voice") && m.audio) inbound.push({ id: m.id, fromE164: waIdToE164(m.from), audioId: m.audio.id });
       }
     }
+  // Database down: answer 500 so Meta delivers the webhook again later
+  // (Meta keeps retrying for days), instead of losing the message.
+  if (!(await enqueue(inbound))) return new Response("Try again", { status: 503 });
+
+  // Handle these (and any earlier message whose retry is due) after answering.
   after(async () => {
-    for (const m of inbound) {
-      const requestId = crypto.randomUUID();
-      try {
-        await handleInbound(m, requestId);
-      } catch (err) {
-        log.error("wa_handle_failed", { requestId, name: err instanceof Error ? err.name : "unknown" });
-      }
-    }
+    const r = await drainInbound(handleInbound);
+    if (r.retry || r.failed || r.skipped) log.info("wa_queue_drained", r);
   });
   return new Response("ok", { status: 200 });
 }

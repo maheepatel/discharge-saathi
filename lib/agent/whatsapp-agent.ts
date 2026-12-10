@@ -5,6 +5,10 @@ import { MODEL, type Language } from "@/lib/config/constants";
 import { askMessage, careTypeOf, RULEBOOKS, startMessage, type CareType } from "@/lib/agent/care";
 import { helpText, languageIntent, languageSetText, LANGUAGE_MENU, noPlanText, stoppedText, summaryEnglish, summaryTitle, translatedNote, wantsStop, wantsSummary } from "@/lib/agent/conversation";
 import { completeOpenCheckin, getConvo, getLangMenuAt, saveConvo, setLangMenuAt } from "@/lib/agent/convo-store";
+import { RetryLater, type HandleCtx, type QueuedMessage } from "@/lib/agent/inbound-queue";
+import benefitsJson from "@/content/benefits/benefits.json";
+import { benefitIntent } from "@/lib/benefits/intent";
+import { lookupBenefit, parseBenefitsTable } from "@/lib/benefits/lookup";
 import { openaiStructured } from "@/lib/ai/openai";
 import { AnswerExtractionSchema, nextTurn, toCheckinAnswers, type Conversation } from "@/lib/agent/checkin-agent";
 import { agentText, speakable, type AgentKey } from "@/lib/agent/messages";
@@ -32,11 +36,10 @@ import { detectEmergency } from "@/lib/triage/emergency";
 // LANGUAGE switches the language (remembered).
 
 const CONVO_TTL_MS = 6 * 60 * 60 * 1000;
-const g = globalThis as typeof globalThis & { __dsSeen?: Set<string> };
-const seen = (g.__dsSeen ??= new Set()); // webhook retries: process each message id once
+const BENEFITS = parseBenefitsTable(benefitsJson);
 const freshConvo = (): Conversation => ({ answers: {}, asks: 1, startedAt: Date.now(), done: false });
 
-export type Inbound = { id: string; fromE164: string; text?: string; audioId?: string };
+export type Inbound = QueuedMessage;
 
 type Found = { patient: PatientRow; hospitalName: string; approved: boolean; plan: unknown; rawText: string | null };
 
@@ -51,9 +54,11 @@ async function findPatient(phone: string): Promise<Found | null> {
   }
   const db = createSupabaseAdminClient();
   if (!db) return null;
-  const { data: contacts } = await db.from("patient_contacts").select("patient_id").eq("phone_e164", phone).limit(20);
+  const { data: contacts, error: contactsError } = await db.from("patient_contacts").select("patient_id").eq("phone_e164", phone).limit(20);
+  // Database down: try again later rather than treat a family as a stranger.
+  if (contactsError) throw new RetryLater("db_contacts");
   const ids = (contacts ?? []).map((c) => c.patient_id as string);
-  const { data } = await db
+  const { data, error: patientError } = await db
     .from("patients")
     .select("id, hospital_id, display_name, phone_e164, language, procedure, discharge_date, status, hospitals(name)")
     .or(ids.length ? `phone_e164.eq.${phone},id.in.(${ids.join(",")})` : `phone_e164.eq.${phone}`)
@@ -61,6 +66,7 @@ async function findPatient(phone: string): Promise<Found | null> {
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (patientError) throw new RetryLater("db_patient");
   if (!data) return null;
   const { hospitals, ...row } = data as typeof data & { hospitals?: { name?: string } | null };
   const patient = PatientRowSchema.parse(row);
@@ -125,7 +131,8 @@ async function extractAnswers(transcript: string, requestId: string) {
   });
   if (!r.ok) {
     log.warn("answer_extract_failed", { requestId, reason: r.reason });
-    return {};
+    // OpenAI down or rate-limited: null lets the caller queue a retry.
+    return r.reason === "api_error" || r.reason === "rate_limited" ? null : {};
   }
   return toCheckinAnswers(r.data);
 }
@@ -257,33 +264,43 @@ export const systemStaff = (p: PatientRow): StaffContext => ({
   displayName: "WhatsApp agent",
 });
 
-export async function handleInbound(msg: Inbound, requestId: string): Promise<void> {
+/**
+ * One queued message → one reply. Runs from the inbound queue
+ * (lib/agent/inbound-queue.ts): throwing RetryLater before ctx.commit() puts
+ * the message back for a later try (a service is down); after commit nothing
+ * is retried, so a family never gets the same reply twice.
+ */
+export async function handleInbound(msg: Inbound, requestId: string, ctx: HandleCtx = { final: true, commit: () => {} }): Promise<void> {
   // Off switch: no replies and no paid speech/AI calls while messaging is paused.
   if (env.MESSAGING_PAUSED) {
     log.info("wa_paused_ignored", { requestId });
     return;
   }
-  if (seen.has(msg.id)) return;
-  seen.add(msg.id);
-  if (seen.size > 5000) seen.clear();
 
-  // QR on the discharge card opens WhatsApp with "START <code>": link this phone.
+  // QR on the discharge report opens WhatsApp with "START <code>": link this phone.
   const start = /^\s*start\s+([A-Z0-9]{8})\b/i.exec(msg.text ?? "");
   if (start?.[1]) {
-    const patientId = await redeemJoinCode(start[1], msg.fromE164, env.DEMO_MODE);
-    if (!patientId) {
+    const redeemed = await redeemJoinCode(start[1], msg.fromE164, env.DEMO_MODE);
+    ctx.commit();
+    if (!redeemed) {
       await sendText(msg.fromE164, `${agentText("en-IN", "badCode", "")}\n${agentText("hi-IN", "badCode", "")}`, requestId);
       return;
     }
     const linked = await findPatient(msg.fromE164);
     if (!linked) return;
     const lang0 = linked.patient.language;
+    if (redeemed.already) {
+      // Same code sent again later (already linked to this phone): confirm once, don't restart.
+      await sendText(msg.fromE164, `${agentText(lang0, "linked", linked.hospitalName)}\n\n${helpText(lang0)}`, requestId);
+      log.info("wa_code_already_linked", { requestId });
+      return;
+    }
     await sendText(msg.fromE164, `${agentText(lang0, "linked", linked.hospitalName)}\n\n${helpText(lang0)}`, requestId);
     const fields = fieldsOf(linked.plan);
     if (linked.approved && fields) await sendText(msg.fromE164, planMessage(fields, lang0, linked.hospitalName), requestId);
     await saveConvo(linked.patient.id, freshConvo());
     await say(msg.fromE164, lang0, startMessage(lang0, linked.hospitalName, careOf(linked)), requestId, "start");
-    log.info("wa_linked_by_code", { requestId, patientId });
+    log.info("wa_linked_by_code", { requestId, patientId: redeemed.patientId });
     return;
   }
 
@@ -291,6 +308,7 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
 
   // STOP: no more messages to this phone, for every patient it is linked to.
   if (wantsStop(msg.text ?? "")) {
+    ctx.commit();
     const patients = await optOut(msg.fromE164);
     if (found) await sendText(msg.fromE164, stoppedText(found.patient.language), requestId);
     log.info("wa_opted_out", { requestId, patients });
@@ -299,6 +317,7 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
 
   if (!found) {
     // A stranger learns nothing; English + Hindi so anyone can read it.
+    ctx.commit();
     await sendText(msg.fromE164, `${agentText("en-IN", "unknown", "")}\n${agentText("hi-IN", "unknown", "")}`, requestId);
     log.info("wa_unknown_sender", { requestId });
     return;
@@ -311,11 +330,13 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
   const menuOpen = Date.now() - (await getLangMenuAt(patient.id)) < 10 * 60 * 1000;
   const typedLang = typed ? languageIntent(typed, menuOpen) : null;
   if (typedLang === "menu") {
+    ctx.commit();
     await setLangMenuAt(patient.id, Date.now());
     await sendText(msg.fromE164, LANGUAGE_MENU, requestId);
     return;
   }
   if (typedLang) {
+    ctx.commit();
     await setLangMenuAt(patient.id, null);
     await setLanguage(patient, typedLang);
     await say(msg.fromE164, typedLang, languageSetText(typedLang), requestId, "language");
@@ -323,6 +344,7 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
     return;
   }
   if (!found.approved) {
+    ctx.commit();
     await reply(msg.fromE164, lang, "notApproved", hospitalName, requestId);
     return;
   }
@@ -332,7 +354,11 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
   if (msg.audioId) {
     const media = await downloadMedia(msg.audioId);
     transcript = media ? ((await speechToText(media.bytes, media.mime, lang, requestId)) ?? "") : "";
+    // Sarvam or Meta's media server may be down: try again later, and only
+    // on the last try ask the family to repeat the voice note.
+    if (!transcript && !ctx.final) throw new RetryLater(media ? "stt" : "media_download");
     if (!transcript) {
+      ctx.commit();
       await reply(msg.fromE164, lang, "voiceFailed", hospitalName, requestId);
       return;
     }
@@ -342,12 +368,23 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
   // LANGUAGE (spoken, e.g. "Tamil") and SUMMARY ("what did my summary say?") work any time.
   const spokenLang = msg.audioId ? languageIntent(transcript, menuOpen) : null;
   if (spokenLang && spokenLang !== "menu") {
+    ctx.commit();
     await setLanguage(patient, spokenLang);
     await say(msg.fromE164, spokenLang, languageSetText(spokenLang), requestId, "language");
     return;
   }
   if (wantsSummary(transcript)) {
+    ctx.commit();
     await sendSummary(msg.fromE164, found, lang, requestId);
+    return;
+  }
+  // Billing / scheme questions (PM-JAY, insurance, records): the reviewed
+  // answer from content/benefits, never a model's words. Emergencies first.
+  const benefit = detectEmergency(transcript).emergency ? null : benefitIntent(transcript);
+  if (benefit) {
+    ctx.commit();
+    await say(msg.fromE164, lang, lookupBenefit(BENEFITS, benefit, lang).text, requestId, "benefit");
+    log.info("wa_benefit_answered", { requestId, intent: benefit });
     return;
   }
   const care = careOf(found);
@@ -357,7 +394,12 @@ export async function handleInbound(msg: Inbound, requestId: string): Promise<vo
   let convo = await getConvo(patient.id);
   const stale = !convo || convo.done || Date.now() - convo.startedAt > CONVO_TTL_MS;
   const emergency = detectEmergency(transcript).emergency;
-  const answers = await extractAnswers(transcript, requestId);
+  const extracted = await extractAnswers(transcript, requestId);
+  // OpenAI down: retry later. An emergency never waits: the rules still see
+  // the emergency words, so it goes ahead with no answers on the form.
+  if (extracted === null && !emergency && !ctx.final) throw new RetryLater("openai");
+  const answers = extracted ?? {};
+  ctx.commit();
   if (stale && !emergency && Object.keys(answers).length === 0) {
     await saveConvo(patient.id, freshConvo());
     await say(msg.fromE164, lang, startMessage(lang, hospitalName, care), requestId, "start");

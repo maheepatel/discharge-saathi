@@ -65,7 +65,10 @@ function sourceBlock(input: ExtractionInput): Anthropic.ContentBlockParam {
 
 export async function extractPlan(
   input: ExtractionInput,
-  ctx: { hospitalId: string; requestId: string; withPatient?: { today: string } },
+  // fast: spoken dictation is short, clean text. Minimal reasoning halves the
+  // wait (measured 7-8 s -> 4-5 s on gpt-5-mini, same fields on 2 test
+  // dictations). Scans and PDFs keep the configured effort.
+  ctx: { hospitalId: string; requestId: string; withPatient?: { today: string }; fast?: boolean },
 ): Promise<ExtractionResult> {
   // No model key: the keyword reader (text only). With a key, AI runs even in
   // demo mode, because demo data is made up.
@@ -80,7 +83,7 @@ export async function extractPlan(
     return { ok: false, fields: emptyPlanFields(), reason: "quota" };
   }
 
-  if (provider === "openai") return extractWithOpenAI(input, ctx.requestId, ctx.withPatient);
+  if (provider === "openai") return extractWithOpenAI(input, ctx.requestId, ctx.withPatient, ctx.fast && input.kind === "text");
   const schema = ctx.withPatient ? IntakeExtractionSchema : PlanFieldsSchema;
 
   try {
@@ -134,7 +137,12 @@ function openaiParts(input: ExtractionInput): OpenAIContentPart[] {
   }
 }
 
-async function extractWithOpenAI(input: ExtractionInput, requestId: string, withPatient?: { today: string }): Promise<ExtractionResult> {
+async function extractWithOpenAI(
+  input: ExtractionInput,
+  requestId: string,
+  withPatient?: { today: string },
+  fast = false,
+): Promise<ExtractionResult> {
   const apiKey = env.OPENAI_API_KEY;
   if (!apiKey) return { ok: false, fields: emptyPlanFields(), reason: "no_key" };
   const r = await openaiStructured({
@@ -146,7 +154,7 @@ async function extractWithOpenAI(input: ExtractionInput, requestId: string, with
     user: openaiParts(input),
     maxTokens: MODEL.maxTokens,
     timeoutMs: MODEL.timeoutMs,
-    reasoningEffort: env.OPENAI_REASONING_EFFORT,
+    reasoningEffort: fast ? "minimal" : env.OPENAI_REASONING_EFFORT,
   });
   if (!r.ok) {
     log.error("ai_extract_failed", { requestId, provider: "openai", reason: r.reason, status: r.status ?? 0 });
