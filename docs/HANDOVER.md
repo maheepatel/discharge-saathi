@@ -1,110 +1,167 @@
-# HANDOVER: read this first (for any new chat, model or developer)
+# HANDOVER: start every new session here
 
-Last updated 30 Nov 2026. Repo: https://github.com/maheepatel/discharge-saathi (branches `main` = `part-a`; `part-b` = teammate, unused so far). Local folder: `D:\Vibe coing apps\discharge-saathi`.
+Last updated 10 Dec 2026. This file alone should be enough to continue in a fresh session. Read only the sections you need; open other docs only when a section points to them.
 
-## 1. What it is
-**Discharge-Saathi**: a voice-first follow-up assistant for Indian hospitals, starting with C-section mothers. Built for Scaler × Wispr Flow "India Runs on Voice", Round 2 (deadline 30 Nov 2026, 11:59 PM).
-- The doctor dictates the discharge plan once (Wispr Flow).
-- AI turns it into a strict form, and a nurse approves it.
-- The family gets WhatsApp voice notes and check-ins on days 1, 3, 7 and 14 in Hindi, Tamil, Kannada or English.
-- Clinician-signed rules **in code** (never the AI) mark red, amber or green.
-- The nurse dashboard shows red first; a red case not called in 2 h escalates.
+**Start a new session with:** "Read `docs/HANDOVER.md`, then the top entry of `docs/DEVLOG.md`. Then [your task]."
 
-## 2. Hard rules (from the owner, never break)
-1. **Never commit keys or env files.** Only `.env.example`, with empty values. `.githooks/pre-commit` enforces this (`git config core.hooksPath .githooks`).
-2. **Only the owner (maheepatel) and one teammate are git authors.** No `Co-Authored-By` or "generated with" lines (the hook blocks them).
-3. **Security first:**
-   - Deny by default.
-   - No personal or health data in logs.
-   - No Aadhaar numbers anywhere (`stripAadhaar`).
-   - Secrets server-only.
-4. The AI never makes a safety decision. Nothing reaches a family before a nurse approves.
-5. Ask the owner before adding any npm package.
-6. Push only to `part-a` (owner) or `part-b` (teammate). `main` is updated by fast-forward when told.
-7. **Record every change and decision in `docs/DEVLOG.md`** (newest first, with commit hash) and lasting decisions in `docs/DECISIONS.md`.
-8. Wispr Flow is the main input. Keep the UI scannable (chips, cards, numbers), not paragraphs. Responsive. Consistent kit (`app/components/ui.tsx`).
-9. Run `pnpm verify` (lint + typecheck + 270 tests) and `pnpm build`, and check in the browser, before calling anything done.
+---
 
-## 3. How to run
-- **Docker:** `docker compose up --build` → http://localhost:3000 (no keys needed: demo mode).
-- **Dev:** `pnpm install`, then `pnpm dev` → http://localhost:3000. Demo login: the sign-in form is prefilled with the demo doctor (`lib/demo/logins.ts`); works with `DEMO_MODE=true` too.
-- **Real mode:** `.env.local` with `DEMO_MODE=false` plus keys (see the README table). Owner's real setup:
-  - Supabase project (Mumbai), migrations 0001–0005 applied.
-  - Hospital "Sunrise Multi-Speciality Hospital", owner = admin.
-  - Google sign-in; WhatsApp test number +1 555 182 6105 (token verified).
-- **Admin:** `pnpm admin hospital|staff|list` (see `scripts/admin.mjs`, `docs/GO_LIVE.md`).
-- **Claude's preview** runs on port 5340 with `NEXT_DIST_DIR=.next-preview` and `DEMO_MODE=true` (set in `D:\Vibe coing apps\.claude\launch.json`), but `.env.local` has `DEMO_MODE=false` and wins, so it reads and writes the REAL Supabase data. Don't save test edits there.
+## 1. Summary
+**Discharge-Saathi**: a voice-first follow-up assistant for Indian hospitals, for **every patient going home** (fever, malaria, dengue, stitches, surgery, fracture, pregnancy) and whoever cares for them at home. Copy is gender-neutral, never "C-section only".
+- The doctor dictates the discharge plan once (Wispr Flow) → AI fills a strict form → a nurse checks, edits and approves it.
+- The family scans a QR card → WhatsApp voice notes and check-ins in Hindi, Tamil, Kannada or English.
+- Clinician rules **in code** (never the AI) mark each reply red, amber or green; the nurse dashboard shows red first.
+- Built for the Scaler × Wispr Flow "India Runs on Voice" hackathon. Edge over competitors (Aakhyan, Medismo PatientVoice, which do WhatsApp reminders): doctor-side voice intake plus clinician-rule triage.
 
-## 4. Stack
-Next.js 16 (App Router, Turbopack, `proxy.ts`) · TypeScript strict · Tailwind 4 · Zod 4 · Supabase (Postgres + Auth + RLS) via `@supabase/ssr` · OpenAI Chat Completions with strict json_schema (plain fetch; default `gpt-5-mini`, `OPENAI_REASONING_EFFORT=low`) · optional Claude (`@anthropic-ai/sdk`) · Sarvam (Vision OCR `doc-ai`, Saaras STT, Bulbul TTS → MP3) · Meta WhatsApp Cloud API (Graph v21.0) · `qrcode` · `mammoth` · `read-excel-file` · Vitest · Docker (standalone).
+## 2. Where things stand (10 Dec 2026)
+- **Live:** https://discharge-saathi-iota.vercel.app (Vercel auto-deploys `main`). Repo: github.com/maheepatel/discharge-saathi. Work on `part-a`, then push `part-a` and `part-a:main`.
+- **Real Supabase data:** hospital "Sunrise Multi-Speciality Hospital". 9 test patients: 6 `closed` (were linked to the owner's phone), 1 approved, 2 drafts.
+- **Daily 9 AM job is OFF** (`vercel.json` has `"crons": []`). Turn on only when the owner asks.
+- **Owner to do:** run `supabase/migrations/0006_conversations.sql` in Supabase → SQL Editor. Until then check-in progress stays in memory.
+- Tests: 335 passing. Last commit: `2ea5411`.
 
-## 5. Where things are (one Next.js app = frontend + backend)
+## 3. Hard rules (never break)
+1. Never commit keys or env files. Only `.env.example` with empty values. Keys live in `.env.local` (and Vercel). `.githooks/pre-commit` enforces this (`git config core.hooksPath .githooks`).
+2. No `Co-Authored-By` or "generated with" lines in commits (the hook blocks them). Only the owner (maheepatel) and one teammate are authors.
+3. Ask the owner before adding any npm package.
+4. No personal or health data in logs. No Aadhaar numbers anywhere (`stripAadhaar`). Secrets server-only.
+5. The AI never makes a safety decision. Nothing reaches a family before a nurse approves.
+6. Edit TypeScript regexes with the Edit tool, never Python heredocs (they turn `\b` into control characters).
+7. Before calling anything done: `pnpm verify` (lint + typecheck + tests), `pnpm build`, browser check for UI, an entry in `docs/DEVLOG.md` (newest first), commit, push `part-a` then `part-a:main`. If `main` has new commits (owner edits on GitHub), merge `origin/main` into `part-a` first. Never force-push.
+8. UI: scannable (chips, cards, numbers), responsive, built from `app/components/ui.tsx`.
+
+## 4. How to run
+- **Dev:** `pnpm install`, `pnpm dev` → http://localhost:3000. Sign-in form is prefilled with the demo doctor (`lib/demo/logins.ts`).
+- **Claude's preview:** launch config `discharge-saathi`, port 5340 (`D:\Vibe coing apps\.claude\launch.json`). ⚠ `.env.local` has `DEMO_MODE=false`, which wins, so the preview reads and writes the **real** Supabase data. Don't save test edits there.
+- **Demo mode** (no keys, in-memory made-up data): `DEMO_MODE=true`. Docker: `docker compose up --build` (untested: this PC has no WSL).
+- **Admin script:** `pnpm admin hospital|staff|list` (`scripts/admin.mjs`, needs `.env.local`).
+- **One-off DB scripts:** put a temp `.mjs` in `scripts/`, run with `node --env-file=.env.local`, delete it after. Mask phone numbers in output.
+- New migration → `node scripts/setup-sql.mjs` regenerates `supabase/setup-all.sql`. There is no DB connection string, so the owner pastes SQL into the Supabase SQL Editor.
+
+## 5. Stack
+Next.js 16 (App Router, Turbopack, `proxy.ts` instead of middleware; read `node_modules/next/dist/docs/` before using new APIs) · TypeScript strict · Tailwind 4 · Zod 4 · Supabase (Postgres + Auth + RLS) · OpenAI Chat Completions with strict JSON schema (`gpt-5-mini`, low effort; optional Claude) · Sarvam (Vision OCR, Saaras STT, Bulbul TTS → MP3, Translate) · Meta WhatsApp Cloud API v21.0 · Twilio SMS (optional) · Vitest · Vercel.
+
+## 6. Features and how each works
+
+### 6.1 Sign-in and access
+- Staff only (roles `doctor`, `nurse`, `admin`). Email/password or Google. Families never have accounts.
+- `proxy.ts` + `lib/auth/route-access.ts`: public allow-list (landing, login, privacy, terms, `/media/*`, webhook, health); everything else needs login.
+- API routes call `requireStaff({ roles })` (`lib/http/require-staff.ts`). Pages call `requireStaffPage()`.
+- Row-level security: staff see only their hospital's rows (`current_hospital_id()`).
+- Demo logins: `demo.doctor@example.com` (role admin, labelled "Doctor + admin") and `demo.nurse@example.com`. Passwords in README / `lib/demo/logins.ts`.
+
+### 6.2 New discharge (intake) — `app/(staff)/intake/*`
+- **Dictate:** one autofocused box. Wispr Flow fills it; live "Heard" chips show name, phone, language, date read from the words (`lib/intake/patient-details.ts`). Ending with "create draft / submit / done / bas" submits by itself.
+- `POST /api/intake/dictation` → `extractPlan` (`lib/ai/extract-plan.ts`) → `sanitizePlanFields` (`lib/ai/schemas.ts`: real dates, length limits, no Aadhaar; anything dropped goes to `uncertain`) → `createDraft` (`lib/db/plans.ts`). About 8 s.
+- **Upload** PDF/Word/photo: `POST /api/intake/upload` → Sarvam Vision OCR (`lib/ocr/sarvam-vision.ts`) or mammoth for DOCX → same extraction. Photos shrunk in the browser (Vercel 4.5 MB limit).
+- **Excel/CSV list:** `POST /api/intake/excel` → many patients at once, plan added later.
+- Test files in `samples/` (all made-up).
+
+### 6.3 Review, edit, approve — `app/(staff)/confirm/[patientId]/*`
+- Hospital-style summary: patient block, ℞ table with 1-0-1 codes (`lib/text/dose-code.ts`), care sections, the original text beside it. Amber rows = fields the AI was unsure of.
+- Shows which follow-up plan (care type) the patient gets and the exact check-in questions.
+- **Edit plan** (`plan-editor.tsx` → `PUT /api/plans/[id]` → `lib/db/edit-plan.ts`): staff only, draft only (409 once approved). Medicines, procedure, follow-up date/place, care lists, notes. Cleaned like AI output, clears `uncertain`, audit row `plan_edited`.
+- **Approve** (`POST /api/plans/[id]/approve` → `lib/db/approve.ts`): needs at least one medicine; sets `approved_by/at`, patient → `approved`, audit row. Idempotent.
+
+### 6.4 Discharge card and QR — `app/(staff)/card/[patientId]/*`
+- After approval: printable card. `POST /api/patients/[id]/card` issues a single-use join code (hash stored only, 14 days; `issueJoinCode` in `lib/stubs/part-b.ts`).
+- QR = `wa.me/<hospital WhatsApp>?text=START <code>`. The family just presses send.
+
+### 6.5 WhatsApp agent — `lib/agent/whatsapp-agent.ts` (`handleInbound`)
+Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsapp-signature.ts`), then one message → one reply, in this order:
+1. `MESSAGING_PAUSED=true` → ignore everything.
+2. Duplicate message id → ignore.
+3. **START <code>** → `redeemJoinCode` links the phone (`patient_contacts`, opt-in time set), sends welcome + help, the medicine table (`lib/agent/plan-message.ts`) and the first check-in question.
+4. Find the patient by phone (own number or linked contact; newest non-closed patient).
+5. **STOP** (STOP / band karo / बंद करो / Tamil / Kannada) → opt-out for every patient that phone belongs to; reply in their language with 108 advice.
+6. Unknown sender → generic reply, no data.
+7. **LANGUAGE** (typed or spoken; menu 1-4) → saves `patients.language`.
+8. Not approved yet → "not ready" reply.
+9. Voice note → Sarvam STT (`lib/speech/sarvam.ts`); text as is. Aadhaar stripped.
+10. **SUMMARY** ("summary", "डिस्चार्ज में क्या लिखा") → plan as plain sentences by code (`summaryEnglish`), Sarvam Translate, read aloud (one voice note up to ~2,400 chars ≈ 3 min) + text.
+11. Otherwise a **check-in turn**: model fills a strict yes/no answer form (`AnswerExtractionSchema`, `lib/agent/checkin-agent.ts`), emergency words force red (`lib/triage/emergency.ts`), `nextTurn` asks the next missing question (at most one re-ask, then unanswered = amber) or finishes.
+12. Finished → saves progress, writes answers + colour onto the open day-N `checkins` row (`completeOpenCheckin`), creates a flag if amber/red, replies with the fixed red/amber/green template. Red reply that fails on WhatsApp → SMS.
+- Every reply = Sarvam voice note (MP3) first, then formatted text (`say()`); voice reads `speakable()` text. Templates in 4 languages: `lib/agent/messages.ts`, `lib/agent/conversation.ts`.
+- **Progress storage:** `lib/agent/convo-store.ts` → table `conversations` (answers so far, asks, done, language-menu time; no message text). Falls back to memory if the table is missing or in demo mode.
+
+### 6.6 Care types and rulebooks — `lib/agent/care.ts`, `content/rules/*.json`
+- `careTypeOf()` picks by code from the plan's own words: c-section, surgery, fracture, dengue, fever (malaria/typhoid), pregnancy, general.
+- Each type has its own questions (4 languages) and rulebook. Rules engine: `lib/triage/rules-engine.ts`.
+- `c-section.json` is DEMO-signed; all others are **DRAFT**: a clinician must sign before real patients. The review page shows a "Draft rules" chip.
+
+### 6.7 Follow-ups and reminders
+- Check-in days 1, 3, 7, 14 (`lib/checkins/schedule.ts`; DB allows only these).
+- **Manual:** dashboard "Send day N" → `POST /api/checkins/[patientId]/trigger` → `sendCheckinPrompt`.
+- **Daily job** `GET /api/cron/checkins` (header `Authorization: Bearer <CRON_SECRET>`; currently not scheduled): due check-in + today's medicines grouped morning/afternoon/night + doctor-visit reminder the day before and on the day (`lib/agent/reminders.ts`). Newest patient first; **each phone gets at most one of each kind per run**; phones that sent STOP are skipped (`recipients()`).
+- WhatsApp allows free-form messages only within 24 h of the family's last message. Outside that, approved templates are needed (not built yet).
+
+### 6.8 Flags, escalation, SMS
+- Amber/red replies create flags (`lib/flags/*`) with rule ids and a short excerpt.
+- Dashboard: red first, "Mark called" (`POST /api/flags/[id]/called`).
+- Escalation: the open dashboard calls `POST /api/escalation/run` every 30 s; a red flag not called in 2 h → SMS to the ward phone (`sendStaffAlert`, Twilio, `lib/channels/sms.ts`). Without Twilio keys it only logs.
+
+### 6.9 Dashboard and status
+- `app/(staff)/dashboard/*`: patients, check-in dots, flags, 4-step walkthrough, live refresh.
+- `/status` (`lib/status/checks.ts`): live checks of Supabase, OpenAI, Sarvam, WhatsApp token and number, Meta webhook target, account-app link, Twilio, cron secret, each with a Fix line. First place to look when something breaks.
+
+### 6.10 Off switches
+- `MESSAGING_PAUSED=true`: nothing is sent (WhatsApp, SMS), incoming ignored, cron returns early.
+- STOP from a family phone: only that phone.
+- Closing a patient (`status = closed`): no reminders, replies go to their other patients only.
+
+## 7. Data model (`supabase/migrations/0001–0006`)
+| Table | Holds |
+|---|---|
+| `hospitals`, `staff` | Hospital, WhatsApp/ward numbers; staff with role |
+| `patients` | Name, phone, language, procedure, discharge date, status (`draft`/`approved`/`onboarded`/`needs_explaining`/`closed`) |
+| `plans` | Raw text, `fields` (PlanFields JSON), approval |
+| `patient_contacts` | Family phones per patient; `whatsapp_opt_in_at` null = sent STOP |
+| `join_codes` | Hashed single-use card codes |
+| `checkins` | Day 1/3/7/14 rows: answers, level, completed_at |
+| `flags` | Amber/red alerts, called/escalated |
+| `conversations` | Check-in progress per patient (0006, **not run yet**) |
+| `messages` | Exists, unused (chat history deliberately not stored) |
+| `audit_log`, `unmatched_senders`, `consents` | Who did what; unknown senders (30-day retention) |
+
+## 8. File map
 | Area | Files |
 |---|---|
-| Pages | `app/page.tsx` (public), `app/login/*`, `app/(staff)/layout.tsx`, `app/(staff)/dashboard/*`, `app/(staff)/intake/*` (**New discharge**: voice box, upload, Excel), `app/(staff)/confirm/[patientId]/*` (℞ summary + Approve), `app/(staff)/card/[patientId]/*` (QR card) |
-| API routes (backend) | `app/api/intake/{dictation,upload,excel}`, `app/api/plans/[id]/approve`, `app/api/checkins/[patientId]/trigger`, `app/api/flags/[id]/called`, `app/api/escalation/run`, `app/api/patients/[id]/card`, `app/api/demo/simulate-reply`, **`app/api/whatsapp/webhook`**, `app/api/health`, `app/auth/{google,callback}` |
-| Front door | `proxy.ts` + `lib/auth/route-access.ts` (public allow-list; everything else needs login) |
-| Auth | `lib/auth/*`, `lib/http/require-staff.ts` |
-| AI | `lib/ai/extract-plan.ts`, `lib/ai/openai.ts`, `lib/ai/schemas.ts`, `lib/ai/demo-extract.ts` |
-| Intake helpers | `lib/intake/*` (patient-details parser, resolve-patient, upload checks, DOCX, Excel/CSV rows) |
-| **Sarvam** | `lib/ocr/sarvam-vision.ts` (OCR), **`lib/speech/sarvam.ts`** (STT + TTS) |
-| **WhatsApp agent** | **`lib/agent/whatsapp-agent.ts`** (brain + orchestration), `lib/agent/checkin-agent.ts` (pure logic), `lib/agent/messages.ts` (4-language templates), `lib/channels/whatsapp.ts` (Graph API), `lib/channels/whatsapp-signature.ts` |
-| Safety core | `lib/triage/*` (rules engine, emergency words), `content/rules/c-section.json` (DEMO-signed) |
-| Flags | `lib/flags/*`, `lib/checkins/schedule.ts` |
-| Data | `lib/db/*`, `lib/demo/*` (in-memory demo data), `supabase/migrations/0001–0005`, `supabase/setup-all.sql` (one paste) |
-| Temporary | `lib/stubs/part-b.ts`, `lib/stubs/join-code.ts` (replace when Part B lands) |
-| Docs | `docs/PRD.md`, `GO_LIVE.md`, `SUBMISSION.md`, `DEVLOG.md`, `DECISIONS.md` (D1–D15), `THREAT_MODEL.md`, `AI_PRACTICES.md`, `TESTING_PART_A.md`, `FILES.md`, `team/*` |
-| Deck | `deck/Discharge-Saathi-deck.pdf` (10 slides), source `deck/slides.html` |
+| Pages | `app/page.tsx`, `app/login/*`, `app/(staff)/{dashboard,intake,confirm,card,status}/*` |
+| API | `app/api/{intake,plans,checkins,flags,escalation,patients,cron,whatsapp,health,demo}/*`, `app/auth/*` |
+| Agent | `lib/agent/*` (whatsapp-agent, convo-store, checkin-agent, care, conversation, messages, plan-message, reminders) |
+| AI / speech | `lib/ai/*`, `lib/ocr/*`, `lib/speech/*` |
+| Safety | `lib/triage/*`, `content/rules/*.json` |
+| Data | `lib/db/*`, `lib/demo/*`, `supabase/*` |
+| Channels | `lib/channels/{whatsapp,sms,whatsapp-signature}.ts` |
+| Temporary | `lib/stubs/part-b.ts` (join codes, staff alert) |
+| Tests | `tests/unit/*.test.ts` (Vitest; `server-only` stubbed) |
+| Pitch | `deck/` (PDF + HTML), `public/media/discharge-saathi-motion.mp4` (1:21 demo), README |
 
-## 6. Done (all tested)
-- Login (demo / email / Google, staff-only); deny-by-default front door; per-hospital row-level security.
-- Voice-first intake:
-  - One autofocused box, live "Heard" chips, Ctrl+Enter.
-  - Patient details read from the dictation (parser + the same AI call); about 8 s per draft.
-  - Upload of PDF, Word or photo (Sarvam OCR → OpenAI) and Excel/CSV import.
-- **Hands-free dictation:** one sentence fills name, phone, language and date; saying "create draft / submit / done / bas" submits. Verified in the browser.
-- Hospital-style ℞ summary (1-0-1 codes), Approve, discharge card with QR.
-- **QR → WhatsApp:** QR is `wa.me/<hospital number>?text=START <code>`; the agent links the phone (`redeemJoinCode` in `lib/stubs/part-b.ts`), then sends welcome + medicine table + first question.
-- **Structured WhatsApp messages** (`lib/agent/messages.ts`, `lib/agent/plan-message.ts`): bold titles, numbered questions, monospace medicine table, 108 line; voice reads `speakable()` text.
-- **SMS fallback** (`lib/channels/sms.ts`, Twilio): red replies that fail on WhatsApp, and ward alerts. Needs `TWILIO_*` keys; logs only without them.
-- **Test files** in `samples/` (all made-up): English/Hindi summaries as PDF, photo and Word; Excel/CSV list; dictation script; WhatsApp replies.
-- Check-in trigger; red-first flag cards, Mark called, escalation; demo "simulate reply" tool.
-- **WhatsApp voice agent:**
-  - Webhook with signature check.
-  - Sender → patient, approved plans only.
-  - Voice → Sarvam STT → strict answers → rules → voice + text reply → flag.
-  - **Tested end to end from a real phone (30 Nov):** "Hi" → Hindi voice note + text check-in.
-- **Live:** https://discharge-saathi-iota.vercel.app · **Status page** `/status` shows every connected tool live (first place to look when something breaks).
-- **Condition-aware care** (`lib/agent/care.ts`, `content/rules/*.json`): questions + rules per care type; **SUMMARY** read-aloud (Sarvam Translate) and **LANGUAGE** switch on WhatsApp (`lib/agent/conversation.ts`). New rulebooks are drafts: clinician sign-off needed before real patients.
-- **Daily reminders** (`lib/agent/reminders.ts`, sent by `/api/cron/checkins`): today's medicines by time of day, doctor-visit reminder the day before and on the day. Deploy steps: `docs/DEPLOY.md`.
-- **Follow-ups:** dashboard "Send day N" sends on WhatsApp; daily job `/api/cron/checkins` (needs `CRON_SECRET`) sends due days automatically.
-- Docker, judge README (env var names, never values), 10-slide explanatory deck (`deck/`, corporate style, no citations on slides), video script.
+## 9. Environment variables (names only; values in `.env.local` and Vercel)
+`DEMO_MODE`, `MESSAGING_PAUSED`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT`, `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `SARVAM_API_KEY`, `OCR_PROVIDER`, `WISPR_API_KEY`, `WHATSAPP_ACCESS_TOKEN` (never-expiring System User token), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `CRON_SECRET`, `AI_DAILY_CALL_LIMIT`, `DEMO_SESSION_SECRET`, `NEXT_PUBLIC_DEMO_{DOCTOR,NURSE}_{EMAIL,PASSWORD}`.
 
-## 7. Pending
-1. **Phone test of the WhatsApp agent**, including scanning the card QR and an SMS test with Twilio keys (owner: ngrok + Meta webhook; steps in `SUBMISSION.md`).
-2. Make the repo public; close the Dependabot PRs; `docker compose up` test; record the YouTube video; submit.
-3. Part B work still open (B1 editing done 8 Dec; check-in progress saved in Supabase table `conversations` once migration 0006 is run; STOP opt-out done):
-   - Home-plan voice note after approval (B2), teach-back (B3).
-   - Join codes + contacts now work through WhatsApp (`START <code>`); a `/start/<code>` web page is still open (B8).
-   - Family web chat (B4).
-   - Approved WhatsApp templates for business-initiated messages.
-4. Before real patients:
-   - Clinician signs the rulebook.
-   - Native speakers review the Tamil and Kannada templates.
-   - Legal review of privacy/terms.
-   - OpenAI/Sarvam data terms checked.
-   - Backups on.
-   - Everything in `LAUNCH.md` ticked.
-5. Playwright end-to-end tests (needs owner OK for the package).
+## 10. Deploy and operations
+- Push to `main` → Vercel deploys. Steps and Meta webhook setup: `docs/DEPLOY.md`.
+- Meta webhook → `https://discharge-saathi-iota.vercel.app/api/whatsapp/webhook`. WhatsApp test number +1 555 182 6105.
+- Turn the daily job back on: add `{ "path": "/api/cron/checkins", "schedule": "30 3 * * *" }` (03:30 UTC = 09:00 IST) to `vercel.json` crons.
 
-## 8. Gotchas learned
-- Supabase URL must be the origin only (no `/rest/v1/`). The code now strips it.
-- New Supabase projects need explicit GRANTs (migration 0005), or you get "permission denied".
-- Only one `next dev` per build folder (hence `.next-preview` for Claude).
-- After adding exports from the shell, restart `pnpm dev` (Turbopack served stale modules).
-- Vercel request body limit is 4.5 MB: photos are shrunk in the browser.
-- WhatsApp free-form replies work only for 24 h after the family writes. Outside that window, use approved templates. The temporary token expires every 24 h.
-- Python heredocs eat `\b` and `\d` in regexes (they become control characters). Edit TS regexes with the Edit tool, then check for chr(8).
-- No WhatsApp messages arriving although Verify works? The WhatsApp account must list *your* app in `GET /{WABA_ID}/subscribed_apps`; fix with `POST /{WABA_ID}/subscribed_apps`. The webhook "Test" button sends a fake sample, not a real message. ngrok's address changes on every restart: update the Callback URL.
-- Sarvam TTS: send `model` and `output_audio_codec: "mp3"` (WhatsApp can't play WAV). Doc AI: `output_format: "md"`, not "markdown".
-- gpt-5 models: use `max_completion_tokens` and `reasoning_effort`; low effort made intake 4× faster.
+## 11. Next / open work
+1. Owner runs migration 0006.
+2. Approved WhatsApp templates for messages outside the 24 h window (needed before the daily job is useful for quiet families).
+3. Dashboard buttons: "End follow-up" (close patient) and "Unlink phone".
+4. Teach-back and home-plan voice note after approval (B2, B3); `/start/<code>` web page (B8); family web chat (B4).
+5. Before real patients: clinician signs every rulebook; native speakers review Tamil/Kannada text; legal review of privacy/terms; OpenAI/Sarvam data terms; backups; `LAUNCH.md` all ticked.
+6. Playwright end-to-end tests (needs owner OK for the package). Docker test needs WSL.
+7. Separate task card exists: set up Claude Code following Lydia's (Anthropic) 6-step guide.
+
+## 12. Gotchas
+- Supabase URL must be the origin only (code strips `/rest/v1/`). New projects need explicit GRANTs (0005).
+- Only one `next dev` per build folder (preview uses `.next-preview`). After adding exports from the shell, restart dev (stale Turbopack modules).
+- WhatsApp messages not arriving although Verify works: `POST /{WABA_ID}/subscribed_apps` must list our app. The webhook "Test" button sends a fake sample.
+- Sarvam TTS: send `model` and `output_audio_codec: "mp3"` (WhatsApp can't play WAV); up to 2,500 chars per request. Doc AI: `output_format: "md"`.
+- gpt-5 models: `max_completion_tokens` and `reasoning_effort`; low effort made intake 4× faster.
+- GitHub won't play big repo videos: the demo MP4 is served from the site (`/media/...`).
+- The permission checker may block live-data writes and pushes from Claude: ask the owner, then retry.
+
+## 13. Other docs (open only when needed)
+`DEVLOG.md` (every change, newest first) · `DECISIONS.md` (D1–D15) · `PRD.md` · `DEPLOY.md` · `GO_LIVE.md` · `SETUP.md` · `THREAT_MODEL.md` · `SECURITY_REVIEW.md` · `AI_PRACTICES.md` · `ENGINEERING.md` · `QA_CHECKLIST.md` · `FILES.md` · `SUBMISSION.md` · `team/*` · `samples/README.md` · `FINAL_CHANGES.md` (older owner checklist).

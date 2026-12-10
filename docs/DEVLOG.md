@@ -24,6 +24,9 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 10 Dec 2026: one handover file for fresh sessions
+- `docs/HANDOVER.md` rewritten so a new chat needs only this file plus the top DEVLOG entry: summary, current state, hard rules, how to run, every feature and how it works, data model, file map, env var names, deploy, open work, gotchas. Saves tokens versus continuing one long chat.
+
 ## 9 Dec 2026: slower motion demo (1:21)
 - Replaced `public/media/discharge-saathi-motion.mp4` with the 81-second cut: every scene 1.55x slower for readability, Sarvam voices still at natural speed and in sync with their on-screen voice notes; new poster frame. README captions updated.
 
