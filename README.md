@@ -5,11 +5,11 @@
 
 A voice-first discharge and follow-up assistant for Indian hospitals, for **every patient going home**: fever, malaria, dengue, stitches, surgery, serious injury or pregnancy, and for whoever cares for them at home. It reads the discharge summary aloud in their language, sends medicine and doctor-visit reminders, and checks in by voice on WhatsApp. Built for the Scaler × Wispr Flow *India Runs on Voice* hackathon.
 
-🌐 **Live Link:** ([Vercel deploy](https://discharge-saathi-iota.vercel.app/)) · 📊 **Pitch deck:** [deck/Discharge-Saathi-deck.pdf](deck/Discharge-Saathi-deck.pdf) · 🧪 **Test files:** [samples/](samples/README.md) · 🚀 **Demo Video Link:** [Watch on youtube](https://youtu.be/nUuuAEDktqE) · 🎬 **Motion demo (52 s):** [▶ watch](https://github.com/user-attachments/assets/d213b350-ffea-4982-adde-44b403f5ae4e)
+🌐 **Live Link:** ([Vercel deploy](https://discharge-saathi-iota.vercel.app/)) · 📊 **Pitch deck:** [deck/Discharge-Saathi-deck.pdf](deck/Discharge-Saathi-deck.pdf) · 🧪 **Test files:** [samples/](samples/README.md) · 🚀 **Demo Video Link:** [Watch on youtube](https://youtu.be/nUuuAEDktqE) · 🎬 **Motion demo (1:21):** [▶ watch](https://discharge-saathi-iota.vercel.app/media/discharge-saathi-motion.mp4)
 
-[![Discharge-Saathi in 52 seconds: every discharge, read aloud and followed up in Hindi, Tamil, Kannada and English](media/discharge-saathi-motion-poster.jpg)](https://discharge-saathi-iota.vercel.app/media/discharge-saathi-motion.mp4)
+[![Discharge-Saathi in 81 seconds: every discharge, read aloud and followed up in Hindi, Tamil, Kannada and English](media/discharge-saathi-motion-poster.jpg)](https://discharge-saathi-iota.vercel.app/media/discharge-saathi-motion.mp4)
 
-*52-second motion demo: dengue, malaria, stitches, surgery and pregnancy, each followed up on WhatsApp with a real Sarvam voice note in the patient's language. Click to play.*
+*81-second motion demo (1:21): dengue, malaria, stitches, surgery and pregnancy, each followed up on WhatsApp with a real Sarvam voice note in the patient's language. Click to play.*
 
 ## 🔑 Demo logins for judges
 

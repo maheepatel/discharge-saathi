@@ -24,6 +24,9 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 9 Dec 2026: slower motion demo (1:21)
+- Replaced `public/media/discharge-saathi-motion.mp4` with the 81-second cut: every scene 1.55x slower for readability, Sarvam voices still at natural speed and in sync with their on-screen voice notes; new poster frame. README captions updated.
+
 ## 8 Dec 2026: no more reminder spam, saved check-in progress, editable draft plans
 - **Reset:** the owner's phone was linked to 6 test patients (START codes from test cards). Those 6 are now `closed` in Supabase (nothing deleted; audit rows `patient_closed_test_reset`). Left: 1 approved, 2 drafts.
 - **One message per phone:** the daily job goes newest patient first and sends each phone at most one check-in, one medicine reminder and one visit reminder per run, even if it is linked to several patients (`recipients(patient, skip)` in `lib/agent/whatsapp-agent.ts`). The 09:00 cron stays OFF in `vercel.json` until the owner turns it on.
