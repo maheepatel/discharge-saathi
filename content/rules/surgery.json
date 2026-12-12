@@ -1,8 +1,8 @@
 {
   "procedure": "surgery",
-  "version": "0.1.0-draft",
+  "version": "1.0.0-draft",
   "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
-  "signedOn": "2026-12-02",
+  "signedOn": "2026-12-12",
   "required": [
     "fever",
     "woundDischarge",
@@ -31,24 +31,24 @@
       "level": "red",
       "all": [
         {
-          "field": "pain",
-          "op": "gte",
-          "value": 7
-        }
-      ],
-      "reason": "Severe pain, 7 or more out of 10"
-    },
-    {
-      "id": "R3",
-      "level": "red",
-      "all": [
-        {
           "field": "bleeding",
           "op": "eq",
           "value": true
         }
       ],
       "reason": "Bleeding from the wound"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [
+        {
+          "field": "pain",
+          "op": "gte",
+          "value": 8
+        }
+      ],
+      "reason": "Severe pain, 8 or more out of 10"
     },
     {
       "id": "R4",
@@ -70,9 +70,14 @@
           "field": "fever",
           "op": "eq",
           "value": true
+        },
+        {
+          "field": "woundRedness",
+          "op": "eq",
+          "value": true
         }
       ],
-      "reason": "Fever"
+      "reason": "Fever with redness around the wound"
     },
     {
       "id": "A2",
@@ -82,24 +87,17 @@
           "field": "woundDischarge",
           "op": "eq",
           "value": true
-        }
-      ],
-      "reason": "Fluid from the wound"
-    },
-    {
-      "id": "A3",
-      "level": "amber",
-      "all": [
+        },
         {
           "field": "woundRedness",
           "op": "eq",
           "value": true
         }
       ],
-      "reason": "Redness around the wound"
+      "reason": "Fluid and redness at the wound"
     },
     {
-      "id": "A4",
+      "id": "A3",
       "level": "amber",
       "all": [
         {
@@ -108,31 +106,43 @@
           "value": 4
         }
       ],
-      "reason": "Moderate pain, 4 to 6 out of 10"
+      "minDay": 7,
+      "reason": "Pain 4 or more a week after going home"
     },
     {
-      "id": "A5",
+      "id": "A4",
       "level": "amber",
       "all": [
         {
           "field": "vomiting",
           "op": "eq",
           "value": true
+        },
+        {
+          "field": "abdominalPain",
+          "op": "eq",
+          "value": true
         }
       ],
-      "reason": "Vomiting"
+      "reason": "Vomiting with stomach pain"
     },
     {
-      "id": "A6",
+      "id": "A5",
       "level": "amber",
       "all": [
         {
-          "field": "medicinesTaken",
+          "field": "fever",
           "op": "eq",
-          "value": false
+          "value": true
+        },
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true,
+          "prev": true
         }
       ],
-      "reason": "Medicines not taken"
+      "reason": "Fever at two check-ins in a row"
     }
   ]
 }

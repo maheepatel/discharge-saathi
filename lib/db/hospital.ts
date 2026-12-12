@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { createSupabaseServerClient } from "@/lib/db/supabase-server";
+import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/db/supabase-server";
 import type { StaffContext } from "@/lib/db/types";
 import { DEMO_HOSPITAL } from "@/lib/demo/fixtures";
 
@@ -15,6 +15,41 @@ const Row = z.object({
   whatsapp_display_e164: z.string().nullable().optional(),
   ward_phone_e164: z.string().nullable().optional(),
 });
+
+/**
+ * The ward phone for alerts. Uses the server-only admin client because alerts
+ * also fire with no signed-in user (WhatsApp replies, the daily job); the
+ * hospital id always comes from our own patient or staff row, never the caller.
+ */
+export async function wardPhoneFor(staff: StaffContext): Promise<string | null> {
+  if (staff.mode === "demo") return "+919000000099";
+  const admin = createSupabaseAdminClient();
+  if (!admin) return null;
+  const { data, error } = await admin.from("hospitals").select("ward_phone_e164").eq("id", staff.hospitalId).maybeSingle();
+  if (error || !data) return null;
+  return (data.ward_phone_e164 as string | null) ?? null;
+}
+
+/**
+ * Everyone who gets a red-flag SMS: the ward phone plus every staff member of
+ * this hospital marked receives_escalations (doctors, nurse in charge) who has
+ * a phone saved. Deduplicated. Admin client for the same reason as above.
+ */
+export async function alertPhonesFor(staff: StaffContext): Promise<string[]> {
+  const ward = await wardPhoneFor(staff);
+  if (staff.mode === "demo") return ward ? [ward] : [];
+  const admin = createSupabaseAdminClient();
+  if (!admin) return ward ? [ward] : [];
+  const { data, error } = await admin
+    .from("staff")
+    .select("phone_e164")
+    .eq("hospital_id", staff.hospitalId)
+    .eq("receives_escalations", true)
+    .not("phone_e164", "is", null)
+    .limit(20);
+  const team = error ? [] : (data ?? []).map((r) => r.phone_e164 as string);
+  return [...new Set([ward, ...team].filter((p): p is string => Boolean(p)))];
+}
 
 export async function getHospital(staff: StaffContext): Promise<Hospital> {
   if (staff.mode === "demo") {

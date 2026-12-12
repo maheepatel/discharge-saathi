@@ -15,7 +15,7 @@ A voice-first discharge and follow-up assistant for Indian hospitals, for **ever
 
 > ⚠️ **Demo only.** These are not real people or real emails, just demo accounts made for judging. Please don't enter real patient data.
 
-The sign-in form is **already filled in with the demo doctor**: just press **Sign in**. For the nurse, click the nurse email in the small note above the form (or type it from the table below). The same logins work with `docker compose up` (demo data, no keys needed) and on the live site.
+On a demo-mode deployment (`DEMO_MODE=true`, or `docker compose up`: made-up patients, no keys needed) the sign-in form is **already filled in with the demo doctor**: just press **Sign in**. For the nurse, click the nurse email in the small note above the form. These logins do **not** work on the live site, which runs on the real database: there the form starts empty and staff use their own accounts.
 
 | Role | Email | Password | Can do |
 |---|---|---|---|
@@ -114,7 +114,7 @@ sequenceDiagram
   Fam->>App: Scans QR → "START code" → taps Send
   App-->>Fam: Welcome + medicine table + voice check-in
   loop Every day at 09:00
-    App-->>Fam: Medicines today · check-in on day 1, 3, 7, 14 · doctor-visit reminder
+    App-->>Fam: Medicines today · check-in on day 3, 6, 9, 12, 15 · doctor-visit reminder
   end
   Fam->>App: Replies by voice ("fever since yesterday…")
   App->>App: Speech-to-text → answers → signed rules decide red / amber / green
@@ -130,7 +130,7 @@ sequenceDiagram
 | App (frontend + backend) | **Next.js 16** (App Router), **TypeScript**, **Tailwind 4** | One codebase, server-only secrets |
 | Validation | **Zod 4** | Every AI output and request is checked in code |
 | Database + login | **Supabase** (Postgres, Auth with Google, row-level security, Mumbai) | Each hospital sees only its own rows; data stays in India |
-| AI extraction | **OpenAI** (structured outputs, `gpt-5-mini`) | Words → strict plan and answer fields, never decisions |
+| AI extraction | **OpenAI** (structured outputs, `gpt-5.4-mini`) | Words → strict plan and answer fields, never decisions |
 | Indian languages | **Sarvam** Document AI (OCR), **Saaras** (speech-to-text), **Bulbul** (voice) | Reads Hindi photos, understands and speaks Hindi, Tamil, Kannada, English |
 | Messaging | **Meta WhatsApp Cloud API** | Where Indian families already are |
 | Emergency fallback | **Twilio SMS** | Red alerts still go out if WhatsApp fails |
@@ -166,7 +166,7 @@ This table lists **names and where to get each value, never the values themselve
 |---|---|---|---|
 | `DEMO_MODE` | `true` = demo data, no login set-up; `false` = real database and logins | — | no |
 | `OPENAI_API_KEY` | AI reading of dictation, PDFs, photos | platform.openai.com → API keys | **yes** |
-| `OPENAI_MODEL` | Model name (default `gpt-5-mini`) | — | no |
+| `OPENAI_MODEL` | Model name (default `gpt-5.4-mini`; gpt-5-mini was retired) | — | no |
 | `OPENAI_REASONING_EFFORT` | `low` keeps intake fast (~8 s) | — | no |
 | `LLM_PROVIDER` | `auto` / `openai` / `anthropic` | — | no |
 | `ANTHROPIC_API_KEY` | Optional alternative to OpenAI | console.anthropic.com | **yes** |
@@ -198,7 +198,7 @@ Real-mode setup (database, Google sign-in, staff logins, WhatsApp): see [docs/GO
 2. **AI fills a strict schema**, and code re-checks it: real dates, bounded lengths, Aadhaar numbers removed.
 3. **The nurse checks** a hospital-style summary (℞ table with 1-0-1 dosing) next to the original, then approves.
 4. **The family** gets voice notes in Hindi, Tamil, Kannada or English, and a printable card with a QR code to join on WhatsApp.
-5. **Check-ins on days 1, 3, 7 and 14**, plus daily medicine reminders and a reminder the day before the doctor visit. Clinician-signed rules in code, never the AI, decide red, amber or green. The first signed rulebook covers post-surgery wound warning signs; dengue, fever and other rulebooks are next.
+5. **Check-ins on days 3, 6, 9, 12 and 15**, plus daily medicine reminders and a reminder the day before the doctor visit. Clinician-signed rules in code, never the AI, decide red, amber or green. The first signed rulebook covers post-surgery wound warning signs; dengue, fever and other rulebooks are next.
 6. **The nurse dashboard** shows red first. A red case not called in 2 hours escalates.
 
 ## Safety model

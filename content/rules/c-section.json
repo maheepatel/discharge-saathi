@@ -1,60 +1,136 @@
 {
   "procedure": "c-section",
-  "version": "0.1.0-demo",
+  "version": "1.0.0-demo",
   "signedBy": "DEMO - must be replaced by the treating surgeon before any real use",
-  "signedOn": "2026-11-30",
-  "required": ["fever", "woundDischarge", "pain"],
+  "signedOn": "2026-12-12",
+  "required": [
+    "fever",
+    "woundDischarge",
+    "pain"
+  ],
   "rules": [
     {
       "id": "R1",
       "level": "red",
       "all": [
-        { "field": "fever", "op": "eq", "value": true },
-        { "field": "woundDischarge", "op": "eq", "value": true }
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "woundDischarge",
+          "op": "eq",
+          "value": true
+        }
       ],
-      "reason": "Fever with fluid from the stitches: possible wound infection"
+      "reason": "Fever with fluid from the wound: possible wound infection"
     },
     {
       "id": "R2",
       "level": "red",
-      "all": [{ "field": "pain", "op": "gte", "value": 7 }],
-      "reason": "Severe pain, 7 or more out of 10"
+      "all": [
+        {
+          "field": "bleeding",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Bleeding from the wound"
     },
     {
       "id": "R3",
       "level": "red",
-      "all": [{ "field": "bleeding", "op": "eq", "value": true }],
-      "reason": "Bleeding from the wound"
+      "all": [
+        {
+          "field": "pain",
+          "op": "gte",
+          "value": 8
+        }
+      ],
+      "reason": "Severe pain, 8 or more out of 10"
     },
     {
       "id": "A1",
       "level": "amber",
-      "all": [{ "field": "fever", "op": "eq", "value": true }],
-      "reason": "Fever"
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "woundRedness",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fever with redness around the wound"
     },
     {
       "id": "A2",
       "level": "amber",
-      "all": [{ "field": "woundDischarge", "op": "eq", "value": true }],
-      "reason": "Fluid from the stitches"
+      "all": [
+        {
+          "field": "woundDischarge",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "woundRedness",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fluid and redness at the wound"
     },
     {
       "id": "A3",
       "level": "amber",
-      "all": [{ "field": "woundRedness", "op": "eq", "value": true }],
-      "reason": "Redness around the stitches"
+      "all": [
+        {
+          "field": "pain",
+          "op": "gte",
+          "value": 4
+        }
+      ],
+      "minDay": 7,
+      "reason": "Pain 4 or more a week after going home"
     },
     {
       "id": "A4",
       "level": "amber",
-      "all": [{ "field": "pain", "op": "gte", "value": 4 }],
-      "reason": "Moderate pain, 4 to 6 out of 10"
+      "all": [
+        {
+          "field": "vomiting",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "abdominalPain",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Vomiting with stomach pain"
     },
     {
       "id": "A5",
       "level": "amber",
-      "all": [{ "field": "medicinesTaken", "op": "eq", "value": false }],
-      "reason": "Medicines not taken"
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true,
+          "prev": true
+        }
+      ],
+      "reason": "Fever at two check-ins in a row"
     }
   ]
 }

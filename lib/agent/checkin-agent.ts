@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AnswerField, Rulebook, CheckinAnswers, Level } from "@/lib/triage/types";
-import { triage } from "@/lib/triage/rules-engine";
+import { triage, type TriageContext } from "@/lib/triage/rules-engine";
 
 // The voice agent's brain, as pure code. The model only turns words into the
 // answer form below; this file and the signed rulebook decide what happens.
@@ -24,12 +24,13 @@ export const AnswerExtractionSchema = z.object({
   babyMovementReduced: YesNo.describe("Pregnancy: the baby is moving less than usual (yes = moving less)"),
   vaginalBleeding: YesNo.describe("Bleeding or fluid leaking from the vagina"),
   headacheVision: YesNo.describe("Severe headache or blurred vision"),
+  cough: YesNo.describe("Cough, cold or sore throat / khansi / irumal / kemmu"),
 });
 export type AnswerExtraction = z.infer<typeof AnswerExtractionSchema>;
 
 const YES_NO_FIELDS = [
   "fever", "woundDischarge", "woundRedness", "bleeding", "medicinesTaken", "gumBleeding", "vomiting", "abdominalPain",
-  "drowsy", "breathless", "numbness", "swelling", "babyMovementReduced", "vaginalBleeding", "headacheVision",
+  "drowsy", "breathless", "numbness", "swelling", "babyMovementReduced", "vaginalBleeding", "headacheVision", "cough",
 ] as const;
 
 /** Model output → rule-engine answers. Out-of-range pain is dropped, not guessed. */
@@ -51,10 +52,16 @@ export type Turn =
   | { kind: "done"; level: Level; rules: string[]; reasons: string[]; answers: CheckinAnswers };
 
 /** One family reply → the next step. Emergency words are red at once. */
-export function nextTurn(book: Rulebook, convo: Conversation, newAnswers: CheckinAnswers, emergency: boolean): Turn {
+export function nextTurn(
+  book: Rulebook,
+  convo: Conversation,
+  newAnswers: CheckinAnswers,
+  emergency: boolean,
+  context: Pick<TriageContext, "day" | "previous"> = {},
+): Turn {
   const answers = { ...convo.answers, ...newAnswers };
   // Ask again at most once; after that, unanswered becomes amber (finalAttempt).
-  const r = triage(book, answers, { emergency, finalAttempt: convo.asks >= 2 });
+  const r = triage(book, answers, { emergency, finalAttempt: convo.asks >= 2, ...context });
   if (r.status === "needs_more") {
     return { kind: "ask", missing: r.missing, answers };
   }

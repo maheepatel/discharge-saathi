@@ -14,7 +14,7 @@
 
 **One line:** a voice-first follow-up assistant that walks families through post-discharge recovery in Hindi and Tamil and alerts the ward nurse the moment something looks wrong.
 
-Discharge-Saathi turns a hospital discharge summary into a nurse-approved care plan. The family hears it as WhatsApp voice notes in Hindi, Tamil, Kannada or English, answers voice check-ins on days 1, 3, 7 and 14, and gets warning signs flagged red, amber or green by rules the surgeon signed. Nurses see red cases first.
+Discharge-Saathi turns a hospital discharge summary into a nurse-approved care plan. The family hears it as WhatsApp voice notes in Hindi, Tamil, Kannada or English, answers voice check-ins on days 3, 6, 9, 12 and 15, and gets warning signs flagged red, amber or green by rules the surgeon signed. Nurses see red cases first.
 
 We start with one procedure, the C-section, because it is common, has clear warning signs (fever, wound discharge, bleeding, pain) and a defined follow-up window.
 
@@ -100,7 +100,7 @@ Status: ✅ done · 🟡 partly done · ⬜ not started. Owner: A or B (see §13
 - **Done when:** a recorded reply gets a voice answer and shows on the dashboard.
 
 ### F7. Check-ins and triage ⬜ (B for the conversation, A for the trigger)
-- A demo button sends the day-1/3/7/14 check-in.
+- A demo button sends the day-3/6/9/12/15 check-in.
 - The reply goes through: STT (Sarvam Saaras `codemix`, or Wispr for Hindi when available) → emergency-word check (`detectEmergency`) → Claude extracts `CheckinAnswers` → read-back of numbers ("Aapne dard 7 bataya, sahi?") → `triage()` rules engine → reply from approved templates.
 - Missing required answers are asked once more. If still missing, the result is amber.
 - Low STT confidence (< 0.6) → ask again (at most 2 retries) → amber.
@@ -152,7 +152,7 @@ flowchart LR
   B --> C{Nurse reviews<br/>side by side}
   C -- edits + Approve --> D[Home plan in<br/>Hindi / Tamil]
   D --> E[Voice note +<br/>teach-back]
-  E --> F[Check-ins<br/>day 1, 3, 7, 14]
+  E --> F[Check-ins<br/>day 3, 6, 9, 12, 15]
   F --> G[Rules engine<br/>red / amber / green]
   G -- red --> H[Dashboard top row<br/>nurse calls]
   H -- no call in 2 h --> I[Escalate to<br/>ward phone]
@@ -508,7 +508,7 @@ Sources: docs.sarvam.ai Document Intelligence overview, Sarvam Vision model page
 ### 11.2 AI and speech
 | Tool | Model / API | Used for |
 |---|---|---|
-| OpenAI (default, D10) | `OPENAI_MODEL` (default `gpt-5-mini`) via Chat Completions + strict `json_schema`, plain `fetch` | Plan extraction from text, photos and PDFs |
+| OpenAI (default, D10) | `OPENAI_MODEL` (default `gpt-5.4-mini`; gpt-5-mini was retired Dec 2026) via Chat Completions + strict `json_schema`, plain `fetch` | Plan extraction from text, photos and PDFs |
 | Anthropic Claude (optional) | `claude-opus-5-5` via `@anthropic-ai/sdk` 1.14, `messages.parse` + `zodOutputFormat`, effort `medium`, `max_tokens` 16000 | Plan extraction, home-plan simplification, answer extraction, intent classification |
 | Sarvam Saaras | `saaras:v3`, mode `codemix` | Speech-to-text (Hindi, Tamil, Hinglish) |
 | Sarvam Bulbul | `bulbul:v4-flash`; voices `aparna_hi_customer`, `gokul_ta_narration` | Text-to-speech voice notes |

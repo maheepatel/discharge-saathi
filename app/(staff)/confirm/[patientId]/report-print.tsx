@@ -98,11 +98,16 @@ function AutoPrint({ onDone }: { onDone: () => void }) {
 }
 
 /** Draft view: one button approves, makes the QR and prints the report. */
-export function ApproveAndPrintButton() {
+export function ApproveAndPrintButton({ doseWarnings = 0 }: { doseWarnings?: number }) {
   const { busy, error, run } = usePrint();
+  const approve = () => {
+    // Dose-guard found something: the nurse confirms it was checked before anything is approved.
+    if (doseWarnings > 0 && !window.confirm(`The dose check flagged ${doseWarnings} medicine line${doseWarnings === 1 ? "" : "s"}. Have you checked ${doseWarnings === 1 ? "it" : "them"} with the doctor?`)) return;
+    void run({ approve: true });
+  };
   return (
     <span className="flex flex-col items-end gap-1 print:hidden">
-      <Button disabled={busy !== null} aria-busy={busy !== null} onClick={() => run({ approve: true })}>
+      <Button disabled={busy !== null} aria-busy={busy !== null} onClick={approve}>
         {busy ? <Spinner /> : <Icon.CheckCircle size={18} />} {busy ? "Working…" : "Approve & print report"}
       </Button>
       <span className="max-w-72 text-right text-xs text-muted">

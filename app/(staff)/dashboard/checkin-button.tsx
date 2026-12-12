@@ -1,5 +1,7 @@
 "use client";
 
+import type { CheckinDay } from "@/lib/checkins/schedule";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/app/components/icons";
@@ -7,7 +9,7 @@ import { goToLoginIfSignedOut } from "@/app/components/session";
 import { Spinner } from "@/app/components/ui";
 
 // Demo button: send the due check-in now. A real scheduler replaces it later.
-export function CheckinButton({ patientId, day }: { patientId: string; day: 1 | 3 | 7 | 14 }) {
+export function CheckinButton({ patientId, day }: { patientId: string; day: CheckinDay }) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);

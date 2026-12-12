@@ -7,15 +7,18 @@ import { signIn, type LoginState } from "./actions";
 const initial: LoginState = { error: null };
 const [DOCTOR, NURSE] = DEMO_LOGINS;
 
-export function LoginForm({ next }: { demoMode?: boolean; next: string }) {
+export function LoginForm({ demoMode = false, next }: { demoMode?: boolean; next: string }) {
   const [state, formAction, pending] = useActionState(signIn, initial);
-  // Prefilled with the demo doctor so judges can sign in with one click.
-  const [email, setEmail] = useState<string>(DOCTOR.email);
-  const [password, setPassword] = useState<string>(DOCTOR.password);
+  // Demo mode only (made-up patients, in-memory data): prefilled so judges can
+  // sign in with one click. On the real database the form starts empty and no
+  // password is shown: a public login there would expose real patient data.
+  const [email, setEmail] = useState<string>(demoMode ? DOCTOR.email : "");
+  const [password, setPassword] = useState<string>(demoMode ? DOCTOR.password : "");
 
   return (
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="next" value={next} />
+      {demoMode ? (
       <div className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed ring-1 ring-inset ring-amber-flag/25">
         <p className="font-semibold text-amber-flag">Demo logins: not real emails or people</p>
         <p className="mt-1 text-ink">
@@ -36,6 +39,7 @@ export function LoginForm({ next }: { demoMode?: boolean; next: string }) {
           · <span className="font-mono">{NURSE.password}</span>
         </p>
       </div>
+      ) : null}
       <div>
         <label htmlFor="email" className="block text-sm font-medium">
           Work email

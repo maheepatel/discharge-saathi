@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { Icon } from "@/app/components/icons";
+import { TIMING } from "@/lib/config/constants";
 
 // One system for the whole staff app: one card style, one radius scale, one
 // button pair, and status shown as colour + icon + word (never colour alone).
@@ -224,11 +225,10 @@ export function Stepper({ steps, current }: { steps: readonly string[]; current:
   );
 }
 
-/** The four check-in days as dots: done, today and upcoming, at a glance. */
-export function CheckinDots({ day }: { day: number }) {
-  const days = [1, 3, 7, 14];
+/** The check-in days as dots: done, today and upcoming, at a glance. */
+export function CheckinDots({ day, days = TIMING.checkinDays }: { day: number; days?: readonly number[] }) {
   return (
-    <span className="inline-flex items-center gap-1" aria-label={`Day ${day} of 14`}>
+    <span className="inline-flex items-center gap-1" aria-label={`Day ${day}; check-ins on days ${days.join(", ")}`}>
       {days.map((d) => (
         <span
           key={d}

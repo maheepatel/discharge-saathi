@@ -9,12 +9,13 @@ import fever from "@/content/rules/fever.json";
 import fracture from "@/content/rules/fracture.json";
 import pregnancy from "@/content/rules/pregnancy.json";
 import general from "@/content/rules/general.json";
+import respiratory from "@/content/rules/respiratory.json";
 
 // Which follow-up a patient gets, decided by CODE from the approved plan's own
 // words (never by the model). Each care type has its own signed rulebook and
 // its own check-in questions, in the family's language.
 
-export const CARE_TYPES = ["c-section", "surgery", "fracture", "dengue", "fever", "pregnancy", "general"] as const;
+export const CARE_TYPES = ["c-section", "surgery", "fracture", "dengue", "fever", "respiratory", "pregnancy", "general"] as const;
 export type CareType = (typeof CARE_TYPES)[number];
 
 export const RULEBOOKS: Record<CareType, Rulebook> = {
@@ -23,6 +24,7 @@ export const RULEBOOKS: Record<CareType, Rulebook> = {
   fracture: parseRulebook(fracture),
   dengue: parseRulebook(dengue),
   fever: parseRulebook(fever),
+  respiratory: parseRulebook(respiratory),
   pregnancy: parseRulebook(pregnancy),
   general: parseRulebook(general),
 };
@@ -33,6 +35,7 @@ export const CARE_LABEL: Record<CareType, string> = {
   fracture: "Fracture / bone surgery",
   dengue: "Dengue",
   fever: "Fever / malaria / typhoid",
+  respiratory: "Cough, cold, chest infection",
   pregnancy: "Pregnancy care",
   general: "General illness",
 };
@@ -43,6 +46,8 @@ const MATCHERS: Array<[CareType, RegExp]> = [
   ["pregnancy", /pregnan|antenatal|\banc\b|gestation|\bweeks? (pregnant|gestation)|fo?etal|baby('s)? movement|trimester|गर्भ|கர்ப்ப|ಗರ್ಭ/i],
   ["fracture", /fracture|\borif\b|plaster|\bcast\b|ortho|femur|tibia|fibula|humerus|radius|\bk-?wire|nailing|crutch|walker|हड्डी|எலும்பு|ಮೂಳೆ/i],
   ["surgery", /surger|ectomy|laparoscop|operat|incision|sutur|stitch|\bwound\b|hernia|appendic|ऑपरेशन|टांक|அறுவை|தையல்|ಶಸ್ತ್ರಚಿಕಿತ್ಸೆ|ಹೊಲಿಗೆ/i],
+  // Cough or cold (with or without viral fever): ask fever, cough and breathing.
+  ["respiratory", /\bcough|\bcold\b|sore throat|throat infection|pharyngitis|tonsil|\burti\b|\blrti\b|bronchit|pneumonia|chest infection|sinusit|\bflu\b|influenza|खांसी|खाँसी|सर्दी|जुकाम|இருமல்|சளி|ಕೆಮ್ಮು|ನೆಗಡಿ/i],
   ["fever", /malaria|artesunate|artemether|lumefantrine|chloroquine|primaquine|typhoid|enteric|viral fever|मलेरिया|टाइफाइड|மலேரியா|ಮಲೇರಿಯಾ/i],
 ];
 
@@ -81,6 +86,7 @@ const Q: Record<AnswerField, Record<Language, string>> = {
   swelling: { "hi-IN": "क्या *अचानक सूजन* आई है?", "ta-IN": "*திடீர் வீக்கம்* வந்ததா?", "kn-IN": "*ಹಠಾತ್ ಊತ* ಬಂದಿದೆಯೇ?", "en-IN": "Any *sudden swelling*?" },
   babyMovementReduced: { "hi-IN": "क्या *बच्चे की हलचल कम* हुई है?", "ta-IN": "*குழந்தையின் அசைவு குறைந்ததா*?", "kn-IN": "*ಮಗುವಿನ ಚಲನೆ ಕಡಿಮೆ* ಆಗಿದೆಯೇ?", "en-IN": "Is the *baby moving less*?" },
   vaginalBleeding: { "hi-IN": "क्या *योनि से खून या पानी* आ रहा है?", "ta-IN": "*பிறப்புறுப்பில் இரத்தம் அல்லது நீர்* வருகிறதா?", "kn-IN": "*ಯೋನಿಯಿಂದ ರಕ್ತ ಅಥವಾ ನೀರು* ಬರುತ್ತಿದೆಯೇ?", "en-IN": "Any *bleeding or fluid from the vagina*?" },
+  cough: { "hi-IN": "क्या *खाँसी या ज़ुकाम* है?", "ta-IN": "*இருமல் அல்லது சளி* இருக்கிறதா?", "kn-IN": "*ಕೆಮ್ಮು ಅಥವಾ ನೆಗಡಿ* ಇದೆಯೇ?", "en-IN": "Any *cough or cold*?" },
   headacheVision: { "hi-IN": "क्या *तेज़ सिरदर्द या धुंधला दिखना* है?", "ta-IN": "*கடும் தலைவலி அல்லது மங்கலான பார்வை* உள்ளதா?", "kn-IN": "*ತೀವ್ರ ತಲೆನೋವು ಅಥವಾ ಮಸುಕಾದ ದೃಷ್ಟಿ* ಇದೆಯೇ?", "en-IN": "Any *severe headache or blurred vision*?" },
 };
 const ANSWER: Partial<Record<AnswerField, Record<Language, string>>> = { pain: { "hi-IN": "0–10", "ta-IN": "0–10", "kn-IN": "0–10", "en-IN": "0–10" } };

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { canTriggerCheckin, type CheckinDay } from "@/lib/checkins/schedule";
+import { canTriggerCheckin, MAX_CHECKIN_DAY, type CheckinDay } from "@/lib/checkins/schedule";
 import { getPatient, sentCheckinDays } from "@/lib/db/checkins";
 import { HttpError, withRoute } from "@/lib/http/errors";
 import { parseJsonBody } from "@/lib/http/parse-body";
@@ -10,7 +10,11 @@ import { sendCheckinPrompt } from "@/lib/agent/whatsapp-agent";
 import { getHospital } from "@/lib/db/hospital";
 
 // Must match TIMING.checkinDays.
-const Body = z.object({ day: z.union([z.literal(1), z.literal(3), z.literal(7), z.literal(14)]) }).strict();
+const Body = z
+  .object({
+    day: z.number().int().min(1).max(MAX_CHECKIN_DAY),
+  })
+  .strict();
 
 // Demo button: send the day-N check-in to one patient.
 export const POST = withRoute(async (req, ctx: { params: Promise<{ patientId: string }> }, { requestId }) => {

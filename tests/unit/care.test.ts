@@ -19,7 +19,8 @@ describe("careTypeOf (picked by code from the plan's own words)", () => {
     ["ORIF left femur with plate after road accident", "fracture"],
     ["Pregnancy 32 weeks with anaemia", "pregnancy"],
     ["ಗರ್ಭಿಣಿ 32 ವಾರ", "pregnancy"],
-    ["Bronchitis, cough syrup", "general"],
+    ["Bronchitis, cough syrup", "respiratory"],
+    ["Viral fever with cold and cough", "respiratory"],
   ])("%s -> %s", (raw, want) => {
     expect(careTypeOf("other", plan(), raw)).toBe(want);
   });
@@ -87,7 +88,8 @@ describe("LANGUAGE and SUMMARY on WhatsApp", () => {
       medicines: [{ name: "Paracetamol", dose: "650 mg", frequency: "three times a day", days: 5 }],
       warningSigns: ["Bleeding gums"], followUpDate: "2026-12-06", followUpWith: "Dr Rao",
     }), "Sunrise Hospital");
-    expect(s).toContain("Paracetamol, 650 mg, three times a day, for 5 days");
+    expect(s).toContain("Paracetamol, 1 tablet, morning, afternoon and night, for 5 days");
+    expect(s).not.toContain("650 mg"); // the family hears how many, not the strength
     expect(s).toContain("Bleeding gums");
     expect(s).toContain("6 December, with Dr Rao");
     expect(s).toContain("108");

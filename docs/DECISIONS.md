@@ -35,7 +35,7 @@ Short records of choices that shape the code. Newest first.
 - Staff accounts are created by `scripts/admin.mjs` (secret key, run locally). Passwords are shown once, in the operator's terminal only.
 
 ## D10. OpenAI is the default model provider; Claude stays optional
-- **Decision:** extraction runs on OpenAI (`OPENAI_MODEL`, default `gpt-5-mini`) through Chat Completions with strict JSON-schema output (`lib/ai/openai.ts`, plain `fetch`, no SDK). `LLM_PROVIDER=auto` picks OpenAI when its key is set, else Claude, else the keyword reader.
+- **Decision:** extraction runs on OpenAI (`OPENAI_MODEL`, default `gpt-5.4-mini`; gpt-5-mini was retired Dec 2026) through Chat Completions with strict JSON-schema output (`lib/ai/openai.ts`, plain `fetch`, no SDK). `LLM_PROVIDER=auto` picks OpenAI when its key is set, else Claude, else the keyword reader.
 - **Same safety either way:** schema-only output, refusal/length/invalid → empty draft + reason, Zod re-validation, `sanitizePlanFields`, nurse approval.
 - **Privacy:** requests send `store: false`. Check OpenAI's API data-retention terms and the region before any real patient; demo data only until then.
 - **AI in demo mode:** with a key set, AI runs on demo (made-up) data too. `DEMO_MODE` now controls only data and login.

@@ -49,6 +49,20 @@ const ResponseSchema = z.object({
   usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional(),
 });
 
+export type ReasoningEffort = "none" | "minimal" | "low" | "medium" | "high";
+
+/**
+ * The quickest setting is "minimal" on gpt-5 / gpt-5-mini but "none" on
+ * gpt-5.1 and later (which reject "minimal" with a 400). Map between them so
+ * a model change in OPENAI_MODEL never breaks extraction.
+ */
+export function effortFor(model: string, effort: ReasoningEffort): ReasoningEffort {
+  const newer = /^gpt-5\.\d/.test(model);
+  if (newer && effort === "minimal") return "none";
+  if (!newer && effort === "none") return "minimal";
+  return effort;
+}
+
 export async function openaiStructured<S extends z.ZodType>(opts: {
   apiKey: string;
   model: string;
@@ -58,7 +72,7 @@ export async function openaiStructured<S extends z.ZodType>(opts: {
   user: OpenAIContentPart[];
   maxTokens: number;
   timeoutMs: number;
-  reasoningEffort?: "minimal" | "low" | "medium" | "high";
+  reasoningEffort?: ReasoningEffort;
   fetchImpl?: typeof fetch;
 }): Promise<StructuredResult<z.infer<S>>> {
   const f = opts.fetchImpl ?? fetch;
@@ -79,7 +93,7 @@ export async function openaiStructured<S extends z.ZodType>(opts: {
         },
         max_completion_tokens: opts.maxTokens,
         // Only reasoning models (gpt-5*, o*) accept this; others would reject it.
-        ...(opts.reasoningEffort && /^(gpt-5|o\d)/.test(opts.model) ? { reasoning_effort: opts.reasoningEffort } : {}),
+        ...(opts.reasoningEffort && /^(gpt-5|o\d)/.test(opts.model) ? { reasoning_effort: effortFor(opts.model, opts.reasoningEffort) } : {}),
         // Don't keep our prompts on OpenAI's side beyond their default retention.
         store: false,
       }),

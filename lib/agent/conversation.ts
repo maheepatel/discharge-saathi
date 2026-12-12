@@ -1,3 +1,4 @@
+import { familySpokenEnglish } from "@/lib/text/patient-dose";
 import type { PlanFields } from "@/lib/ai/schemas";
 import type { Language } from "@/lib/config/constants";
 
@@ -87,10 +88,9 @@ export function summaryEnglish(fields: PlanFields, hospital: string): string {
   const out: string[] = [`Your discharge summary from ${hospital}.`];
   if (fields.notes) out.push(`${fields.notes.replace(/\.$/, "")}.`);
   if (fields.medicines.length) {
-    const meds = fields.medicines.slice(0, 10).map((m) =>
-      [m.name, m.dose, m.frequency, m.days ? `for ${m.days} days` : null].filter(Boolean).join(", "),
-    );
-    out.push(`Medicines: ${meds.join("; ")}.`);
+    // "Paracetamol, 1 tablet, morning and night, for 5 days": how many and when, not the strength.
+    const meds = fields.medicines.slice(0, 10).map((m) => familySpokenEnglish(m));
+    out.push(`Your medicines: ${meds.join("; ")}.`);
   }
   if (fields.woundCare.length) out.push(`Wound care: ${fields.woundCare.slice(0, 5).join("; ")}.`);
   if (fields.activity.length) out.push(`At home: ${fields.activity.slice(0, 5).join("; ")}.`);

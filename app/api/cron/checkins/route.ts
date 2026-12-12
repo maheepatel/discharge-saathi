@@ -1,9 +1,11 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { medicineReminder, visitReminder } from "@/lib/agent/reminders";
+import { medicineReminder, medicineSms, visitReminder, visitSms } from "@/lib/agent/reminders";
 import { handleInbound, sendCheckinPrompt, sendToFamily, systemStaff } from "@/lib/agent/whatsapp-agent";
 import { drainInbound } from "@/lib/agent/inbound-queue";
+import { escalateAllOverdue } from "@/lib/flags/flags";
 import { PlanFieldsSchema, type PlanFields } from "@/lib/ai/schemas";
 import { daysSinceDischarge, dueCheckinDay } from "@/lib/checkins/schedule";
+import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { env } from "@/lib/config/env";
 import { insertCheckin } from "@/lib/db/checkins";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-server";
@@ -14,7 +16,7 @@ import { HttpError, withRoute } from "@/lib/http/errors";
 import { log } from "@/lib/log";
 
 // Daily follow-up job (run once a day, 09:00 IST via vercel.json):
-//  1) the check-in due today (day 1, 3, 7, 14 after discharge), if not sent;
+//  1) the check-in due today (day 3, 6, 9, 12, 15 after discharge), if not sent;
 //  2) today's medicines while any course is running;
 //  3) the doctor-visit reminder, the day before and on the day.
 // Auth: header "Authorization: Bearer <CRON_SECRET>" (Vercel Cron sends it).
@@ -75,8 +77,9 @@ export const GET = withRoute(async (req, _ctx: unknown, { requestId }) => {
   if (!secret || !given || !same(given, secret)) throw new HttpError(401, "Not allowed.");
 
   if (env.MESSAGING_PAUSED) return Response.json({ ok: true, paused: true });
-  // Family messages still waiting for a retry go first.
+  // Family messages still waiting for a retry go first, then any red flag nobody called.
   await drainInbound(handleInbound, { limit: 50 });
+  await escalateAllOverdue(requestId).catch(() => log.error("cron_escalation_failed", { requestId }));
   const now = Date.now();
   const todayIst = new Date(now + 5.5 * 3_600_000).toISOString().slice(0, 10);
   const counts = { checkins: 0, medicines: 0, visits: 0 };
@@ -87,16 +90,18 @@ export const GET = withRoute(async (req, _ctx: unknown, { requestId }) => {
 
   for (const { patient, hospitalName, sent, plan } of await activePatients()) {
     try {
-      const day = dueCheckinDay(patient.discharge_date, now, sent);
+      // Days follow the plan: wounds 3/6/9/12/15; short courses the day after the medicines end.
+      const day = dueCheckinDay(patient.discharge_date, now, sent, scheduleFor(patient.procedure, plan));
       if (day) {
         const r = await insertCheckin(systemStaff(patient), patient, day);
         if (!("duplicate" in r) && (await sendCheckinPrompt(patient, day, hospitalName, requestId, reached.checkin))) counts.checkins += 1;
       }
       if (!plan) continue;
       const meds = medicineReminder(plan, patient.language, daysSinceDischarge(patient.discharge_date, now));
-      if (meds && (await sendToFamily(patient, meds, requestId, reached.medicines))) counts.medicines += 1;
+      const daySince = daysSinceDischarge(patient.discharge_date, now);
+      if (meds && (await sendToFamily(patient, meds, requestId, reached.medicines, medicineSms(plan, patient.language, daySince)))) counts.medicines += 1;
       const visit = visitReminder(plan, patient.language, todayIst);
-      if (visit && (await sendToFamily(patient, visit, requestId, reached.visit))) counts.visits += 1;
+      if (visit && (await sendToFamily(patient, visit, requestId, reached.visit, visitSms(plan, patient.language, todayIst)))) counts.visits += 1;
     } catch {
       // One patient's failure never stops everyone else's reminders.
       log.error("cron_patient_failed", { requestId });

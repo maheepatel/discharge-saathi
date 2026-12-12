@@ -7,7 +7,7 @@ const STEPS = [
   { icon: <Icon.Mic />, title: "Doctor dictates once", text: "Wispr Flow, a typed note, a PDF or a photo of the summary." },
   { icon: <Icon.CheckCircle />, title: "Nurse approves", text: "Every medicine and dose checked against the original." },
   { icon: <Icon.Globe />, title: "Family hears it", text: "WhatsApp voice notes in Hindi, Tamil, Kannada or English." },
-  { icon: <Icon.Calendar />, title: "Check-ins on days 1, 3, 7, 14", text: "Fever? Stitches? Pain? Answered by voice." },
+  { icon: <Icon.Calendar />, title: "Check-ins on days 3, 6, 9, 12, 15", text: "Fever? Stitches? Pain? Answered by voice." },
   { icon: <Icon.Phone />, title: "Red cases first", text: "Signed rules flag who to call. No call in 2 hours escalates." },
 ];
 

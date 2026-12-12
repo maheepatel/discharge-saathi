@@ -28,9 +28,10 @@ const EnvSchema = z
     ANTHROPIC_API_KEY: optional,
     OPENAI_API_KEY: optional,
     // Any chat model with strict JSON-schema output and image/PDF input.
-    OPENAI_MODEL: z.string().trim().min(1).default("gpt-5-mini"),
+    // gpt-5-mini was retired on chat completions (404 "deprecated", Dec 2026).
+    OPENAI_MODEL: z.string().trim().min(1).default("gpt-5.4-mini"),
     // Reading a summary needs little "thinking"; low is ~2-3x faster than the default.
-    OPENAI_REASONING_EFFORT: z.enum(["minimal", "low", "medium", "high"]).default("low"),
+    OPENAI_REASONING_EFFORT: z.enum(["none", "minimal", "low", "medium", "high"]).default("low"),
     // auto = OpenAI if its key is set, else Claude if its key is set, else the keyword reader.
     LLM_PROVIDER: z.enum(["auto", "openai", "anthropic"]).default("auto"),
     SARVAM_API_KEY: optional,

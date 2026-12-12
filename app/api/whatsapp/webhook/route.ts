@@ -8,6 +8,18 @@ import { waIdToE164 } from "@/lib/channels/whatsapp";
 import { clientIp } from "@/lib/http/client-ip";
 import { rateLimit } from "@/lib/http/rate-limit";
 import { log } from "@/lib/log";
+import { escalateAllOverdue } from "@/lib/flags/flags";
+import { onWhatsAppStatus, sweepUndelivered } from "@/lib/agent/sms-backup";
+
+const g = globalThis as typeof globalThis & { __dsLastSweep?: number };
+async function sweepEscalations(): Promise<void> {
+  const now = Date.now();
+  if (now - (g.__dsLastSweep ?? 0) < 60_000) return;
+  g.__dsLastSweep = now;
+  const requestId = crypto.randomUUID();
+  await escalateAllOverdue(requestId).catch(() => log.error("wa_escalation_sweep_failed", {}));
+  await sweepUndelivered(requestId).catch(() => log.error("sms_backup_sweep_failed", {}));
+}
 
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -43,9 +55,11 @@ export async function POST(req: Request) {
     return new Response("ok", { status: 200 }); // not ours to retry; drop quietly
   }
   const inbound: Inbound[] = [];
+  const statuses: { id: string; status: string }[] = [];
   for (const e of payload.entry)
     for (const c of e.changes) {
       if (c.value.metadata && c.value.metadata.phone_number_id !== env.WHATSAPP_PHONE_NUMBER_ID) continue;
+      for (const st of c.value.statuses ?? []) statuses.push(st);
       for (const m of c.value.messages ?? []) {
         if (m.type === "text" && m.text) inbound.push({ id: m.id, fromE164: waIdToE164(m.from), text: m.text.body });
         else if ((m.type === "audio" || m.type === "voice") && m.audio) inbound.push({ id: m.id, fromE164: waIdToE164(m.from), audioId: m.audio.id });
@@ -57,8 +71,12 @@ export async function POST(req: Request) {
 
   // Handle these (and any earlier message whose retry is due) after answering.
   after(async () => {
+    // Delivered / read / failed receipts: cancel or send the SMS backup.
+    for (const st of statuses) await onWhatsAppStatus(st.id, st.status, crypto.randomUUID()).catch(() => undefined);
     const r = await drainInbound(handleInbound);
     if (r.retry || r.failed || r.skipped) log.info("wa_queue_drained", r);
+    // Any WhatsApp traffic also sweeps overdue red flags (at most once a minute per server).
+    await sweepEscalations();
   });
   return new Response("ok", { status: 200 });
 }

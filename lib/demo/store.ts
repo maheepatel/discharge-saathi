@@ -5,7 +5,7 @@ import { DEMO_PATIENTS, DEMO_PLANS, demoSeedFlags } from "@/lib/demo/fixtures";
 // In-memory data for DEMO_MODE. Lives on globalThis so dev hot reloads keep
 // it; resets when the server restarts. Never holds real patient data.
 
-export type DemoCheckin = { id: string; patient_id: string; day: number; created_at: string };
+export type DemoCheckin = { id: string; patient_id: string; day: number; created_at: string; answers?: unknown; completed_at?: string };
 export type DemoJoinCode = { patient_id: string; code_hash: string; expires_at: string; used_at: string | null };
 export type DemoContact = { patient_id: string; phone_e164: string; opted_out?: boolean };
 type DemoStore = { patients: PatientRow[]; plans: PlanRow[]; flags: FlagRow[]; checkins: DemoCheckin[]; joinCodes: DemoJoinCode[]; contacts: DemoContact[] };

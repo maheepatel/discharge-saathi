@@ -21,6 +21,7 @@ export const CheckinAnswersSchema = z
     babyMovementReduced: z.boolean().nullable().optional(),
     vaginalBleeding: z.boolean().nullable().optional(),
     headacheVision: z.boolean().nullable().optional(),
+    cough: z.boolean().nullable().optional(),
   })
   .strict();
 export type CheckinAnswers = z.infer<typeof CheckinAnswersSchema>;
@@ -46,6 +47,7 @@ const FieldSchema = z.enum([
   "babyMovementReduced",
   "vaginalBleeding",
   "headacheVision",
+  "cough",
 ]);
 export const ANSWER_FIELDS = FieldSchema.options;
 
@@ -54,6 +56,8 @@ export const ConditionSchema = z
     field: FieldSchema,
     op: z.enum(["eq", "gte", "lte"]),
     value: z.union([z.boolean(), z.number().int().min(0).max(10)]),
+    // true = test the PREVIOUS check-in's answer (e.g. fever two check-ins running).
+    prev: z.literal(true).optional(),
   })
   .strict();
 export type Condition = z.infer<typeof ConditionSchema>;
@@ -64,6 +68,8 @@ export const RuleSchema = z
     level: z.enum(["red", "amber"]),
     // All conditions must hold.
     all: z.array(ConditionSchema).min(1),
+    // Fires only from this day after discharge (pain on day 2 is normal; on day 8 it is not).
+    minDay: z.number().int().min(0).max(60).optional(),
     reason: z.string().min(3),
   })
   .strict();

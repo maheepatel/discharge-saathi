@@ -30,7 +30,9 @@ export const TIMING = {
   // A red flag nobody marks as called within this window escalates to the ward phone.
   escalateAfterMs: 2 * 60 * 60 * 1000,
   escalateAfterMsDemo: 2 * 60 * 1000,
-  checkinDays: [1, 3, 7, 14] as const,
+  // Post-discharge days 3, 6, 9, 12, 15: research E2b caught 97% of simulated wound
+  // infections at the same alert load, vs 82% for days 1, 3, 7, 14.
+  checkinDays: [3, 6, 9, 12, 15] as const,
   retentionDays: 30,
 } as const;
 

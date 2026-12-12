@@ -14,9 +14,10 @@ import {
 } from "@/app/components/ui";
 import { requireStaffPage } from "@/lib/auth/guard";
 import { LANGUAGE_INFO as LANGUAGE } from "@/lib/config/constants";
-import { dueCheckinDay } from "@/lib/checkins/schedule";
+import { dueCheckinDay, type CheckinDay } from "@/lib/checkins/schedule";
+import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { sentCheckinDays } from "@/lib/db/checkins";
-import { listPatients } from "@/lib/db/queries";
+import { approvedFieldsByPatient, listPatients } from "@/lib/db/queries";
 import { minutesWaiting } from "@/lib/flags/core";
 import { listOpenFlagViews } from "@/lib/flags/flags";
 import type { FlagView } from "@/lib/db/types";
@@ -56,7 +57,12 @@ export default async function DashboardPage() {
   const staff = await requireStaffPage();
   const [patients, flags] = await Promise.all([listPatients(staff), listOpenFlagViews(staff)]);
   const now = requestTime();
-  const sent = await sentCheckinDays(staff, patients.map((p) => p.id));
+  const [sent, planFields] = await Promise.all([
+    sentCheckinDays(staff, patients.map((p) => p.id)),
+    approvedFieldsByPatient(staff, patients.map((p) => p.id)),
+  ]);
+  // Each patient's own check-in days, from their approved plan.
+  const scheduleOf = (p: PatientRow) => scheduleFor(p.procedure, planFields.get(p.id) ?? null);
   const red = flags.filter((f) => f.level === "red");
   const amber = flags.filter((f) => f.level === "amber");
   const drafts = patients.filter((p) => p.status === "draft");
@@ -166,7 +172,8 @@ export default async function DashboardPage() {
                 key={p.id}
                 p={p}
                 day={dayAfterDischarge(p.discharge_date, now)}
-                due={p.status === "approved" || p.status === "onboarded" ? dueCheckinDay(p.discharge_date, now, sent.get(p.id) ?? []) : null}
+                days={scheduleOf(p)}
+                due={p.status === "approved" || p.status === "onboarded" ? dueCheckinDay(p.discharge_date, now, sent.get(p.id) ?? [], scheduleOf(p)) : null}
               />
             ))}
           </Card>
@@ -176,7 +183,7 @@ export default async function DashboardPage() {
   );
 }
 
-function PatientRowView({ p, day, due }: { p: PatientRow; day: number; due: 1 | 3 | 7 | 14 | null }) {
+function PatientRowView({ p, day, days, due }: { p: PatientRow; day: number; days: number[]; due: CheckinDay | null }) {
   const status = STATUS[p.status];
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-paper/70 sm:flex-nowrap">
@@ -196,7 +203,7 @@ function PatientRowView({ p, day, due }: { p: PatientRow; day: number; due: 1 | 
       <span className="hidden w-24 shrink-0 text-sm text-muted md:block">{p.procedure === "c-section" ? "C-section" : p.procedure}</span>
       <div className="flex w-32 shrink-0 flex-col items-start gap-1 sm:items-end">
         <span className="text-xs text-muted tabular-nums">Day {day}</span>
-        <CheckinDots day={day} />
+        <CheckinDots day={day} days={days} />
       </div>
       <span className="flex w-32 shrink-0 justify-start sm:justify-end">
         <Chip tone={status.tone}>{status.label}</Chip>

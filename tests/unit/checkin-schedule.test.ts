@@ -17,12 +17,13 @@ describe("daysSinceDischarge (IST calendar days)", () => {
 describe("dueCheckinDay", () => {
   it.each([
     ["2026-11-30", "2026-11-30", [], null], // day 0: nothing yet
-    ["2026-11-29", "2026-11-30", [], 1],
-    ["2026-11-27", "2026-11-30", [], 3], // the latest due day, not an old one
+    ["2026-11-28", "2026-11-30", [], null], // day 2: first check-in is day 3
+    ["2026-11-27", "2026-11-30", [], 3],
+    ["2026-11-24", "2026-11-30", [], 6], // the latest due day, not an old one
     ["2026-11-27", "2026-11-30", [3], null], // already sent
-    ["2026-11-25", "2026-11-30", [3], null], // day 5: day 3 sent, day 7 not due
-    ["2026-11-23", "2026-11-30", [1, 3], 7],
-    ["2026-11-10", "2026-11-30", [1, 3, 7, 14], null], // all done
+    ["2026-11-25", "2026-11-30", [3], null], // day 5: day 3 sent, day 6 not due
+    ["2026-11-21", "2026-11-30", [3, 6], 9],
+    ["2026-11-10", "2026-11-30", [3, 6, 9, 12, 15], null], // all done
   ] as const)("discharged %s, today %s, sent %j → %s", (discharge, today, sent, expected) => {
     expect(dueCheckinDay(discharge, at(today), [...sent])).toBe(expected);
   });
@@ -30,10 +31,10 @@ describe("dueCheckinDay", () => {
 
 describe("canTriggerCheckin", () => {
   it("needs an approved or at-home patient", () => {
-    expect(canTriggerCheckin("draft", 1, [])).toEqual({ ok: false, reason: "Approve the plan first." });
-    expect(canTriggerCheckin("closed", 1, [])).toEqual({ ok: false, reason: "This patient's follow-up is closed." });
-    expect(canTriggerCheckin("approved", 1, [])).toEqual({ ok: true });
-    expect(canTriggerCheckin("onboarded", 3, [])).toEqual({ ok: true });
+    expect(canTriggerCheckin("draft", 3, [])).toEqual({ ok: false, reason: "Approve the plan first." });
+    expect(canTriggerCheckin("closed", 3, [])).toEqual({ ok: false, reason: "This patient's follow-up is closed." });
+    expect(canTriggerCheckin("approved", 3, [])).toEqual({ ok: true });
+    expect(canTriggerCheckin("onboarded", 6, [])).toEqual({ ok: true });
   });
   it("never sends the same day twice", () => {
     expect(canTriggerCheckin("onboarded", 3, [3])).toEqual({ ok: false, reason: "The day 3 check-in was already sent." });

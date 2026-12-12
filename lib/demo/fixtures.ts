@@ -171,11 +171,11 @@ export function demoSeedFlags(now = Date.now()): FlagRow[] {
       id: "00000000-0000-4000-8000-000000003002",
       patient_id: "00000000-0000-4000-8000-000000001001",
       level: "amber",
-      rule_ids: ["A3"],
+      rule_ids: ["A2"],
       created_at: ago(95),
       called_at: null,
       escalated_at: null,
-      evidence: { transcriptExcerpt: "Tanke ke paas thoda laal hai. Bukhaar nahi. Dard teen.", reasons: ["Redness around the stitches"] },
+      evidence: { transcriptExcerpt: "Tanke ke paas thoda laal hai aur thoda paani nikal raha hai. Bukhaar nahi. Dard teen.", reasons: ["Fluid and redness at the wound"] },
     },
   ];
 }

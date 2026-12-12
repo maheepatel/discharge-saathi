@@ -3,7 +3,10 @@ import type { PatientStatus } from "@/lib/db/types";
 
 // When check-ins are due. Pure: dates are IST calendar days (the ward's day).
 
-export type CheckinDay = (typeof TIMING.checkinDays)[number];
+// Any day 1-30 after discharge. Which days a patient gets comes from their
+// plan (lib/checkins/plan-schedule.ts); TIMING.checkinDays is the wound-care default.
+export type CheckinDay = number;
+export const MAX_CHECKIN_DAY = 30;
 const IST_MS = 5.5 * 60 * 60 * 1000;
 const DAY_MS = 86_400_000;
 
@@ -14,9 +17,14 @@ export function daysSinceDischarge(dischargeDate: string, now: number): number {
 }
 
 /** The latest scheduled day that has arrived and wasn't sent, or null. */
-export function dueCheckinDay(dischargeDate: string, now: number, sent: readonly number[]): CheckinDay | null {
+export function dueCheckinDay(
+  dischargeDate: string,
+  now: number,
+  sent: readonly number[],
+  days: readonly number[] = TIMING.checkinDays,
+): CheckinDay | null {
   const day = daysSinceDischarge(dischargeDate, now);
-  const arrived = TIMING.checkinDays.filter((d) => d <= day);
+  const arrived = days.filter((d) => d <= day);
   const latest = arrived.at(-1);
   if (latest === undefined || sent.includes(latest)) return null;
   return latest;

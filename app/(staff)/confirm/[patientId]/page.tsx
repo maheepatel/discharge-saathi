@@ -9,6 +9,8 @@ import { getLatestPlan } from "@/lib/db/plans";
 import { CARE_LABEL, careQuestionsEn, careTypeOf, RULEBOOKS } from "@/lib/agent/care";
 import { getHospital } from "@/lib/db/hospital";
 import { doseCode } from "@/lib/text/dose-code";
+import { doseWarnings } from "@/lib/text/dose-guard";
+import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { maskPhone } from "@/lib/text/normalize";
 import { PlanEditor } from "./plan-editor";
 import { ApproveAndPrintButton, PrintReportButton, ReportPrintProvider, ReportQr } from "./report-print";
@@ -33,11 +35,15 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
   const { patient, fields, rawText } = draft;
   const unsure = new Set(fields.uncertain);
   const checkAll = unsure.has("all");
-  const flagged = (key: string) => checkAll || [...unsure].some((u) => u === key || u.startsWith(`${key}.`));
+  // Dose-guard: code checks each dose against usual adult ranges (10x slips, mg/g mix-ups).
+  const doseIssues = draft.approved ? [] : doseWarnings(fields.medicines);
+  const doseRows = new Set(doseIssues.map((w) => `medicines.${w.index}`));
+  const flagged = (key: string) => checkAll || doseRows.has(key) || [...unsure].some((u) => u === key || u.startsWith(`${key}.`));
   const hospital = (await getHospital(staff)).name;
   // Which follow-up this patient gets: chosen by code from the plan's own words.
   const care = careTypeOf(patient.procedure, fields, rawText);
   const book = RULEBOOKS[care];
+  const schedule = scheduleFor(patient.procedure, fields, rawText);
 
   return (
     <ReportPrintProvider patientId={patient.id}>
@@ -54,7 +60,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
         title={patient.display_name}
         meta={draft.approved ? <Chip tone="green">Approved</Chip> : <Chip tone="amber">Not sent to family</Chip>}
         action={
-          draft.approved ? <PrintReportButton /> : draft.hasPlan ? <ApproveAndPrintButton /> : undefined
+          draft.approved ? <PrintReportButton /> : draft.hasPlan ? <ApproveAndPrintButton doseWarnings={doseIssues.length} /> : undefined
         }
       />
       </div>
@@ -73,7 +79,22 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
             <Banner tone="red" title="Nothing could be read automatically">
               {fields.notes ?? "Fill the plan from the original before approving."}
             </Banner>
-          ) : checkAll ? (
+          ) : null}
+          {doseIssues.length ? (
+            <div className="print:hidden">
+              <Banner tone="red" title={`Dose check: ${doseIssues.length} line${doseIssues.length === 1 ? "" : "s"} to confirm with the doctor`}>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                  {doseIssues.map((w, i) => (
+                    <li key={i}>
+                      <b>{w.name}</b>: {w.message}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs">Checked by code against usual adult doses. Fix it in the editor below, or confirm when you approve.</p>
+              </Banner>
+            </div>
+          ) : null}
+          {fields.medicines.length === 0 ? null : checkAll ? (
             <Banner tone="amber" title="Check every field against the original">
               Marked rows need a closer look.
             </Banner>
@@ -196,7 +217,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
                   {book.signedBy.startsWith("DRAFT") ? <Chip tone="amber">Draft rules · needs clinician sign-off</Chip> : null}
                 </p>
                 <p className="mt-2">
-                  WhatsApp voice check-ins on days 1, 3, 7 and 14 ask: <b>{careQuestionsEn(care).join(" · ")}</b>
+                  Daily medicine reminders while each course runs. WhatsApp voice check-ins on days {schedule.slice(0, -1).join(", ")}{schedule.length > 1 ? " and " : ""}{schedule.at(-1)} ask: <b>{careQuestionsEn(care).join(" · ")}</b>
                 </p>
                 <p className="mt-1 text-muted">Plus daily medicine reminders and a reminder the day before the doctor visit. Families can send SUMMARY or LANGUAGE anytime.</p>
               </div>

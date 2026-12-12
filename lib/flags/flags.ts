@@ -12,6 +12,30 @@ import { sendStaffAlert } from "@/lib/stubs/part-b";
 
 // Flags: created from a triaged check-in, listed red-first on the dashboard,
 // marked Called by a nurse, escalated when a red one waits too long (T14).
+// A red flag alerts the ward phone the moment it is created, from the server:
+// it never depends on someone having the dashboard open.
+
+/**
+ * Immediate SMS for a new red flag to the ward phone and on-call staff, stating
+ * the emergency. Only the patient's FIRST name and the reason, never the
+ * diagnosis or full name (a ward phone screen may be seen by others).
+ * Never throws: the flag is already saved and shows on the dashboard.
+ */
+export function redAlertText(patient: Pick<PatientRow, "display_name" | "discharge_date">, reasons: string[], now = Date.now()): string {
+  const first = patient.display_name.trim().split(/\s+/)[0] ?? "Patient";
+  const day = Math.max(0, Math.floor((now - Date.parse(`${patient.discharge_date}T00:00:00+05:30`)) / 86_400_000));
+  const why = reasons.slice(0, 2).join("; ").slice(0, 90) || "danger sign reported";
+  return `RED ALERT - ${first}, day ${day} after discharge: ${why}. Call the family now. Open the dashboard and press Mark called.`;
+}
+
+async function alertNewRed(staff: StaffContext, patient: PatientRow, reasons: string[]): Promise<void> {
+  const requestId = crypto.randomUUID();
+  try {
+    await sendStaffAlert(staff, redAlertText(patient, reasons), requestId);
+  } catch (err) {
+    log.error("red_alert_failed", { requestId, error: err instanceof Error ? err.name : "unknown" });
+  }
+}
 
 export async function createFlag(
   staff: StaffContext,
@@ -36,6 +60,7 @@ export async function createFlag(
       called_by: null,
       evidence,
     });
+    if (input.level === "red") await alertNewRed(staff, patient, input.reasons);
     return id;
   }
   const admin = createSupabaseAdminClient();
@@ -46,7 +71,9 @@ export async function createFlag(
     .select("id")
     .single();
   if (error || !data) throw new Error(`flag insert failed: ${error?.code ?? "none"}`);
-  return z.object({ id: z.uuid() }).parse(data).id;
+  const id = z.object({ id: z.uuid() }).parse(data).id;
+  if (input.level === "red") await alertNewRed(staff, patient, input.reasons);
+  return id;
 }
 
 export async function listOpenFlagViews(staff: StaffContext): Promise<FlagView[]> {
@@ -127,4 +154,57 @@ export async function escalateOverdue(staff: StaffContext, requestId: string, no
   }
   log.warn("flags_escalated", { requestId, count: due.length });
   return due.length;
+}
+
+const EscalationRow = z.object({
+  id: z.uuid(),
+  rule_ids: z.array(z.string()),
+  patients: z.object({ hospital_id: z.uuid() }).nullable(),
+});
+
+/**
+ * Server-side sweep across every hospital: red flags nobody marked called
+ * within the window get escalated and the ward phone is alerted again. Runs
+ * from the daily job, from WhatsApp traffic and from open dashboards, so it
+ * needs no browser. Uses the server-only admin client (no signed-in user).
+ */
+export async function escalateAllOverdue(requestId: string, now = Date.now()): Promise<number> {
+  const afterMs = env.DEMO_MODE ? TIMING.escalateAfterMsDemo : TIMING.escalateAfterMs;
+  if (env.DEMO_MODE) {
+    const store = demoStore();
+    const due = overdueForEscalation(store.flags, now, afterMs);
+    const stamp = new Date(now).toISOString();
+    for (const f of due) f.escalated_at = stamp;
+    return due.length;
+  }
+  const admin = createSupabaseAdminClient();
+  if (!admin) return 0;
+  const cutoff = new Date(now - afterMs).toISOString();
+  const { data, error } = await admin
+    .from("flags")
+    .select("id, rule_ids, patients(hospital_id)")
+    .eq("level", "red")
+    .is("called_at", null)
+    .is("escalated_at", null)
+    .lte("created_at", cutoff)
+    .limit(100);
+  if (error) throw new Error(`escalation sweep query failed: ${error.code}`);
+  const rows = z.array(EscalationRow).parse(data ?? []);
+  if (rows.length === 0) return 0;
+  // Claim first (escalated_at is null → stamp), so two sweeps never double-alert.
+  const { data: claimed, error: upErr } = await admin
+    .from("flags")
+    .update({ escalated_at: new Date(now).toISOString() })
+    .in("id", rows.map((r) => r.id))
+    .is("escalated_at", null)
+    .select("id");
+  if (upErr) throw new Error(`escalation update failed: ${upErr.code}`);
+  const mine = new Set((claimed ?? []).map((r) => (r as { id: string }).id));
+  for (const r of rows) {
+    if (!mine.has(r.id) || !r.patients) continue;
+    const staff: StaffContext = { mode: "supabase", userId: "00000000-0000-4000-8000-0000000000aa", hospitalId: r.patients.hospital_id, role: "nurse", displayName: "Escalation sweep" };
+    await sendStaffAlert(staff, `Red flag not called for ${Math.round(afterMs / 60_000)} min. Rule ${r.rule_ids.join(", ")}. Open the dashboard.`, requestId);
+  }
+  log.warn("flags_escalated_sweep", { requestId, count: mine.size });
+  return mine.size;
 }

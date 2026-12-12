@@ -4,7 +4,7 @@ import { env, llmProvider } from "@/lib/config/env";
 import { MODEL, type Language } from "@/lib/config/constants";
 import { askMessage, careTypeOf, RULEBOOKS, startMessage, type CareType } from "@/lib/agent/care";
 import { helpText, languageIntent, languageSetText, LANGUAGE_MENU, noPlanText, stoppedText, summaryEnglish, summaryTitle, translatedNote, wantsStop, wantsSummary } from "@/lib/agent/conversation";
-import { completeOpenCheckin, getConvo, getLangMenuAt, saveConvo, setLangMenuAt } from "@/lib/agent/convo-store";
+import { completeOpenCheckin, getConvo, getTeach, lastCompletedAnswers, saveTeach, getLangMenuAt, saveConvo, setLangMenuAt } from "@/lib/agent/convo-store";
 import { RetryLater, type HandleCtx, type QueuedMessage } from "@/lib/agent/inbound-queue";
 import benefitsJson from "@/content/benefits/benefits.json";
 import { benefitIntent } from "@/lib/benefits/intent";
@@ -13,10 +13,12 @@ import { openaiStructured } from "@/lib/ai/openai";
 import { AnswerExtractionSchema, nextTurn, toCheckinAnswers, type Conversation } from "@/lib/agent/checkin-agent";
 import { agentText, speakable, type AgentKey } from "@/lib/agent/messages";
 import { planMessage } from "@/lib/agent/plan-message";
+import { answerTeach, startTeach, teachReasons } from "@/lib/agent/teach-back";
 import { PlanFieldsSchema, type PlanFields } from "@/lib/ai/schemas";
 import { sendSms } from "@/lib/channels/sms";
 import { redeemJoinCode } from "@/lib/stubs/part-b";
-import { downloadMedia, sendAudio, sendText } from "@/lib/channels/whatsapp";
+import { downloadMedia, sendAudio, sendText, sendTextTracked } from "@/lib/channels/whatsapp";
+import { trackForBackup } from "@/lib/agent/sms-backup";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-server";
 import { PatientRowSchema, type PatientRow, type StaffContext } from "@/lib/db/types";
 import { demoStore } from "@/lib/demo/store";
@@ -26,6 +28,7 @@ import { stripAadhaar } from "@/lib/intake/sanitize";
 import { log } from "@/lib/log";
 import { SARVAM_TTS_MAX, sentenceChunks, speechToText, textToSpeech, translateText } from "@/lib/speech/sarvam";
 import { detectEmergency } from "@/lib/triage/emergency";
+import { daysSinceDischarge } from "@/lib/checkins/schedule";
 
 // The WhatsApp voice agent: one inbound message → one reply.
 // Identity: the sender's number must belong to a patient whose plan a nurse
@@ -36,6 +39,7 @@ import { detectEmergency } from "@/lib/triage/emergency";
 // LANGUAGE switches the language (remembered).
 
 const CONVO_TTL_MS = 6 * 60 * 60 * 1000;
+const TEACH_TTL_MS = 24 * 60 * 60 * 1000;
 const BENEFITS = parseBenefitsTable(benefitsJson);
 const freshConvo = (): Conversation => ({ answers: {}, asks: 1, startedAt: Date.now(), done: false });
 
@@ -153,6 +157,29 @@ async function say(to: string, lang: Language, text: string, requestId: string, 
   return delivered;
 }
 
+/** A voice note of one text (split only past Sarvam's limit), then a DIFFERENT text message. */
+async function voiceThenText(to: string, lang: Language, voice: string, text: string, requestId: string, tag: string): Promise<boolean> {
+  let voiced = 0;
+  for (const part of sentenceChunks(speakable(voice), SARVAM_TTS_MAX - 100)) {
+    const audio = await textToSpeech(part, lang, requestId);
+    if (audio && (await sendAudio(to, audio, "audio/mpeg", requestId))) voiced += 1;
+  }
+  log.info("wa_reply", { requestId, key: tag, voice: voiced ? `sent_${voiced}` : "no_audio" });
+  return sendText(to, text, requestId);
+}
+
+/**
+ * First thing after the QR is scanned: the WHOLE discharge summary as a voice
+ * note in the family's language (one note, or two if it is long), then the
+ * same plan as a neat card (medicines with tick grids, warning signs, visit).
+ * Built from the approved fields; translated by Sarvam, English if that fails.
+ */
+async function sendDischargeWelcome(to: string, fields: PlanFields, hospitalName: string, lang: Language, requestId: string): Promise<void> {
+  const english = summaryEnglish(fields, hospitalName);
+  const spoken = lang === "en-IN" ? english : ((await translateText(english, lang, requestId)) ?? english);
+  await voiceThenText(to, lang, spoken, planMessage(fields, lang, hospitalName), requestId, "welcome_summary");
+}
+
 async function reply(to: string, lang: Language, key: AgentKey, hospital: string, requestId: string): Promise<boolean> {
   return say(to, lang, agentText(lang, key, hospital), requestId, key);
 }
@@ -227,20 +254,31 @@ async function optOut(phone: string): Promise<number> {
   return linkedIds.size + ownIds.length;
 }
 
-/** A reminder (medicines, doctor visit) as voice + text to the patient and linked family. */
-export async function sendToFamily(patient: PatientRow, text: string, requestId: string, skip?: Set<string>): Promise<number> {
+/**
+ * A reminder (medicines, doctor visit) as voice + text to the patient and
+ * linked family. With `sms`, WhatsApp has a backup: refused now → SMS now;
+ * accepted but not delivered within 2 hours → SMS then (lib/agent/sms-backup.ts).
+ */
+export async function sendToFamily(patient: PatientRow, text: string, requestId: string, skip?: Set<string>, sms?: string | null): Promise<number> {
   const to = await recipients(patient, skip);
   if (!to.length) return 0;
   const audio = await textToSpeech(speakable(text), patient.language, requestId);
   let delivered = 0;
   for (const phone of to) {
     if (audio) await sendAudio(phone, audio, "audio/mpeg", requestId);
-    if (await sendText(phone, text, requestId)) delivered += 1;
+    const r = await sendTextTracked(phone, text, requestId);
+    if (r.ok) {
+      delivered += 1;
+      if (sms && r.id) await trackForBackup(r.id, phone, sms);
+    } else if (sms && (await sendSms(phone, sms, requestId))) {
+      delivered += 1;
+      log.info("sms_backup_sent", { requestId, why: "wa_refused", metaCode: r.metaCode ?? "none" });
+    }
   }
   return delivered;
 }
 
-/** Scheduled follow-up (day 1, 3, 7, 14): voice + text check-in to the patient and linked family. Returns how many got it. */
+/** Scheduled follow-up (day 3, 6, 9, 12, 15): voice + text check-in to the patient and linked family. Returns how many got it. */
 export async function sendCheckinPrompt(patient: PatientRow, day: number, hospitalName: string, requestId: string, skip?: Set<string>): Promise<number> {
   const lang = patient.language;
   const to = await recipients(patient, skip);
@@ -295,11 +333,22 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
       log.info("wa_code_already_linked", { requestId });
       return;
     }
-    await sendText(msg.fromE164, `${agentText(lang0, "linked", linked.hospitalName)}\n\n${helpText(lang0)}`, requestId);
     const fields = fieldsOf(linked.plan);
-    if (linked.approved && fields) await sendText(msg.fromE164, planMessage(fields, lang0, linked.hospitalName), requestId);
-    await saveConvo(linked.patient.id, freshConvo());
-    await say(msg.fromE164, lang0, startMessage(lang0, linked.hospitalName, careOf(linked)), requestId, "start");
+    if (linked.approved && fields) {
+      // 1) Short hello. 2) The whole discharge summary as a voice note, then
+      // the neat medicine card. 3) Teach-back: 2-3 yes/no questions so the
+      // family (and the nurse) know it was understood before they leave.
+      // Symptom check-ins start later, on the plan's own days.
+      await sendText(msg.fromE164, agentText(lang0, "linked", linked.hospitalName), requestId);
+      await sendDischargeWelcome(msg.fromE164, fields, linked.hospitalName, lang0, requestId);
+      const teach = startTeach(fields, lang0, Date.now());
+      await saveTeach(linked.patient.id, teach.state);
+      await say(msg.fromE164, lang0, teach.message, requestId, "teach_start");
+    } else {
+      await sendText(msg.fromE164, `${agentText(lang0, "linked", linked.hospitalName)}\n\n${helpText(lang0)}`, requestId);
+      await saveConvo(linked.patient.id, freshConvo());
+      await say(msg.fromE164, lang0, startMessage(lang0, linked.hospitalName, careOf(linked)), requestId, "start");
+    }
     log.info("wa_linked_by_code", { requestId, patientId: redeemed.patientId });
     return;
   }
@@ -387,6 +436,22 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
     log.info("wa_benefit_answered", { requestId, intent: benefit });
     return;
   }
+  // Teach-back in progress (just after the QR scan): this reply answers the quiz.
+  // Emergency words never wait behind a quiz: they go to the check-in rules.
+  const teach = await getTeach(patient.id);
+  if (teach && !teach.done && Date.now() - teach.startedAt < TEACH_TTL_MS && !detectEmergency(transcript).emergency) {
+    ctx.commit();
+    const step = answerTeach(teach, transcript, lang);
+    await saveTeach(patient.id, step.state);
+    await say(msg.fromE164, lang, step.finished ? `${step.message}\n\n${helpText(lang)}` : step.message, requestId, "teach");
+    if (step.finished && step.state.wrong.length) {
+      // The nurse re-explains before discharge: amber, never red.
+      await createFlag(systemStaff(patient), patient, { level: "amber", ruleIds: ["T1"], reasons: teachReasons(step.state), transcript, checkinId: null });
+    }
+    log.info("wa_teach_answer", { requestId, finished: step.finished, wrong: step.state.wrong.length });
+    return;
+  }
+
   const care = careOf(found);
   const book = RULEBOOKS[care];
 
@@ -407,7 +472,9 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   }
   if (stale) convo = { answers: {}, asks: 1, startedAt: Date.now(), done: false };
 
-  const turn = nextTurn(book, convo!, answers, emergency);
+  const previous = await lastCompletedAnswers(patient.id);
+  const day = daysSinceDischarge(patient.discharge_date, Date.now());
+  const turn = nextTurn(book, convo!, answers, emergency, { day, previous });
   if (turn.kind === "ask") {
     await saveConvo(patient.id, { ...convo!, answers: turn.answers, asks: convo!.asks + 1 });
     const next = turn.missing[0];
@@ -451,6 +518,8 @@ export const WebhookSchema = z.object({
                   }),
                 )
                 .optional(),
+              // Delivery receipts for what WE sent: drives the SMS backup.
+              statuses: z.array(z.object({ id: z.string(), status: z.string() })).optional(),
             }),
           }),
         ),

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { env } from "@/lib/config/env";
-import { dueCheckinDay } from "@/lib/checkins/schedule";
+import { daysSinceDischarge, dueCheckinDay, type CheckinDay } from "@/lib/checkins/schedule";
+import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { getPatient, insertCheckin, sentCheckinDays } from "@/lib/db/checkins";
 import { DEMO_SCENARIOS, DEMO_SCENARIO_IDS } from "@/lib/demo/canned";
 import { demoStore } from "@/lib/demo/store";
@@ -32,17 +33,22 @@ export const POST = withRoute(async (req, _ctx: unknown, { requestId }) => {
   const s = DEMO_SCENARIOS.find((x) => x.id === scenario)!;
 
   // Attach to the check-in that is due, or record one for today's day.
+  // The patient's own rulebook (dengue, surgery, C-section, ...) and schedule, as on WhatsApp.
+  const plan = demoStore().plans.filter((p) => p.patient_id === patient.id).at(-1);
+  const fields = PlanFieldsSchema.safeParse(plan?.fields);
+  const days = scheduleFor(patient.procedure, fields.success ? fields.data : null, plan?.raw_text);
   const sent = (await sentCheckinDays(staff, [patient.id])).get(patient.id) ?? [];
-  const day = dueCheckinDay(patient.discharge_date, Date.now(), sent) ?? (sent.at(-1) as 1 | 3 | 7 | 14 | undefined) ?? 1;
+  const day: CheckinDay = dueCheckinDay(patient.discharge_date, Date.now(), sent, days) ?? sent.at(-1) ?? days[0] ?? 3;
   const ins = await insertCheckin(staff, patient, day);
   const checkin = demoStore().checkins.find((c) => c.patient_id === patient.id && c.day === day);
 
-  // The patient's own rulebook (dengue, surgery, C-section, ...), as on WhatsApp.
-  const plan = demoStore().plans.filter((p) => p.patient_id === patient.id).at(-1);
-  const fields = PlanFieldsSchema.safeParse(plan?.fields);
   const book = RULEBOOKS[careTypeOf(patient.procedure, fields.success ? fields.data : null, plan?.raw_text)];
   const emergency = detectEmergency(s.transcript).emergency;
-  const result = triage(book, s.answers, { emergency, finalAttempt: true });
+  const result = triage(book, s.answers, {
+    emergency,
+    finalAttempt: true,
+    day: daysSinceDischarge(patient.discharge_date, Date.now()),
+  });
   if (result.status !== "complete") throw new HttpError(500, "Triage did not complete.");
 
   let flagId: string | null = null;

@@ -9,7 +9,7 @@ import { insertCheckin } from "@/lib/db/checkins";
 import type { PatientRow, StaffContext } from "@/lib/db/types";
 import { log } from "@/lib/log";
 import { sendSms } from "@/lib/channels/sms";
-import { getHospital } from "@/lib/db/hospital";
+import { alertPhonesFor } from "@/lib/db/hospital";
 
 // TEMPORARY stand-in for Part B's `startCheckin` (lib/checkins/conversation.ts,
 // contract in PRD §13.2). It records the check-in but sends nothing to the
@@ -26,14 +26,15 @@ export async function startCheckin(
   return r;
 }
 
-// TEMPORARY stand-in for Part B's `sendStaffAlert` (lib/channels/send.ts).
-// Logs that an alert would go out; Part B sends it on WhatsApp to staff with
-// receives_escalations. Never put a patient name in `text`.
-export async function sendStaffAlert(staff: StaffContext, text: string, requestId: string): Promise<void> {
-  // Escalation goes by SMS to the ward phone, so it works even when WhatsApp is down.
-  const { wardPhoneE164 } = await getHospital(staff);
-  const sent = wardPhoneE164 ? await sendSms(wardPhoneE164, `Discharge-Saathi: ${text}`, requestId) : false;
-  log.warn("staff_alert", { requestId, hospital: staff.hospitalId, sms: sent });
+// Staff alerts go by SMS (works even when WhatsApp or the internet is down) to
+// the ward phone AND every staff member marked receives_escalations with a
+// phone (doctor, nurse in charge). Returns how many phones got it.
+export async function sendStaffAlert(staff: StaffContext, text: string, requestId: string): Promise<number> {
+  const phones = await alertPhonesFor(staff);
+  let sent = 0;
+  for (const phone of phones) if (await sendSms(phone, `Discharge-Saathi: ${text}`, requestId)) sent += 1;
+  log.warn("staff_alert", { requestId, hospital: staff.hospitalId, phones: phones.length, sms: sent });
+  return sent;
 }
 
 // TEMPORARY stand-in for Part B's `issueJoinCode` (lib/identity/join-code.ts).

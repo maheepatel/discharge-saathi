@@ -38,9 +38,9 @@ export const DEMO_SCENARIOS: readonly DemoScenario[] = [
   },
   {
     id: "redness",
-    label: "Redness, mild pain",
-    transcript: "Tanke ke paas thoda laal hai. Bukhaar nahi. Dard teen.",
-    answers: { fever: false, woundDischarge: false, woundRedness: true, pain: 3 },
+    label: "Redness and fluid, mild pain",
+    transcript: "Tanke ke paas thoda laal hai aur thoda paani nikal raha hai. Bukhaar nahi. Dard teen.",
+    answers: { fever: false, woundDischarge: true, woundRedness: true, pain: 3 },
     expected: "amber",
   },
   {

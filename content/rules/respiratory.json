@@ -1,0 +1,68 @@
+{
+  "procedure": "respiratory",
+  "version": "1.0.0-draft",
+  "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
+  "signedOn": "2026-12-12",
+  "required": [
+    "fever",
+    "cough",
+    "breathless"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        {
+          "field": "breathless",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Trouble breathing"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [
+        {
+          "field": "drowsy",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Very drowsy or confused"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "minDay": 2,
+      "reason": "Fever still there after the medicine course"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [
+        {
+          "field": "cough",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "cough",
+          "op": "eq",
+          "value": true,
+          "prev": true
+        }
+      ],
+      "reason": "Cough at two check-ins in a row"
+    }
+  ]
+}

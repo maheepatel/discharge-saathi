@@ -16,6 +16,25 @@ function auth(): Record<string, string> {
 /** "919876543210" (Meta's wa_id) → "+919876543210". */
 export const waIdToE164 = (waId: string) => `+${waId.replace(/\D/g, "")}`;
 
+// Meta error codes worth naming in the logs (no message text, no phone).
+const META_HINTS: Record<number, string> = {
+  131030: "recipient not in the test number's allowed list: add a real business number (docs/GO_LIVE.md)",
+  131047: "24-hour window closed: needs an approved template; SMS backup used",
+  131026: "phone has no WhatsApp or can't receive",
+  190: "access token expired: create a permanent system-user token",
+};
+
+/** Meta's error code from a failed Graph response, for logs and fallbacks. */
+export function metaErrorCode(json: unknown): number | null {
+  const code = (json as { error?: { code?: unknown } } | null)?.error?.code;
+  return typeof code === "number" ? code : null;
+}
+
+function logSendFailure(requestId: string, status: number, json: unknown, kind: string): void {
+  const code = metaErrorCode(json);
+  log.error("wa_send_failed", { requestId, status, kind, metaCode: code ?? "none", hint: (code && META_HINTS[code]) || "" });
+}
+
 async function post(path: string, body: unknown): Promise<{ ok: boolean; status: number; json: unknown }> {
   const res = await fetch(`${GRAPH}/${path}`, {
     method: "POST",
@@ -27,15 +46,25 @@ async function post(path: string, body: unknown): Promise<{ ok: boolean; status:
 }
 
 export async function sendText(toE164: string, text: string, requestId: string): Promise<boolean> {
-  if (env.MESSAGING_PAUSED) return false; // off switch
+  return (await sendTextTracked(toE164, text, requestId)).ok;
+}
+
+/** Like sendText, plus Meta's message id (to watch for "delivered") and error code. */
+export async function sendTextTracked(
+  toE164: string,
+  text: string,
+  requestId: string,
+): Promise<{ ok: boolean; id: string | null; metaCode: number | null }> {
+  if (env.MESSAGING_PAUSED) return { ok: false, id: null, metaCode: null }; // off switch
   const r = await post(`${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
     messaging_product: "whatsapp",
     to: toE164.replace(/^\+/, ""),
     type: "text",
     text: { body: text.slice(0, 4096), preview_url: false },
   });
-  if (!r.ok) log.error("wa_send_failed", { requestId, status: r.status, kind: "text" });
-  return r.ok;
+  if (!r.ok) logSendFailure(requestId, r.status, r.json, "text");
+  const id = (r.json as { messages?: { id?: unknown }[] } | null)?.messages?.[0]?.id;
+  return { ok: r.ok, id: typeof id === "string" ? id : null, metaCode: r.ok ? null : metaErrorCode(r.json) };
 }
 
 export async function sendAudio(toE164: string, audio: Uint8Array, mime: string, requestId: string): Promise<boolean> {
@@ -61,7 +90,7 @@ export async function sendAudio(toE164: string, audio: Uint8Array, mime: string,
     type: "audio",
     audio: { id: media.id },
   });
-  if (!r.ok) log.error("wa_send_failed", { requestId, status: r.status, kind: "audio" });
+  if (!r.ok) logSendFailure(requestId, r.status, r.json, "audio");
   return r.ok;
 }
 

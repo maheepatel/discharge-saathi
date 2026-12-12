@@ -23,8 +23,20 @@ export function parseRulebook(raw: unknown): Rulebook {
   return book;
 }
 
-function holds(cond: Condition, answers: CheckinAnswers): boolean {
-  const actual = answers[cond.field];
+/** What a rule can see besides today's answers. */
+export type TriageContext = {
+  emergency?: boolean;
+  finalAttempt?: boolean;
+  /** Days since discharge. Rules with minDay never fire when this is unknown. */
+  day?: number;
+  /** The last finished check-in's answers, for "two check-ins running" rules. */
+  previous?: CheckinAnswers;
+};
+
+function holds(cond: Condition, answers: CheckinAnswers, previous: CheckinAnswers | undefined): boolean {
+  const source = cond.prev ? previous : answers;
+  if (!source) return false;
+  const actual = source[cond.field];
   // Unanswered or unclear never satisfies a condition.
   if (actual === undefined || actual === null) return false;
   switch (cond.op) {
@@ -45,17 +57,19 @@ function holds(cond: Condition, answers: CheckinAnswers): boolean {
  * - `emergency` (from emergency-word detection) is always red.
  * - Otherwise, if a required field is still unanswered, ask for it.
  * - `finalAttempt` = we already asked again; unanswered fields become amber.
+ *   (A family that never replies never reaches triage: silence is handled by
+ *   reminders, not flags. Research E2 found "no reply = amber" floods nurses.)
  */
-export function triage(
-  book: Rulebook,
-  answers: CheckinAnswers,
-  opts: { emergency?: boolean; finalAttempt?: boolean } = {},
-): TriageResult {
+export function triage(book: Rulebook, answers: CheckinAnswers, opts: TriageContext = {}): TriageResult {
   if (opts.emergency) {
     return { status: "complete", level: "red", firedRules: ["EMERGENCY"], reasons: ["Emergency words in the reply"] };
   }
 
-  const fired = book.rules.filter((rule) => rule.all.every((c) => holds(c, answers)));
+  const fired = book.rules.filter(
+    (rule) =>
+      (rule.minDay === undefined || (opts.day !== undefined && opts.day >= rule.minDay)) &&
+      rule.all.every((c) => holds(c, answers, opts.previous)),
+  );
   const red = fired.filter((r) => r.level === "red");
   if (red.length > 0) {
     return {
@@ -82,7 +96,7 @@ export function triage(
   const firedRules = fired.map((r) => r.id);
 
   if (missing.length > 0) {
-    // Still unanswered after asking again: a nurse should check.
+    // Replied, but skipped a question twice: a nurse should check.
     level = SEVERITY[level] < SEVERITY.amber ? "amber" : level;
     firedRules.push("UNANSWERED");
     reasons.push(`Not answered: ${missing.join(", ")}`);

@@ -1,8 +1,8 @@
 {
   "procedure": "fracture",
-  "version": "0.1.0-draft",
+  "version": "1.0.0-draft",
   "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
-  "signedOn": "2026-12-02",
+  "signedOn": "2026-12-12",
   "required": [
     "pain",
     "numbness",
@@ -67,7 +67,8 @@
           "value": 5
         }
       ],
-      "reason": "Moderate pain, 5 to 7 out of 10"
+      "reason": "Pain 5 or more a week after going home",
+      "minDay": 7
     },
     {
       "id": "A3",
@@ -92,18 +93,6 @@
         }
       ],
       "reason": "Fluid from the wound"
-    },
-    {
-      "id": "A5",
-      "level": "amber",
-      "all": [
-        {
-          "field": "medicinesTaken",
-          "op": "eq",
-          "value": false
-        }
-      ],
-      "reason": "Medicines or injections not taken"
     }
   ]
 }
