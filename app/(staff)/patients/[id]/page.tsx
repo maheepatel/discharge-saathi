@@ -17,6 +17,10 @@ import { maskPhone } from "@/lib/text/normalize";
 import { recoveryStage, recoveryWave, STAGES, trendWord, type WavePoint } from "@/lib/text/recovery";
 import { AppointmentActions } from "../../dashboard/appointment-actions";
 import { NurseNotes } from "./nurse-notes";
+import { ReportCard } from "../../nursing/report-view";
+import { listNurseReports } from "@/lib/nursing/store";
+import { patientShortId } from "@/lib/nursing/templates";
+import { getHospital } from "@/lib/db/hospital";
 
 export const metadata = { title: "Patient" };
 
@@ -32,7 +36,7 @@ const LEVEL_WORD: Record<string, string> = { green: "Doing well", amber: "Watch"
 export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
   const staff = await requireStaffPage();
   const { id } = await params;
-  const h = await patientHistory(staff, id);
+  const [h, reports, hospitalName] = await Promise.all([patientHistory(staff, id), listNurseReports(staff, { patientId: id }), getHospital(staff).then((x) => x.name).catch(() => "")]);
   if (!h) notFound();
   const now = requestTime();
   const { patient: p } = h;
@@ -150,6 +154,24 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
           </Card>
         </section>
       </div>
+
+      <section aria-labelledby="nurse-reports" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div id="nurse-reports">
+            <SectionTitle icon={<Icon.Sheet size={18} />} count={reports.length}>Nurse reports</SectionTitle>
+          </div>
+          <Link href={`/nursing?patient=${p.id}`} className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark">New nurse report</Link>
+        </div>
+        {reports.length ? (
+          <div className="space-y-2">
+            {reports.map((r) => (
+              <ReportCard key={r.id} r={{ id: r.id, templateId: r.template_id, patientType: r.patient_type, author: r.author_name, rawText: r.raw_text, fields: r.fields, scores: r.scores, warnings: r.warnings, createdAt: r.created_at }} patient={{ name: p.display_name, shortId: patientShortId(p.id) }} hospitalName={hospitalName} />
+            ))}
+          </div>
+        ) : (
+          <Card className="p-4 text-sm text-muted">No nurse reports yet. Use &quot;New nurse report&quot; to dictate vitals, I/O, post-op checks and more.</Card>
+        )}
+      </section>
 
       <NurseNotes
         patientId={p.id}

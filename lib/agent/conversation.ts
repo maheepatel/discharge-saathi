@@ -44,10 +44,10 @@ const SET: Record<Language, string> = {
   "en-IN": "✅ Okay, we'll talk in *English* from now on.",
 };
 const HELP: Record<Language, string> = {
-  "hi-IN": "*आप कभी भी लिख या बोल सकते हैं:*\n- *डॉक्टर से मिलना है*: डॉक्टर से मिलने का समय लें\n- *SUMMARY*: अपनी डिस्चार्ज जानकारी फिर से सुनें\n- *LANGUAGE*: भाषा बदलें\n- कोई तकलीफ़ हो तो बोलकर बताएँ",
-  "ta-IN": "*எப்போது வேண்டுமானாலும் எழுதலாம் அல்லது பேசலாம்:*\n- *அப்பாயிண்ட்மெண்ட்*: மருத்துவரைப் பார்க்க நேரம் பதிவு\n- *SUMMARY*: டிஸ்சார்ஜ் விவரங்களை மீண்டும் கேளுங்கள்\n- *LANGUAGE*: மொழியை மாற்றுங்கள்\n- ஏதாவது பிரச்சனை இருந்தால் பேசிச் சொல்லுங்கள்",
-  "kn-IN": "*ಯಾವಾಗ ಬೇಕಾದರೂ ಬರೆಯಿರಿ ಅಥವಾ ಮಾತನಾಡಿ:*\n- *ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್*: ವೈದ್ಯರನ್ನು ಭೇಟಿ ಮಾಡುವ ಸಮಯ ಪಡೆಯಿರಿ\n- *SUMMARY*: ಡಿಸ್ಚಾರ್ಜ್ ಮಾಹಿತಿ ಮತ್ತೆ ಕೇಳಿ\n- *LANGUAGE*: ಭಾಷೆ ಬದಲಾಯಿಸಿ\n- ಯಾವುದೇ ತೊಂದರೆ ಇದ್ದರೆ ಮಾತನಾಡಿ ತಿಳಿಸಿ",
-  "en-IN": "*You can write or speak anytime:*\n- *Book appointment*: get a time to see the doctor\n- *SUMMARY*: hear your discharge summary again\n- *LANGUAGE*: change the language\n- Tell us by voice if anything is wrong",
+  "hi-IN": "*आप कभी भी लिख या बोल सकते हैं:*\n- *डॉक्टर से मिलना है*: डॉक्टर से मिलने का समय लें\n- *SUMMARY*: अपनी डिस्चार्ज जानकारी फिर से सुनें\n- *LANGUAGE*: भाषा बदलें\n- 📷 दवा के पत्ते की फ़ोटो भेजें: कौन-सी दवा है, कब लेनी है\n- कोई तकलीफ़ हो तो बोलकर बताएँ",
+  "ta-IN": "*எப்போது வேண்டுமானாலும் எழுதலாம் அல்லது பேசலாம்:*\n- *அப்பாயிண்ட்மெண்ட்*: மருத்துவரைப் பார்க்க நேரம் பதிவு\n- *SUMMARY*: டிஸ்சார்ஜ் விவரங்களை மீண்டும் கேளுங்கள்\n- *LANGUAGE*: மொழியை மாற்றுங்கள்\n- 📷 மாத்திரை அட்டையின் படம் அனுப்புங்கள்: எந்த மருந்து, எப்போது\n- ஏதாவது பிரச்சனை இருந்தால் பேசிச் சொல்லுங்கள்",
+  "kn-IN": "*ಯಾವಾಗ ಬೇಕಾದರೂ ಬರೆಯಿರಿ ಅಥವಾ ಮಾತನಾಡಿ:*\n- *ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್*: ವೈದ್ಯರನ್ನು ಭೇಟಿ ಮಾಡುವ ಸಮಯ ಪಡೆಯಿರಿ\n- *SUMMARY*: ಡಿಸ್ಚಾರ್ಜ್ ಮಾಹಿತಿ ಮತ್ತೆ ಕೇಳಿ\n- *LANGUAGE*: ಭಾಷೆ ಬದಲಾಯಿಸಿ\n- 📷 ಮಾತ್ರೆ ಸ್ಟ್ರಿಪ್‌ನ ಫೋಟೋ ಕಳುಹಿಸಿ: ಯಾವ ಔಷಧ, ಯಾವಾಗ\n- ಯಾವುದೇ ತೊಂದರೆ ಇದ್ದರೆ ಮಾತನಾಡಿ ತಿಳಿಸಿ",
+  "en-IN": "*You can write or speak anytime:*\n- *Book appointment*: get a time to see the doctor\n- *SUMMARY*: hear your discharge summary again\n- *LANGUAGE*: change the language\n- 📷 Send a photo of a tablet strip: which medicine it is and when to take it\n- Tell us by voice if anything is wrong",
 };
 const SUMMARY_TITLE: Record<Language, string> = {
   "hi-IN": "📄 *आपकी डिस्चार्ज जानकारी*",

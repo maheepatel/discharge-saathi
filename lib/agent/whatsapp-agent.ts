@@ -24,7 +24,9 @@ import { trackForBackup } from "@/lib/agent/sms-backup";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-server";
 import { PatientRowSchema, type PatientRow, type StaffContext } from "@/lib/db/types";
 import { demoStore } from "@/lib/demo/store";
-import { DEMO_HOSPITAL } from "@/lib/demo/fixtures";
+import { demoHospitalName } from "@/lib/db/hospital";
+import { readMedicinePhoto } from "@/lib/vision/sarvam-image";
+import { photoAnswer } from "@/lib/vision/medicine-photo";
 import { createFlag } from "@/lib/flags/flags";
 import { stripAadhaar } from "@/lib/intake/sanitize";
 import { log } from "@/lib/log";
@@ -58,7 +60,7 @@ async function findPatient(phone: string): Promise<Found | null> {
     const p = [...store.patients].reverse().find((x) => x.phone_e164 === phone || linked.includes(x.id));
     if (!p) return null;
     const plan = store.plans.filter((x) => x.patient_id === p.id).at(-1);
-    return { patient: p, hospitalName: DEMO_HOSPITAL.name, approved: Boolean(plan?.approved_at), plan: plan?.fields, rawText: plan?.raw_text ?? null };
+    return { patient: p, hospitalName: demoHospitalName(), approved: Boolean(plan?.approved_at), plan: plan?.fields, rawText: plan?.raw_text ?? null };
   }
   const db = createSupabaseAdminClient();
   if (!db) return null;
@@ -597,6 +599,12 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
     return;
   }
 
+  // Photo of a tablet strip / box: Sarvam reads it, code answers from the approved plan.
+  if (msg.imageId) {
+    await handleMedicinePhoto(msg, found, ctx, requestId);
+    return;
+  }
+
   // Words in: text as is, or the voice note through Sarvam speech-to-text.
   let transcript = msg.text ?? "";
   if (msg.audioId) {
@@ -705,6 +713,33 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
 }
 
 // Meta's webhook payload: only the fields we use (everything else ignored).
+const PHOTO_FAILED: Record<Language, string> = {
+  "en-IN": "Sorry, I could not read this photo right now. Please send a clear photo of the strip or box again, or ask your nurse.",
+  "hi-IN": "माफ़ कीजिए, अभी यह फ़ोटो पढ़ नहीं पाए। पत्ते या डिब्बे की साफ़ फ़ोटो दोबारा भेजें, या नर्स से पूछें।",
+  "ta-IN": "மன்னிக்கவும், இந்தப் படத்தை இப்போது படிக்க முடியவில்லை. அட்டை அல்லது பெட்டியின் தெளிவான படத்தை மீண்டும் அனுப்பவும், அல்லது நர்ஸிடம் கேளுங்கள்.",
+  "kn-IN": "ಕ್ಷಮಿಸಿ, ಈ ಫೋಟೋ ಈಗ ಓದಲು ಆಗಲಿಲ್ಲ. ಸ್ಟ್ರಿಪ್ ಅಥವಾ ಡಬ್ಬದ ಸ್ಪಷ್ಟ ಫೋಟೋ ಮತ್ತೆ ಕಳುಹಿಸಿ, ಅಥವಾ ನರ್ಸ್ ಅನ್ನು ಕೇಳಿ.",
+};
+
+async function handleMedicinePhoto(msg: Inbound, found: Found, ctx: HandleCtx, requestId: string): Promise<void> {
+  const { patient } = found;
+  const lang = patient.language;
+  const fields = fieldsOf(found.plan);
+  const media = await downloadMedia(msg.imageId!);
+  const reading = media && fields ? await readMedicinePhoto(media.bytes, media.mime, "en-IN", requestId) : null;
+  if (!reading && media && fields && !ctx.final) throw new RetryLater("vision");
+  ctx.commit();
+  if (!fields || !reading) {
+    await sendText(msg.fromE164, PHOTO_FAILED[lang], requestId);
+    log.info("wa_medicine_photo", { requestId, outcome: !media ? "download_failed" : "read_failed" });
+    return;
+  }
+  const discharge = patient.discharge_date ?? fields.dischargeDate;
+  const answer = photoAnswer(reading.read, reading.ocrText, fields, stripAadhaar(msg.text ?? ""), (i) => medicineAnswer(fields, "en-IN", discharge, [i]).spoken);
+  const text = (await translateText(answer.english, lang, requestId)) ?? answer.english;
+  await voiceThenText(msg.fromE164, lang, text, text, requestId, "medicine_photo");
+  log.info("wa_medicine_photo", { requestId, outcome: answer.outcome, engines: reading.engines.join("+") });
+}
+
 export const WebhookSchema = z.object({
   entry: z
     .array(
@@ -721,6 +756,7 @@ export const WebhookSchema = z.object({
                     type: z.string(),
                     text: z.object({ body: z.string() }).optional(),
                     audio: z.object({ id: z.string() }).optional(),
+                    image: z.object({ id: z.string(), caption: z.string().max(1000).optional(), mime_type: z.string().optional() }).optional(),
                     interactive: z
                       .object({
                         button_reply: z.object({ id: z.string().max(256) }).optional(),

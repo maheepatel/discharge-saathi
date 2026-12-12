@@ -17,7 +17,9 @@ import { detectEmergency } from "@/lib/triage/emergency";
 // The text is cleared once a message is handled. Demo mode, or a database
 // without the table yet, runs the same queue in memory.
 
-export type QueuedMessage = { id: string; fromE164: string; text?: string; audioId?: string };
+// A photo is kept in the audio_id column as "img:<media id>" (no schema change needed).
+export type QueuedMessage = { id: string; fromE164: string; text?: string; audioId?: string; imageId?: string };
+const IMG = "img:";
 
 /** What the handler is told about this attempt. */
 export type HandleCtx = {
@@ -54,8 +56,8 @@ const GREETING =
  * greetings ("greet") and START codes ("start:<CODE>"). Everything else
  * (answers, voice notes, SUMMARY, STOP) is always handled.
  */
-export function dedupeKeyOf(msg: Pick<QueuedMessage, "text" | "audioId">): string | null {
-  if (msg.audioId || !msg.text) return null;
+export function dedupeKeyOf(msg: Pick<QueuedMessage, "text" | "audioId" | "imageId">): string | null {
+  if (msg.audioId || msg.imageId || !msg.text) return null;
   const t = msg.text.trim();
   const start = /^start\s+([A-Z0-9]{8})\b/i.exec(t);
   if (start?.[1]) return `start:${start[1].toUpperCase()}`;
@@ -233,7 +235,7 @@ export async function enqueue(msgs: QueuedMessage[]): Promise<boolean> {
     wa_message_id: m.id,
     phone_e164: m.fromE164,
     text_body: m.text ?? null,
-    audio_id: m.audioId ?? null,
+    audio_id: m.imageId ? `${IMG}${m.imageId}` : (m.audioId ?? null),
     dedupe_key: dedupeKeyOf(m),
     status: "pending",
     attempts: 0,
@@ -277,7 +279,7 @@ export async function drainInbound(handle: Handler, opts: { limit?: number; now?
       id: row.wa_message_id,
       fromE164: row.phone_e164,
       ...(row.text_body ? { text: row.text_body } : {}),
-      ...(row.audio_id ? { audioId: row.audio_id } : {}),
+      ...(row.audio_id?.startsWith(IMG) ? { imageId: row.audio_id.slice(IMG.length) } : row.audio_id ? { audioId: row.audio_id } : {}),
     };
     try {
       await handle(msg, requestId, { final: attempts >= MAX_ATTEMPTS, commit: () => void (committed = true) });

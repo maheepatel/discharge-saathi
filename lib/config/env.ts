@@ -38,6 +38,8 @@ const EnvSchema = z
     // auto = OpenAI if its key is set, else Claude if its key is set, else the keyword reader.
     LLM_PROVIDER: z.enum(["auto", "openai", "anthropic"]).default("auto"),
     SARVAM_API_KEY: optional,
+    // Sarvam image-chat model used to look at tablet photos sent on WhatsApp (Sarvam Model API).
+    SARVAM_VISION_CHAT_MODEL: z.string().trim().min(1).default("gemma4"),
     WISPR_API_KEY: optional,
 
     // Keep only the origin: a copied ".../rest/v1/" suffix breaks every call.

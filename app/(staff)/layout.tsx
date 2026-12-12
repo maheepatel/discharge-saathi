@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@/app/components/icons";
 import { signOut } from "@/app/login/actions";
 import { requireStaffPage } from "@/lib/auth/guard";
+import { getHospital } from "@/lib/db/hospital";
 
 // Every page under (staff) needs a staff session. Route handlers check again
 // with requireStaff(): a layout guard alone is not authorization.
@@ -10,6 +11,7 @@ import { requireStaffPage } from "@/lib/auth/guard";
 // from 640 px it shows words; the header never wraps.
 export default async function StaffLayout({ children }: { children: ReactNode }) {
   const staff = await requireStaffPage();
+  const hospitalName = await getHospital(staff).then((h) => h.name).catch(() => null);
   const navLink = "flex h-10 items-center gap-2 rounded-lg px-2.5 whitespace-nowrap text-muted hover:bg-paper hover:text-ink sm:px-3";
 
   return (
@@ -20,7 +22,10 @@ export default async function StaffLayout({ children }: { children: ReactNode })
             <span className="grid size-9 place-items-center rounded-xl bg-brand text-white">
               <Icon.Plus size={18} strokeWidth={2.5} />
             </span>
-            <span className="hidden lg:inline">Discharge-Saathi</span>
+            <span className="hidden flex-col leading-tight lg:flex">
+              <span>Discharge-Saathi</span>
+              {hospitalName ? <span className="max-w-48 truncate text-xs font-medium text-muted">{hospitalName}</span> : null}
+            </span>
           </Link>
           <nav aria-label="Staff" className="flex min-w-0 items-center gap-1 text-sm font-medium">
             <Link href="/dashboard" className={navLink}>
@@ -31,6 +36,10 @@ export default async function StaffLayout({ children }: { children: ReactNode })
               <Icon.Plus size={18} />
               <span className="sr-only sm:not-sr-only">New discharge</span>
             </Link>
+            <Link href="/nursing" className={navLink}>
+              <Icon.Mic size={18} />
+              <span className="sr-only sm:not-sr-only">Nurse visits</span>
+            </Link>
             <Link href="/handover" className={navLink}>
               <Icon.Note size={18} />
               <span className="sr-only sm:not-sr-only">Handover</span>
@@ -38,6 +47,10 @@ export default async function StaffLayout({ children }: { children: ReactNode })
             <Link href="/status" className={navLink}>
               <Icon.Activity size={18} />
               <span className="sr-only sm:not-sr-only">Status</span>
+            </Link>
+            <Link href="/settings" className={navLink}>
+              <Icon.Shield size={18} />
+              <span className="sr-only md:not-sr-only">Settings</span>
             </Link>
           </nav>
           <div className="ml-auto flex shrink-0 items-center gap-2 text-sm sm:gap-3">
