@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { env } from "@/lib/config/env";
 import { MODEL, type Language } from "@/lib/config/constants";
-import { askMessage, careTypeOf, RULEBOOKS, startMessage, type CareType } from "@/lib/agent/care";
+import { askMissingMessage, careTypeOf, RULEBOOKS, startMessage, type CareType } from "@/lib/agent/care";
 import { helpText, languageIntent, languageSetText, LANGUAGE_MENU, noPlanText, stoppedText, summaryEnglish, summaryTitle, translatedNote, wantsStop, wantsSummary } from "@/lib/agent/conversation";
 import { completeOpenCheckin, getConvo, lastCompletedAnswers, getLangMenuAt, saveConvo, setLangMenuAt } from "@/lib/agent/convo-store";
 import { RetryLater, type HandleCtx, type QueuedMessage } from "@/lib/agent/inbound-queue";
@@ -671,8 +671,8 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   const turn = nextTurn(book, convo!, answers, emergency, { day, previous });
   if (turn.kind === "ask") {
     await saveConvo(patient.id, { ...convo!, answers: turn.answers, asks: convo!.asks + 1 });
-    const next = turn.missing[0];
-    await say(msg.fromE164, lang, next ? askMessage(lang, next) : startMessage(lang, hospitalName, care), requestId, `ask_${next ?? "start"}`);
+    const textOut = turn.missing.length ? askMissingMessage(lang, turn.missing) : startMessage(lang, hospitalName, care);
+    await say(msg.fromE164, lang, textOut, requestId, `ask_${turn.missing[0] ?? "start"}`);
     return;
   }
 

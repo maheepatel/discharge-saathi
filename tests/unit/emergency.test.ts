@@ -10,6 +10,9 @@ describe("detectEmergency", () => {
     "அம்மாவுக்கு மூச்சு விட முடியல",
     "she fainted in the bathroom",
     "Behosh!!",
+    "ಉಸಿರಾಟದ ತೊಂದರೆ ಇದೆ",
+    "hechhu rakta barutide",
+    "ede novu tumba ide",
   ])("flags: %s", (text) => {
     expect(detectEmergency(text).emergency).toBe(true);
   });

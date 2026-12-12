@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Discharge-Saathi · Master Study, Interactive Demo &amp; Finale Pitch Guide</title>
+<style>
+  :root {
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --line: #dbe3ee;
+    --brand: #0f7c74;
+    --brand-dark: #095852;
+    --brand-soft: #e6f5f3;
+    --navy: #0b1426;
+    --red: #c81e2b;
+    --red-soft: #fef2f2;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --green: #15803d;
+    --green-soft: #f0fdf4;
+    --purple: #6d28d9;
+    --purple-soft: #f5f3ff;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.55; }
+
+  /* Layout */
+  .app { display: grid; grid-template-columns: 270px 1fr; min-height: 100vh; }
+  @media (max-width: 960px) { .app { grid-template-columns: 1fr; } .sidebar { position: static !important; height: auto !important; border-right: none !important; border-bottom: 1px solid var(--line); } }
+
+  .sidebar {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    background: var(--navy); color: #e2e8f0; padding: 22px 18px;
+    border-right: 1px solid rgba(255,255,255,0.1);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: #fff; }
+  .logo-mark { width: 32px; height: 32px; border-radius: 10px; background: var(--brand); display: grid; place-items: center; font-size: 18px; }
+  .side-sub { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+  .nav-group { margin-top: 22px; display: flex; flex-direction: column; gap: 4px; }
+  .nav-link {
+    display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 10px;
+    color: #cbd5e1; text-decoration: none; font-size: 13.5px; font-weight: 600; transition: all .15s;
+  }
+  .nav-link:hover, .nav-link.active { background: rgba(15,124,116,0.28); color: #5eead4; }
+  .nav-num { font-family: var(--mono); font-size: 11px; opacity: 0.75; width: 18px; }
+  .side-box {
+    margin-top: 24px; padding: 14px; border-radius: 12px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1); font-size: 12.5px;
+  }
+  .side-box strong { color: #5eead4; display: block; margin-bottom: 6px; }
+
+  .main { padding: 32px clamp(16px, 3vw, 48px) 80px; max-width: 1120px; width: 100%; }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #0b1426 0%, #0f3d3e 100%);
+    color: #fff; border-radius: 22px; padding: 32px; margin-bottom: 28px;
+    box-shadow: 0 18px 40px rgba(11, 20, 38, 0.16);
+  }
+  .kicker {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase;
+    font-weight: 700; color: var(--brand); margin-bottom: 8px;
+  }
+  .hero .kicker { color: #5eead4; }
+  .hero h1 { font-size: clamp(26px, 3.6vw, 40px); line-height: 1.12; letter-spacing: -0.02em; }
+  .hero p { margin-top: 12px; color: #cbd5e1; max-width: 780px; font-size: 16px; }
+  .hero-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .pill {
+    font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 99px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); color: #f8fafc;
+  }
+
+  /* Sections & Cards */
+  section { margin-top: 38px; scroll-margin-top: 24px; }
+  h2 { font-size: clamp(22px, 2.5vw, 30px); letter-spacing: -0.015em; margin-bottom: 8px; }
+  .lead { color: var(--muted); font-size: 15.5px; max-width: 820px; margin-bottom: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 860px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .big-stat { font-size: 34px; font-weight: 800; color: var(--brand); letter-spacing: -0.02em; line-height: 1.1; }
+  .big-stat.red { color: var(--red); }
+  .callout {
+    border-left: 4px solid var(--brand); background: var(--brand-soft); padding: 14px 18px;
+    border-radius: 0 12px 12px 0; font-size: 14.5px; margin-top: 14px;
+  }
+  .callout.red { border-left-color: var(--red); background: var(--red-soft); color: #7f1d1d; }
+  .callout.amber { border-left-color: var(--amber); background: var(--amber-soft); color: #78350f; }
+
+  /* Tabs & Buttons */
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    padding: 8px 14px; border-radius: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    font-family: inherit; transition: all .15s;
+  }
+  .btn:hover { border-color: var(--brand); color: var(--brand); }
+  .btn.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.red.on { background: var(--red); border-color: var(--red); color: #fff; }
+  .btn.amber.on { background: var(--amber); border-color: var(--amber); color: #fff; }
+
+  /* Fake App Simulator */
+  .sim-frame {
+    border: 2px solid var(--navy); border-radius: 18px; overflow: hidden; background: #fff;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.08);
+  }
+  .sim-bar {
+    background: var(--navy); color: #fff; padding: 10px 16px; display: flex; align-items: center;
+    justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .sim-step-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid var(--line);
+  }
+  .sim-body { padding: 20px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px;
+    font-size: 12px; font-weight: 700; font-family: var(--mono);
+  }
+  .chip.green { background: var(--green-soft); color: var(--green); }
+  .chip.red { background: var(--red-soft); color: var(--red); }
+  .chip.amber { background: var(--amber-soft); color: var(--amber); }
+  .chip.brand { background: var(--brand-soft); color: var(--brand); }
+
+  /* Phone WhatsApp Mock */
+  .wa-phone { background: #e5ddd5; border: 5px solid #1e293b; border-radius: 20px; overflow: hidden; max-width: 440px; }
+  .wa-top { background: #075e54; color: #fff; padding: 11px 15px; display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 700; }
+  .wa-msgs { padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 250px; }
+  .msg { max-width: 88%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.45; white-space: pre-line; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+  .msg.in { align-self: flex-start; background: #fff; }
+  .msg.out { align-self: flex-end; background: #dcf8c6; }
+  .audio-tag { display: inline-block; background: #eef2ff; color: var(--brand-dark); font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; margin-bottom: 5px; }
+
+  /* Script Beat Cards */
+  .beat { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: #fff; margin-bottom: 12px; }
+  .beat-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .beat-say { font-size: 15.5px; font-weight: 500; color: var(--ink); background: #f8fafc; padding: 12px 14px; border-radius: 10px; border-left: 3px solid var(--brand); }
+  .beat-cue { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  /* Q&A Cards */
+  .qa-controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center; }
+  .search-input {
+    flex: 1; min-width: 220px; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line);
+    font-size: 14px; font-family: inherit;
+  }
+  .qa-item {
+    border: 1px solid var(--line); background: #fff; border-radius: 14px; margin-bottom: 12px; overflow: hidden;
+  }
+  .qa-q {
+    width: 100%; text-align: left; padding: 16px 18px; background: #fff; border: none; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: inherit; font-size: 15.5px; font-weight: 700;
+  }
+  .qa-q:hover { background: #f8fafc; }
+  .qa-a { display: none; padding: 0 18px 18px; border-top: 1px solid var(--line); }
+  .qa-item.open .qa-a { display: block; padding-top: 14px; }
+  .qa-sub { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+  .qa-avoid { margin-top: 8px; font-size: 13px; color: var(--red); background: var(--red-soft); padding: 8px 12px; border-radius: 8px; }
+
+  input[type=range] { width: 100%; accent-color: var(--brand); margin-top: 6px; }
+  code { font-family: var(--mono); font-size: 0.88em; background: #f1f5f9; padding: 2px 5px; border-radius: 5px; }
+  .checklist label { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 14.5px; }
+  .checklist label:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">+</span> Discharge-Saathi</div>
+    <div class="side-sub">Zero-to-Hero Study &amp; Pitch Playbook<br />(100% Standalone · No Real App Needed)</div>
+
+    <nav class="nav-group" id="nav">
+      <a class="nav-link active" href="#zero"><span class="nav-num">01</span> Plain-English Basics</a>
+      <a class="nav-link" href="#emotion"><span class="nav-num">02</span> Emotional Connection</a>
+      <a class="nav-link" href="#demo"><span class="nav-num">03</span> Interactive Demo Sim</a>
+      <a class="nav-link" href="#audience"><span class="nav-num">04</span> Audience &amp; TAM Math</a>
+      <a class="nav-link" href="#pitch"><span class="nav-num">05</span> 3-Min Pitch + Timer</a>
+      <a class="nav-link" href="#qa"><span class="nav-num">06</span> Tough Judge Q&amp;A</a>
+      <a class="nav-link" href="#rubric"><span class="nav-num">07</span> Scorecard &amp; Checklist</a>
+    </nav>
+
+    <div class="side-box">
+      <strong>Your One-Line Anchor</strong>
+      "The doctor speaks once. The family hears the plan in their own language. The nurse sees only the patients who need a call."
+    </div>
+    <div class="side-box">
+      <strong>Finale Team Info</strong>
+      Check-in: 7:45–8:00 AM<br />
+      Code: <code>12627</code> · Gate 6, Scaler BLR<br />
+      Round 1: Mentors (50% Build Depth)<br />
+      Round 2: Top 15 Jury (₹30L pool)
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <div class="hero">
+      <div class="kicker">Master Visualization &amp; Pitch Guide</div>
+      <h1>Understand Discharge-Saathi from scratch — and win the room tomorrow.</h1>
+      <p>
+        You don't need to remember code files or connect to the live server to use this page.
+        Every diagram, interactive fake demo, emotional story, market number, and judge Q&amp;A lives right here so you can visualize, rehearse, and explain the product like a founder who built it for real wards.
+      </p>
+      <div class="hero-pills">
+        <span class="pill">1 · How it works (for beginners)</span>
+        <span class="pill">2 · Interactive offline app representation</span>
+        <span class="pill">3 · Audience &amp; ₹1,300 Cr market math</span>
+        <span class="pill">4 · Word-for-word 3-min emotional pitch</span>
+        <span class="pill">5 · 14 Mentor &amp; VC Jury Q&amp;As</span>
+      </div>
+    </div>
+
+    <!-- 1. PLAIN ENGLISH BASICS -->
+    <section id="zero">
+      <div class="kicker">01 · Understand It Like You've Never Seen It Before</div>
+      <h2>What happens in an Indian hospital when a patient goes home?</h2>
+      <p class="lead">
+        Forget "AI", "APIs", and "Next.js" for 60 seconds. Understand the human problem first — because <strong>that</strong> is what wins judges.
+      </p>
+
+      <div class="grid-2">
+        <div class="card" style="border-top: 4px solid var(--red);">
+          <h3>❌ Today (Without Discharge-Saathi)</h3>
+          <ol style="margin: 10px 0 0 18px; font-size: 14.5px; color: var(--muted); display: grid; gap: 8px;">
+            <li>Doctor is exhausted after morning rounds. Rushes a discharge sheet in medical English: <code>"Tab Paracetamol 650 mg TDS, return if gingival bleeding"</code>.</li>
+            <li>Patient (or 60-year-old mother / daughter) speaks <strong>Hindi, Tamil, or Kannada</strong> — cannot understand <code>TDS</code> or warning signs.</li>
+            <li>Studies in India show <strong>only 25%</strong> of families actually understand discharge instructions, and <strong>~34%</strong> of hospital medication transitions contain prescribing/dosing errors.</li>
+            <li>At home on Day 4, gums bleed or wound leaks pus. Family waits because nobody called them — until it becomes a 2 AM emergency readmission.</li>
+          </ol>
+        </div>
+
+        <div class="card" style="border-top: 4px solid var(--brand);">
+          <h3>✅ With Discharge-Saathi (5 Simple Steps)</h3>
+          <ol style="margin: 10px 0 0 18px; font-size: 14.5px; color: var(--muted); display: grid; gap: 8px;">
+            <li><strong>Doctor speaks once (15 seconds):</strong> Speaks naturally into Wispr Flow (or snaps a photo of paper / uploads Excel list).</li>
+            <li><strong>Safety guard + Nurse approval:</strong> Code catches dangerous slips (like <code>6500 mg</code> or <code>Dolo + Paracetamol</code> double dosing or allergy clashes). Nurse edits/approves and prints <strong>one paper with a WhatsApp QR code</strong>.</li>
+            <li><strong>Family scans QR → WhatsApp opens:</strong> No app download! They hear a <strong>voice note</strong> in Hindi/Tamil/Kannada/English and see plain doses (<strong>"Morning: 1 tablet"</strong>, not "500 mg").</li>
+            <li><strong>Daily buttons + Voice check-ins + OPD booking:</strong> Family taps <em>Taken / Not taken</em>, replies to check-ins by voice, or says <em>"doctor se milna hai"</em> to book an OPD slot.</li>
+            <li><strong>Red-first nurse dashboard:</strong> Clinician rules in code (never AI!) decide Red/Amber/Green and SMS the ward immediately if Red.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>The Secret Technical Rule (Remember This Line!):</strong><br />
+        <em>"AI only translates and fills boxes. Deterministic clinician-written code makes EVERY safety decision — and nothing reaches a family until a nurse approves."</em>
+      </div>
+    </section>
+
+    <!-- 2. EMOTIONAL CONNECTION -->
+    <section id="emotion">
+      <div class="kicker">02 · How to Emotionally Connect With Judges</div>
+      <h2>Don't open with technology. Open with a 20-second human scene.</h2>
+      <p class="lead">
+        Jury members (VCs + tech founders) hear 15 pitches in a row that start with "We built an AI wrapper using GPT and TTS..." They tune out in 10 seconds. Start with a moment everyone in India has lived through.
+      </p>
+
+      <div class="tabs" id="storyTabs">
+        <button class="btn on" data-s="ramesh">Story A · Ramesh &amp; His Daughter (Bengaluru Dengue)</button>
+        <button class="btn" data-s="mother">Story B · New Mother After C-Section (Days 8–42)</button>
+        <button class="btn" data-s="personal">Story C · The "Parent Phone" Universal Indian Truth</button>
+      </div>
+
+      <div class="card" id="storyBox"></div>
+
+      <div class="grid-3" style="margin-top:16px;">
+        <div class="card">
+          <h3>🎭 Delivery Trick 1: The Pause</h3>
+          <p style="font-size:14px;color:var(--muted);">After saying <em>"...and nobody from the hospital calls"</em>, pause for <strong>2 full seconds</strong> looking at the jury. Silence pulls phones down and eyes up.</p>
+        </div>
+        <div class="card">
+          <h3>📱 Delivery Trick 2: Play Real Voice</h3>
+          <p style="font-size:14px;color:var(--muted);">Play 4 seconds of real Kannada or Hindi audio on stage instead of explaining TTS. Hearing a warm regional voice say <em>"1 tablet after food"</em> creates instant emotion.</p>
+        </div>
+        <div class="card">
+          <h3>🩺 Delivery Trick 3: Show Empathy for Nurses</h3>
+          <p style="font-size:14px;color:var(--muted);">Say: <em>"Nurses aren't uncaring — one nurse has 40 beds. We cut alert noise from 74% to 13% so she calls only the 3 patients who actually need her."</em></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE REPRESENTATION DEMO (NO LIVE APP NEEDED) -->
+    <section id="demo">
+      <div class="kicker">03 · Interactive App Representation (No Backend Needed)</div>
+      <h2>Walk through the entire product right here to learn how every screen connects.</h2>
+      <p class="lead">
+        Click the 4 screens below in order. This is a safe representation showing exactly what you will demonstrate tomorrow (and what happens behind the scenes).
+      </p>
+
+      <div class="sim-frame">
+        <div class="sim-bar">
+          <div><strong>Discharge-Saathi · Interactive Visual Walkthrough</strong> <span style="opacity:.75;font-size:12px;">(Simulated Demo Representation)</span></div>
+          <span class="chip green" id="simBadge">Step 1 of 4</span>
+        </div>
+        <div class="sim-step-bar" id="simSteps">
+          <button class="btn on" data-step="0">1 · Doctor Dictates (Wispr Flow)</button>
+          <button class="btn" data-step="1">2 · Nurse Review + Med-Rec Guard</button>
+          <button class="btn" data-step="2">3 · Family WhatsApp Phone (4 Langs)</button>
+          <button class="btn" data-step="3">4 · Ward Nurse Dashboard (Red First)</button>
+        </div>
+        <div class="sim-body" id="simBody"></div>
+      </div>
+    </section>
+
+    <!-- 4. AUDIENCE & TAM MATH -->
+    <section id="audience">
+      <div class="kicker">04 · How Much Audience Will It Cover &amp; Who Pays?</div>
+      <h2>The Audience, Impact &amp; Market Numbers You Should Know Cold</h2>
+      <p class="lead">
+        Judges test whether you know the difference between <strong>Users</strong> (doctors, nurses, families), <strong>Reach</strong> (patients + caregivers), and <strong>Buyers</strong> (hospitals / chains / insurers).
+      </p>
+
+      <div class="grid-4">
+        <div class="card">
+          <div class="big-stat">~4.0 Cr</div>
+          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">Hospitalisations/year in India (NSS 75th round: 28 per 1,000 people)</p>
+        </div>
+        <div class="card">
+          <div class="big-stat">2.54 Cr</div>
+          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">Births/year in India (CRS 2024 — every delivery is a discharge)</p>
+        </div>
+        <div class="card">
+          <div class="big-stat">~6.5 Cr</div>
+          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;"><strong>Total discharges/year</strong> = ~13–19 Cr people reached (patient + 1–2 family caregivers!)</p>
+        </div>
+        <div class="card">
+          <div class="big-stat">₹1,300 Cr</div>
+          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">Annual India TAM at <strong>₹199/discharge</strong> (~$2.25 per recovery episode)</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card">
+          <h3>Interactive Impact &amp; Revenue Calculator</h3>
+          <label style="display:block;font-size:13.5px;font-weight:600;margin-top:10px;">
+            Hospital Size (Monthly Discharges): <span id="mPatVal" style="color:var(--brand);">400 patients / mo</span>
+            <input type="range" id="mPat" min="100" max="2000" step="50" value="400" />
+          </label>
+          <label style="display:block;font-size:13.5px;font-weight:600;margin-top:14px;">
+            Number of Hospitals: <span id="mHospVal" style="color:var(--brand);">5 hospitals</span>
+            <input type="range" id="mHosp" min="1" max="100" step="1" value="5" />
+          </label>
+          <div class="grid-3" style="margin-top:18px;">
+            <div><div class="big-stat" id="mPeople" style="font-size:24px;">5,000</div><p style="font-size:12px;color:var(--muted);">Patients + caregivers covered / mo</p></div>
+            <div><div class="big-stat" id="mRev" style="font-size:24px;">₹3.98L</div><p style="font-size:12px;color:var(--muted);">Monthly Revenue (@ ₹199)</p></div>
+            <div><div class="big-stat" id="mMargin" style="font-size:24px;">~87%</div><p style="font-size:12px;color:var(--muted);">Gross Margin (COGS ₹15–26)</p></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Who Uses It vs. Who Pays For It</h3>
+          <ul style="margin:10px 0 0 18px;font-size:14px;color:var(--muted);display:grid;gap:8px;">
+            <li><strong>End User 1 (Doctor):</strong> Dictates once via Wispr Flow — saves 3–5 mins per discharge.</li>
+            <li><strong>End User 2 (Ward Nurse):</strong> Approves &amp; calls only the ~13% flagged patients instead of calling 100% blindly.</li>
+            <li><strong>End User 3 (Patient + Caregiver):</strong> Zero app install; gets voice reminders, buttons &amp; OPD booking on WhatsApp.</li>
+            <li><strong>The Buyer (Hospital Management / Quality Lead / Chains):</strong> Pays ₹199/discharge for <strong>NABH compliance, higher OPD follow-up revenue, and fewer preventable readmissions / medico-legal complaints</strong>.</li>
+            <li><strong>Beachhead (Start Here):</strong> Mid-sized 50–200 bed private &amp; trust hospitals in Bengaluru/Tier-1+2 (dengue, fever, surgery, maternity).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 3-MINUTE PITCH SCRIPT WITH LIVE TIMER -->
+    <section id="pitch">
+      <div class="kicker">05 · Word-for-Word 3-Minute Pitch Choreography</div>
+      <h2>How to Pitch Tomorrow (With Built-in Timer)</h2>
+      <p class="lead">
+        Press Start and read each beat out loud twice before going on stage. Stick strictly to 3 minutes so you leave maximum time for jury Q&amp;A.
+      </p>
+
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;background:var(--navy);color:#fff;">
+        <div>
+          <strong style="font-size:16px;">Stage Rehearsal Timer</strong>
+          <div style="font-size:13px;color:#94a3b8;">Target: 0:00–0:55 Hook &amp; Problem · 0:55–2:00 Demo · 2:00–3:00 Tech, Market &amp; Ask</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span id="pitchClock" style="font-family:var(--mono);font-size:26px;font-weight:800;color:#5eead4;">03:00</span>
+          <button class="btn on" id="pitchToggle">Start ▶</button>
+          <button class="btn" id="pitchReset">Reset</button>
+        </div>
+      </div>
+
+      <div class="beat">
+        <div class="beat-head"><strong>Beat 1 · Emotional Cold Open</strong><span class="chip brand">0:00 – 0:25</span></div>
+        <div class="beat-say">
+          "Meet Ramesh in Bengaluru. He just beat dengue and went home from the hospital. His discharge sheet is three pages of medical English: <em>'Tab Paracetamol 650 TDS, return if gingival bleeding.'</em> His daughter cares for him — and she reads Kannada. Three days later, his gums bleed. Nobody at home understood the sheet, and nobody from the hospital called."
+        </div>
+        <div class="beat-cue"><strong>Stage cue:</strong> Pause 2 full seconds after "called". Look directly at the jury.</div>
+      </div>
+
+      <div class="beat">
+        <div class="beat-head"><strong>Beat 2 · The Problem &amp; Why Voice Wins</strong><span class="chip brand">0:25 – 0:55</span></div>
+        <div class="beat-say">
+          "6.5 crore Indians are discharged every year. Studies show only 25% understand their discharge plan, and 34% of hospital transitions have medication errors. Apps fail because elderly families won't install them. Hospitals can't hire 10x more nurses. So we built <strong>Discharge-Saathi</strong>: the doctor speaks once, the family hears the care plan in their own language on WhatsApp, and the nurse calls only the patients who actually need help."
+        </div>
+      </div>
+
+      <div class="beat">
+        <div class="beat-head"><strong>Beat 3 · Live Demo Flow (Show, Don't Explain!)</strong><span class="chip green">0:55 – 2:00</span></div>
+        <div class="beat-say">
+          "Watch how fast this is. <em>[Hold Wispr Flow &amp; dictate]</em> 'Ramesh Verma, 98765 43210, Kannada, dengue, Dolo 650 one-one-one for 5 days, Ibuprofen 400 twice a day... create draft.' No clicking. Next, look at what our deterministic <strong>Clinical Med-Rec Guard</strong> just flagged in code: it caught <em>Ibuprofen in a Dengue patient</em> due to bleeding risk before the nurse can approve. Nurse fixes it, clicks <strong>Approve &amp; Print</strong> — one sheet with a QR code. Family scans QR → gets an AHRQ plain-dose card (<em>'Morning: 1 tablet'</em>), voice summary in Kannada, daily Taken/Not-taken buttons, and can even book an OPD slot by voice. Now imagine Ramesh replies by voice: <em>'masoodon se khoon aa raha hai'</em> / Kannada bleeding — instant Red alert on the nurse dashboard + immediate SMS."
+        </div>
+      </div>
+
+      <div class="beat">
+        <div class="beat-head"><strong>Beat 4 · Tech Depth &amp; Safety Architecture</strong><span class="chip amber">2:00 – 2:30</span></div>
+        <div class="beat-say">
+          "Why isn't this another LLM wrapper? Because <strong>AI never makes a clinical decision</strong>. LLMs only extract JSON fields — with Groq, Claude, and a brand-aware offline parser as fallbacks. Deterministic clinician-written rulebooks across 8 conditions decide Red, Amber, or Green — and we tuned rule thresholds so flag noise dropped from 74% down to 13%, eliminating nurse alert fatigue. Everything is backed by 418+ automated tests, Aadhaar redaction, hospital row-level security, and SMS backup when WhatsApp fails."
+        </div>
+      </div>
+
+      <div class="beat">
+        <div class="beat-head"><strong>Beat 5 · Market, Economics &amp; The Ask</strong><span class="chip brand">2:30 – 3:00</span></div>
+        <div class="beat-say">
+          "6.5 crore discharges at ₹199 per patient is a ₹1,300 crore Indian market, with a full recovery episode costing us only ₹15–26 in Sarvam voice, AI, and WhatsApp — over 85% gross margin. Our rollout: one Bengaluru hospital, 100 patients, 30 days, proving readmissions drop. We are Discharge-Saathi — making every Indian family understand their way back to health."
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. TOUGH JUDGE Q&A BATTLE CARDS -->
+    <section id="qa">
+      <div class="kicker">06 · Mentor &amp; VC Jury Q&amp;A Battle Cards</div>
+      <h2>How to Handle Every Tough Question (Click Any Question)</h2>
+      <p class="lead">
+        Filter by judge type or search any keyword (e.g., <em>wrapper, liability, WhatsApp, doctor, money, Epic, privacy</em>).
+      </p>
+
+      <div class="qa-controls">
+        <input class="search-input" id="qaSearch" placeholder="Search a tough question (e.g., wrapper, liability, WhatsApp, privacy, cost, doctors)..." />
+        <button class="btn on" data-cat="all">All (14)</button>
+        <button class="btn" data-cat="tech">Tech &amp; Build Depth (50%)</button>
+        <button class="btn" data-cat="risk">Clinical Risk &amp; Legal (25%)</button>
+        <button class="btn" data-cat="biz">Market, Moat &amp; Adoption (25%)</button>
+      </div>
+
+      <div id="qaList"></div>
+    </section>
+
+    <!-- 7. SCORECARD & FINALE CHECKLIST -->
+    <section id="rubric">
+      <div class="kicker">07 · Evaluation Alignment &amp; Morning Readiness</div>
+      <h2>How Your Features Map to Tomorrow's Exact Judging Rubrics</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Round 1 · Mentor Scoring (100 pts)</h3>
+          <ul style="margin:10px 0 0 18px;font-size:14px;color:var(--muted);display:grid;gap:8px;">
+            <li><strong>Build Depth (50%):</strong> Med-Rec Guard (10×, duplicates, allergy, dengue, missing duration), 8 rulebooks with <code>minDay</code>/<code>prev</code>, durable webhook queue, AHRQ dose buttons, voice OPD booking, nurse voice notes, 418+ unit tests.</li>
+            <li><strong>Live Reliability (20%):</strong> Demo mode + Indian-brand offline fallback + Groq/Claude/OpenAI chain + TTS text fallback + Twilio SMS backup.</li>
+            <li><strong>Voice-First Flow (15%):</strong> Hands-free Wispr dictation with spoken submit (<code>"create draft"/"bas"</code>) + Sarvam Saaras STT / Bulbul TTS in 4 languages + voice OPD booking.</li>
+            <li><strong>User Fit for Voice (15%):</strong> Busy doctors hate clicking EMR forms; elderly/Tier-2/3 caregivers on WhatsApp prefer listening to native voice notes over English PDFs.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Round 2 · Jury Scoring (100 pts)</h3>
+          <ul style="margin:10px 0 0 18px;font-size:14px;color:var(--muted);display:grid;gap:8px;">
+            <li><strong>Problem &amp; Market (25%):</strong> 6.5 Cr discharges/yr, ~13–19 Cr people touched, 34% transition error rate, ₹1,300 Cr TAM at ₹199/discharge.</li>
+            <li><strong>Competitive Edge &amp; Moat (25%):</strong> Only tool combining Wispr intake + deterministic Med-Rec Guard + WhatsApp dose buttons + OPD voice booking + clinician-code triage.</li>
+            <li><strong>Tech Depth &amp; Relevance (25%):</strong> Zero-hallucination clinical safety boundary, Aadhaar stripping, per-hospital RLS, alert-budget engineering (74% → 13%).</li>
+            <li><strong>Risks &amp; Challenges (25%):</strong> Honest vendor fallbacks, explicit <code>DRAFT</code> tags on unsigned rulebooks, WhatsApp 24h template + SMS fallback, STOP opt-out, no-PHI logging.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card checklist" style="margin-top:18px;">
+        <h3>Tomorrow Morning Pre-Demo Checklist (Tick As You Prepare)</h3>
+        <label><input type="checkbox" /> <span>Test microphone + Wispr Flow Pro account (12 months free promised at start of finale) with sample dictation ending in <code>"create draft"</code>.</span></label>
+        <label><input type="checkbox" /> <span>Keep ONE pre-built "trap" dictation ready in your notes (e.g. Dengue + Ibuprofen + Dolo 650 + Paracetamol 500) so Med-Rec Guard fires live on screen.</span></label>
+        <label><input type="checkbox" /> <span>Have a real WhatsApp message / Sarvam MP3 voice note ready to play for 4 seconds so judges HEAR the Kannada/Hindi voice output.</span></label>
+        <label><input type="checkbox" /> <span>Double-check <code>DEMO_MODE</code> vs real-mode deployment before handing laptop to Round 1 mentors so off-script mentor tests never touch real data or stall on missing keys.</span></label>
+        <label><input type="checkbox" /> <span>Practice the 3-minute pitch script above twice with the timer until Beats 1–5 flow naturally without reading slides.</span></label>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// 1. Emotional Stories
+const STORIES = {
+  ramesh: `<h3>Story A · Ramesh &amp; His Daughter (Bengaluru Dengue)</h3>
+    <p style="margin-top:8px;font-size:15px;">"Imagine Ramesh, discharged from a Bengaluru hospital after dengue. He goes home with an English discharge sheet: <em>'Tab Paracetamol 650 TDS, return if gingival bleeding.'</em> His daughter cares for him and reads Kannada. Day 4 at home, his gums start bleeding. She can't read 'gingival', doesn't want to bother the doctor at 10 PM, and nobody from the ward calls. That gap between the hospital door and day 7 at home is where preventable readmissions happen."</p>
+    <p style="margin-top:10px;font-size:13.5px;color:var(--brand);font-weight:600;">Why it works: Relatable to every judge sitting in Bengaluru, covers caregiver/shared-phone reality, and makes the Kannada voice output feel indispensable.</p>`,
+  mother: `<h3>Story B · New Mother After C-Section (Days 8–42)</h3>
+    <p style="margin-top:8px;font-size:15px;">"In India, 2.54 crore women give birth every year — and 61% of postpartum infection deaths happen AFTER discharge, between days 8 and 42. A mother goes home with stitches, 5 medicines, and a crying newborn. When she gets a low fever and fluid from the stitches on day 6, who notices? With Discharge-Saathi, she speaks 5 seconds into WhatsApp in Hindi or Tamil — and within seconds, the ward nurse's dashboard turns Red."</p>
+    <p style="margin-top:10px;font-size:13.5px;color:var(--brand);font-weight:600;">Why it works: Hard clinical urgency + huge emotional weight for maternal safety.</p>`,
+  personal: `<h3>Story C · The Universal Indian Family Truth</h3>
+    <p style="margin-top:8px;font-size:15px;">"Raise your hand if your parents or grandparents have ever sent you a photo of a hospital prescription on WhatsApp asking, <em>'Beta, yeh goli subah leni hai ya raat ko?'</em> Every single Indian family already uses WhatsApp as their health helpline — except nobody is on the other side translating the doctor's plan safely."</p>
+    <p style="margin-top:10px;font-size:13.5px;color:var(--brand);font-weight:600;">Why it works: Gets nods across the entire jury room in 8 seconds flat.</p>`,
+};
+function setStory(k) {
+  document.querySelectorAll("#storyTabs .btn").forEach((b) => b.classList.toggle("on", b.dataset.s === k));
+  document.getElementById("storyBox").innerHTML = STORIES[k];
+}
+document.querySelectorAll("#storyTabs .btn").forEach((b) => (b.onclick = () => setStory(b.dataset.s)));
+setStory("ramesh");
+
+// 2. Interactive 4-Screen Demo Representation
+let simStep = 0;
+let simTrapFixed = false;
+let simWaLang = "hi-IN";
+let simWaTab = "dose";
+let simFlagCalled = false;
+
+const SIM_WA_TEXT = {
+  dose: {
+    "hi-IN": ["🎙️ 0:18 वॉइस रिमाइंडर (Sarvam Bulbul)", "🌅 *सुबह की दवाई (08:00 AM)*\n• *Dolo 650* — 1 गोली (खाने के बाद)\n• *Pantoprazole* — 1 गोली (नाश्ते से पहले)\n\n[ ✓ ले ली (Taken) ]   [ ✕ नहीं ली (Not taken) ]"],
+    "ta-IN": ["🎙️ 0:18 குரல் நினைவூட்டல் (Sarvam Bulbul)", "🌅 *காலை மருந்து (08:00 AM)*\n• *Dolo 650* — 1 மாத்திரை\n• *Pantoprazole* — 1 மாத்திரை (உணவுக்கு முன்)\n\n[ ✓ எடுத்தேன் ]   [ ✕ எடுக்கவில்லை ]"],
+    "kn-IN": ["🎙️ 0:18 ಧ್ವನಿ ಜ್ಞಾಪನೆ (Sarvam Bulbul)", "🌅 *ಬೆಳಗಿನ ಔಷಧಿ (08:00 AM)*\n• *Dolo 650* — 1 ಮಾತ್ರೆ\n• *Pantoprazole* — 1 ಮಾತ್ರೆ (ತಿಂಡಿಗೆ ಮುನ್ನ)\n\n[ ✓ ತೆಗೆದುಕೊಂಡೆ ]   [ ✕ ತೆಗೆದುಕೊಳ್ಳಲಿಲ್ಲ ]"],
+    "en-IN": ["🎙️ 0:16 Voice reminder (Sarvam Bulbul)", "🌅 *Morning medicines (08:00 AM)*\n• *Dolo 650* — 1 tablet (after food)\n• *Pantoprazole* — 1 tablet (before breakfast)\n\n[ ✓ Taken ]   [ ✕ Not taken ]"],
+  },
+  book: {
+    "hi-IN": ["🎙️ 'कल सुबह डॉक्टर से मिलना है'", "📅 *Dr. Nair · कल के खाली समय:*\n1️⃣ 09:30 AM · 2️⃣ 10:15 AM · 3️⃣ 11:00 AM\n\n👉 टच करें या बोलकर चुनें।"],
+    "ta-IN": ["🎙️ 'நாளை காலை மருத்துவரை பார்க்க வேண்டும்'", "📅 *Dr. Nair · நாளை நேரங்கள்:*\n1️⃣ 09:30 AM · 2️⃣ 10:15 AM · 3️⃣ 11:00 AM"],
+    "kn-IN": ["🎙️ 'ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಡಾಕ್ಟರ್ ಅನ್ನು ಭೇಟಿಯಾಗಬೇಕು'", "📅 *Dr. Nair · ನಾಳೆ ಸಮಯಗಳು:*\n1️⃣ 09:30 AM · 2️⃣ 10:15 AM · 3️⃣ 11:00 AM"],
+    "en-IN": ["🎙️ 'Need to see Dr. Nair tomorrow morning'", "📅 *Dr. Nair · Tomorrow's free OPD slots:*\n1️⃣ 09:30 AM · 2️⃣ 10:15 AM · 3️⃣ 11:00 AM"],
+  },
+  red: {
+    "hi-IN": ["🎙️ 'मसूड़ों से खून आ रहा है'", "🔴 *नर्स आपको 2 घंटे के अंदर फ़ोन करेंगी।*\n(तुरंत वार्ड को SMS अलर्ट भेज दिया गया है।)\n\nसाँस की तकलीफ़ या भारी खून हो तो *108* कॉल करें।"],
+    "ta-IN": ["🎙️ 'ஈறுகளில் இரத்தம் வருகிறது'", "🔴 *செவிலியர் 2 மணி நேரத்திற்குள் அழைப்பார்.*\n(வார்டுக்கு உடனடி SMS அனுப்பப்பட்டது.)\n\nஅவசரத்திற்கு *108* அழையுங்கள்."],
+    "kn-IN": ["🎙️ 'ವಸಡುಗಳಿಂದ ರಕ್ತ ಬರುತ್ತಿದೆ / ಉಸಿರಾಟದ ತೊಂದರೆ'", "🔴 *ನರ್ಸ್ 2 ಗಂಟೆಗಳಲ್ಲಿ ಕರೆ ಮಾಡುತ್ತಾರೆ.*\n(ವಾರ್ಡ್‌ಗೆ ತಕ್ಷಣ SMS ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸಲಾಗಿದೆ.)\n\nತುರ್ತು ಸ್ಥಿತಿಯಲ್ಲಿ *108* ಗೆ ಕರೆ ಮಾಡಿ."],
+    "en-IN": ["🎙️ 'Gums bleeding since this morning'", "🔴 *Nurse will call within 2 hours.*\n(Immediate SMS alert sent to ward staff.)\n\nCall *108 now* if heavy bleeding or breathlessness."],
+  },
+};
+
+function renderSim() {
+  document.getElementById("simBadge").textContent = `Step ${simStep + 1} of 4`;
+  document.querySelectorAll("#simSteps .btn").forEach((b) => b.classList.toggle("on", Number(b.dataset.step) === simStep));
+  const body = document.getElementById("simBody");
+
+  if (simStep === 0) {
+    body.innerHTML = `
+      <div class="grid-2">
+        <div>
+          <span class="chip brand">Doctor Screen · /intake</span>
+          <h3 style="margin-top:8px;">Doctor speaks once into Wispr Flow (no form typing)</h3>
+          <div style="margin-top:12px;padding:14px;border:2px solid var(--brand);border-radius:12px;background:#f0fdfa;font-size:14px;">
+            "Ramesh Verma, 98765 43210, Aadhaar 2345 6789 0123, Kannada, discharged today after dengue fever. Tab Dolo 650 one-one-one for five days, Tab Ibuprofen 400 twice a day for 3 days, Pan 40 one-zero-zero before breakfast. Review after 5 days. <b>Create draft.</b>"
+          </div>
+          <p style="margin-top:10px;font-size:13px;color:var(--muted);">
+            Saying <code>"create draft"</code> / <code>"done"</code> / <code>"bas"</code> auto-submits hands-free. Also supports PDF, DOCX, photo OCR (Sarvam Vision), and Excel/CSV bulk lists.
+          </p>
+          <button class="btn on" style="margin-top:12px;" onclick="setSimStep(1)">See What Code Extracts →</button>
+        </div>
+        <div class="card" style="background:#f8fafc;">
+          <h3>Live Auto-Extracted Chips</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+            <span class="chip green">Name: Ramesh Verma</span>
+            <span class="chip green">Phone: +91 98765 43210</span>
+            <span class="chip green">Language: ಕನ್ನಡ (kn-IN)</span>
+            <span class="chip green">Care Type: Dengue</span>
+            <span class="chip red">Aadhaar 2345... STRIPPED</span>
+          </div>
+          <p style="margin-top:14px;font-size:13.5px;color:var(--muted);">
+            <strong>Why judges love this:</strong> Even if OpenAI is offline, our deterministic fallback reads Indian brands (<em>Dolo 650</em>, <em>Pan 40</em>) and spoken <code>"one-one-one"</code> codes automatically.
+          </p>
+        </div>
+      </div>`;
+  } else if (simStep === 1) {
+    body.innerHTML = `
+      <div class="grid-2">
+        <div>
+          <span class="chip brand">Nurse Review Screen · /confirm/[id]</span>
+          <h3 style="margin-top:8px;">Med-Rec Guard catches dangerous prescriptions before approval</h3>
+          ${
+            simTrapFixed
+              ? `<div class="callout" style="margin-top:12px;"><strong>✅ All Med-Rec Checks Passed!</strong><br>Ibuprofen removed (bleeding risk in dengue). Dolo 650 (1-1-1 × 5d) and Pantoprazole (1-0-0 × 5d) verified.</div>`
+              : `<div class="callout red" style="margin-top:12px;"><strong>🚨 Dose Check: 1 line to confirm with the doctor</strong><br>• <b>Ibuprofen 400 mg</b>: Dengue / low-platelet context — avoid NSAID due to bleeding risk.<br><span style="font-size:12px;">(Server refuses approval with HTTP 409 unless fixed or explicitly confirmed.)</span></div>`
+          }
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+            ${
+              simTrapFixed
+                ? `<button class="btn" onclick="simTrapFixed=false;renderSim()">Reset Trap</button>
+                   <button class="btn on" onclick="setSimStep(2)">Approve &amp; Print QR → Family Phone</button>`
+                : `<button class="btn on" onclick="simTrapFixed=true;renderSim()">Nurse Removes Ibuprofen &amp; Saves</button>`
+            }
+          </div>
+        </div>
+        <div class="card" style="background:#f8fafc;">
+          <h3>What Happens on "Approve &amp; Print Report"</h3>
+          <ol style="margin:10px 0 0 18px;font-size:13.5px;color:var(--muted);display:grid;gap:7px;">
+            <li>Plan is locked in DB with <code>approved_by</code> + <code>approved_at</code> + audit log.</li>
+            <li>A single-use 8-character QR code (only salted hash stored, zero patient name on the card) is printed on the discharge sheet.</li>
+            <li>Patient scans QR → WhatsApp opens pre-filled with <code>START K7M4P9Q2</code> → taps Send once.</li>
+          </ol>
+        </div>
+      </div>`;
+  } else if (simStep === 2) {
+    const msgs = SIM_WA_TEXT[simWaTab][simWaLang];
+    body.innerHTML = `
+      <div class="grid-2" style="align-items:start;">
+        <div>
+          <span class="chip brand">Family WhatsApp · Zero App Download</span>
+          <h3 style="margin-top:8px;">Toggle Language &amp; Interaction</h3>
+          <div class="tabs" style="margin-top:12px;">
+            ${[["hi-IN","हिंदी"],["ta-IN","தமிழ்"],["kn-IN","ಕನ್ನಡ"],["en-IN","English"]].map(([k,l])=>`<button class="btn ${simWaLang===k?"on":""}" onclick="simWaLang='${k}';renderSim()">${l}</button>`).join("")}
+          </div>
+          <div class="tabs">
+            <button class="btn ${simWaTab==="dose"?"on":""}" onclick="simWaTab='dose';renderSim()">AHRQ Dose Buttons</button>
+            <button class="btn ${simWaTab==="book"?"on":""}" onclick="simWaTab='book';renderSim()">Voice OPD Booking</button>
+            <button class="btn red ${simWaTab==="red"?"on":""}" onclick="simWaTab='red';renderSim()">Emergency Red Reply</button>
+          </div>
+          <p style="font-size:13.5px;color:var(--muted);">
+            <strong>Key UX details:</strong> Plain counts ("1 tablet" instead of "650 mg"), voice note MP3 alongside text, and SMS backup if WhatsApp fails.
+          </p>
+          <button class="btn on" style="margin-top:12px;" onclick="setSimStep(3)">See Nurse Dashboard Update →</button>
+        </div>
+        <div class="wa-phone">
+          <div class="wa-top"><span>Sunrise Hospital · Saathi</span><span>WhatsApp</span></div>
+          <div class="wa-msgs">
+            ${simWaTab==="dose" ? `<div class="msg out">START K7M4P9Q2</div><div class="msg in"><span class="audio-tag">▶ ${msgs[0]}</span><br>${msgs[1]}</div>`
+              : `<div class="msg out">${msgs[0]}</div><div class="msg in"><span class="audio-tag">▶ Voice + Text</span><br>${msgs[1]}</div>`}
+          </div>
+        </div>
+      </div>`;
+  } else {
+    body.innerHTML = `
+      <div class="grid-2">
+        <div>
+          <span class="chip red">Ward Nurse Dashboard · /dashboard</span>
+          <h3 style="margin-top:8px;">Red cases appear on top — nurse calls only who needs help</h3>
+          ${
+            simFlagCalled
+              ? `<div class="callout" style="margin-top:12px;"><strong>✅ Marked Called by Sister Demo</strong><br>Red alert cleared, timestamp + caller recorded in audit log, 2-hour SMS escalation stopped.</div>`
+              : `<div class="callout red" style="margin-top:12px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;"><strong>🔴 RED · CALL NOW · Ramesh Verma</strong><span style="font-size:12px;">waiting 4 min</span></div>
+                  <p style="margin-top:6px;font-size:13.5px;">Rule <code>R1</code> (Dengue rulebook): Bleeding from gums</p>
+                  <p style="margin-top:4px;font-size:13px;font-style:italic;">"ವಸಡುಗಳಿಂದ ರಕ್ತ ಬರುತ್ತಿದೆ"</p>
+                  <p style="margin-top:4px;font-size:12px;">Immediate SMS already dispatched to ward &amp; on-call doctor phones.</p>
+                </div>`
+          }
+          <div style="margin-top:14px;display:flex;gap:8px;">
+            ${simFlagCalled ? `<button class="btn" onclick="simFlagCalled=false;renderSim()">Simulate Another Red Alert</button>`
+              : `<button class="btn on" onclick="simFlagCalled=true;renderSim()">Mark Called ✓</button>`}
+          </div>
+        </div>
+        <div class="card" style="background:#f8fafc;">
+          <h3>Why Nurses Actually Use This</h3>
+          <ul style="margin:10px 0 0 18px;font-size:13.5px;color:var(--muted);display:grid;gap:7px;">
+            <li><strong>Alert Budget Tuned:</strong> Rulebooks use <code>minDay</code> (pain only flagged after day 7) &amp; <code>prev</code> (persistent fever across 2 check-ins), cutting noise from <strong>74% → ~13%</strong>.</li>
+            <li><strong>Immediate Server SMS:</strong> Even if zero browser tabs are open at 2 AM, Red flags trigger SMS immediately.</li>
+            <li><strong>Patient Profile Page:</strong> Shows conditions, allergies, recovery wave, adherence taps, and nurse voice notes.</li>
+          </ul>
+        </div>
+      </div>`;
+  }
+}
+function setSimStep(n) { simStep = n; renderSim(); }
+document.querySelectorAll("#simSteps .btn").forEach((b) => (b.onclick = () => setSimStep(Number(b.dataset.step))));
+renderSim();
+
+// 3. Audience Calculator
+function calcAudience() {
+  const pat = Number(document.getElementById("mPat").value);
+  const hosp = Number(document.getElementById("mHosp").value);
+  document.getElementById("mPatVal").textContent = `${pat} patients / mo`;
+  document.getElementById("mHospVal").textContent = `${hosp} hospital${hosp === 1 ? "" : "s"}`;
+  const total = pat * hosp;
+  document.getElementById("mPeople").textContent = (total * 2.5).toLocaleString();
+  const revL = (total * 199) / 100000;
+  document.getElementById("mRev").textContent = revL >= 100 ? `₹${(revL / 100).toFixed(2)} Cr` : `₹${revL.toFixed(2)}L`;
+  const cogs = total > 2000 ? 15 : 22;
+  document.getElementById("mMargin").textContent = `${Math.round(((199 - cogs) / 199) * 100)}%`;
+}
+document.getElementById("mPat").oninput = calcAudience;
+document.getElementById("mHosp").oninput = calcAudience;
+calcAudience();
+
+// 4. Pitch Timer
+let pSecs = 180, pInt = null;
+const pClock = document.getElementById("pitchClock");
+const pBtn = document.getElementById("pitchToggle");
+function drawClock() {
+  pClock.textContent = `${String(Math.floor(pSecs / 60)).padStart(2, "0")}:${String(pSecs % 60).padStart(2, "0")}`;
+  pClock.style.color = pSecs <= 20 ? "#fca5a5" : "#5eead4";
+}
+pBtn.onclick = () => {
+  if (pInt) { clearInterval(pInt); pInt = null; pBtn.textContent = "Resume ▶"; return; }
+  if (pSecs === 0) pSecs = 180;
+  pBtn.textContent = "Pause ⏸";
+  pInt = setInterval(() => { pSecs = Math.max(0, pSecs - 1); drawClock(); if (pSecs === 0) { clearInterval(pInt); pInt = null; pBtn.textContent = "Done ✓"; } }, 1000);
+};
+document.getElementById("pitchReset").onclick = () => { clearInterval(pInt); pInt = null; pSecs = 180; pBtn.textContent = "Start ▶"; drawClock(); };
+
+// 5. Tough Judge Q&A Battle Cards
+const QA_DATA = [
+  { cat: "tech", q: "Isn't this just a GPT wrapper around WhatsApp and TTS?",
+    ans: "No — LLMs are less than 15% of our architecture. Our build depth is deterministic code: a strict clinical Med-Rec Guard (catching 10× slips, duplicate brands, allergy & dengue NSAID contraindications), 8 clinician-structured JSON rulebooks with minDay/prev alert-budgeting (cutting flags from 74% to 13%), AHRQ dose buttons, a durable PostgreSQL inbound queue with exponential backoff, and SMS failovers. Remove OpenAI and our safety rules, offline parser, Groq/Claude fallbacks, and SMS triage still protect the patient.",
+    proof: "lib/text/dose-guard.ts · lib/triage/rules-engine.ts · lib/agent/inbound-queue.ts · 418+ unit tests",
+    avoid: "Never say 'We prompt GPT to decide if it's an emergency.' Always say 'Code decides, never the AI.'" },
+  { cat: "risk", q: "What if the AI hallucinates a medicine dose or misses a red-flag symptom?",
+    ans: "Two hard walls stop hallucinations from ever reaching a patient. First, at discharge: AI only fills a strict schema; our Med-Rec Guard checks doses, duplicates, allergies & durations, and NOTHING can go to WhatsApp until a nurse approves (enforced in the API with HTTP 409). Second, at home: emergency keywords in 4 languages bypass the LLM completely for instant Red, and unclear check-in answers default conservatively to Amber for human nurse review.",
+    proof: "lib/db/approve.ts · lib/triage/emergency.ts · lib/agent/checkin-agent.ts",
+    avoid: "Don't claim 'our AI is 99.9% accurate.' Claim 'we engineered out AI clinical risk using human approval + deterministic rules.'" },
+  { cat: "risk", q: "Who gets sued / takes medical liability if something goes wrong at home?",
+    ans: "Discharge-Saathi never diagnoses or prescribes. Every outbound medicine chart comes strictly from the doctor-dictated, nurse-approved plan, and every triage level comes from clinician-signed JSON rulebooks — today C-section is demo-signed and all new rulebooks explicitly carry DRAFT badges on screen until signed by a hospital's medical board. Every Red reply also instructs calling 108 immediately.",
+    proof: "content/rules/*.json · app/(staff)/confirm/[patientId]/page.tsx (Draft badge)",
+    avoid: "Don't say 'our bot gives medical advice.' Say 'it operationalizes the hospital's own signed follow-up protocol.'" },
+  { cat: "tech", q: "What happens if OpenAI, Sarvam, or WhatsApp goes down during live care?",
+    ans: "Every external dependency has a fallback in code. LLM fails → Groq / Claude / brand-aware keyword reader; Sarvam TTS fails → formatted native-script text still sends; WhatsApp fails or isn't delivered in 2 hours → automatic Twilio SMS backup fires; DB hiccup or duplicate webhook → durable inbound_messages queue retries 6 times with exponential backoff and idempotent message-ID keys.",
+    proof: "lib/ai/structured.ts · lib/agent/sms-backup.ts · lib/agent/inbound-queue.ts · /status page",
+    avoid: "Don't say 'these APIs have 99.9% uptime.' Show the exact fallback behavior." },
+  { cat: "tech", q: "WhatsApp blocks business messages after 24 hours without a reply — how do your Day 3/6/9 check-ins work?",
+    ans: "We built Meta approved utility template support right into our reminder and scheduler pipeline (`WHATSAPP_REMINDER_TEMPLATE`), and once the patient taps a Taken/Not-taken button or replies, the 24-hour free-form voice session re-opens automatically. If WhatsApp still rejects or remains undelivered after 2 hours, our SMS backup sends a concise native-language SMS.",
+    proof: "lib/agent/dose-reminders.ts · lib/agent/sms-backup.ts · docs/TWILIO_SETUP.md",
+    avoid: "Never pretend Meta lets you send free-form audio arbitrarily after 24h." },
+  { cat: "biz", q: "Doctors are swamped — why will they actually use Wispr Flow instead of scribbling or hospital templates?",
+    ans: "Because doctors ALREADY speak discharge instructions out loud to residents or nurses. Dictating once into an auto-focused box takes ~15 seconds and ends with 'create draft' — zero clicking, zero dropdowns. And if the doctor refuses to dictate, the nurse simply snaps a phone photo of the printed/handwritten summary (Sarvam Vision OCR) or uploads the ward's daily Excel list.",
+    proof: "app/(staff)/intake/intake-form.tsx · lib/ocr/sarvam-vision.ts · /api/intake/excel",
+    avoid: "Don't force doctors into one workflow. Emphasize Voice-first + Photo/Excel zero-friction backup." },
+  { cat: "biz", q: "Why won't Practo, Eka Care, or the hospital's existing EMR/HIS copy this?",
+    ans: "EMRs are built for billing and doctors sitting at desktops — they stop at PDF export. Consumer apps fail in follow-up because discharged elderly patients won't download or navigate an app. Our moat is owning the last-mile clinical safety bridge: Wispr 1-shot intake + Med-Rec Guard + WhatsApp 4-language voice/buttons + alert-budgeted nurse triage, deployable beside ANY existing EMR in 1 day with zero HIS integration needed.",
+    proof: "Works alongside existing EMR via Photo/PDF/Excel/Dictation",
+    avoid: "Don't bash EMRs; position as the lightweight last-mile layer EMRs don't build well." },
+  { cat: "risk", q: "Wait — won't nurses get overwhelmed by alerts (Alert Fatigue)?",
+    ans: "Great catch — that's the #1 killer of remote monitoring tools! Initially, simulated check-ins flagged ~74% of replies. We solved that directly by re-tiering our rulebooks with time-aware (`minDay`, e.g., pain ≥4 only flagged after day 7) and trend-aware (`prev: true`, fever two check-ins in a row) rules, cutting alert noise from 74% down to ~13–14% so nurses call only true priorities.",
+    proof: "content/rules/c-section.json · lib/triage/rules-engine.ts (minDay & prev)",
+    avoid: "Don't say 'our nurses love checking dashboards.' Cite the 74% → 13% reduction!" },
+  { cat: "risk", q: "How do you handle patient privacy, Aadhaar numbers, and India's DPDP Act?",
+    ans: "Three layers: First, `stripAadhaar()` strips 12-digit Aadhaar numbers before storage or LLM calls, and logs strictly drop PHI keys. Second, Supabase enforces per-hospital Row-Level Security in Mumbai so Hospital A never sees Hospital B, and QR cards have NO patient name on paper. Third, patients opt in explicitly by scanning the QR (`START <code>`) and can send `STOP` in any of the 4 languages anytime.",
+    proof: "lib/intake/sanitize.ts · lib/log.ts · lib/agent/conversation.ts (STOP)",
+    avoid: "Don't confuse HIPAA with India's DPDP Act 2023." },
+  { cat: "biz", q: "What are your exact unit economics? Won't voice AI + WhatsApp kill your margins at ₹199?",
+    ans: "We audited every API call across a full multi-week recovery episode: ~₹0.84 OpenAI, ~₹17 Sarvam TTS/STT/Translate, ~₹7.50 WhatsApp = ~₹26 worst-case today, and ~₹13–15 once fixed template audio is cached per language. At ₹199 per discharge, that is an 85%+ gross margin even before enterprise SaaS retainers.",
+    proof: "docs/AUDIT.md §4 (Cost model counted directly from code)",
+    avoid: "Never guess 'a few paise.' Quote ₹26 now → ₹15 cached → ₹199 price." },
+  { cat: "biz", q: "What about shared family phones in rural/Tier-2 India?",
+    ans: "That's actually why WhatsApp + QR works so well! Multiple caregivers (e.g., son and daughter) can link to the patient via QR, one phone receives at most one reminder per run (no spam), the discharge card has no patient name on paper, and plain-language voice notes mean whoever holds the phone can simply play the audio to the elder.",
+    proof: "patient_contacts table · recipients() deduplication",
+    avoid: "Don't assume the patient themselves owns a smartphone." },
+  { cat: "tech", q: "Why didn't you use pure Voice AI phone calls (like automated calling bots) instead of WhatsApp voice notes?",
+    ans: "Voice phone calls drop on poor rural networks, cost 5–10x more per minute, and force an anxious elderly patient to answer cold calls from an unknown number. WhatsApp voice notes are asynchronous (family listens 3 times with relatives around), carry visual AHRQ medicine cards + Taken/Not-taken buttons, and leave an instant callback path — with Twilio SMS as fallback.",
+    proof: "docs/DECISIONS.md + WhatsApp audio + buttons + SMS fallback",
+    avoid: "Don't dismiss voice calls completely — note phone call is a nurse escalation action." },
+  { cat: "tech", q: "How do you prevent someone from hacking or reading another patient's discharge summary?",
+    ans: "Every staff page and API checks authentication and hospital role on the server (deny by default). On WhatsApp, strangers who message our number get a generic message with zero data. Join codes are 8-character cryptographic hashes with expiration, and reprinting a card automatically voids the old code.",
+    proof: "lib/http/require-staff.ts · lib/stubs/part-b.ts · proxy.ts",
+    avoid: "Don't say 'we hide buttons in the UI.' Mention server-side enforcement + RLS." },
+  { cat: "biz", q: "How do you get your first 10 hospitals to adopt this without months of hospital IT integration?",
+    ans: "Zero IT integration needed on Day 1! Because we take voice dictation, phone photos of existing paper summaries, or a daily CSV/Excel export, a hospital ward can go live in 30 minutes with just a browser and a WhatsApp number. Our Month 1 wedge is 1 Bengaluru hospital, 100 patients free for 30 days, proving lower readmissions and nurse hours saved — then converting at ₹199/discharge.",
+    proof: "Zero-EMR onboarding via Dictation / Photo / Excel",
+    avoid: "Don't promise HL7/FHIR/ABDM integrations as required for Day 1 launch." },
+];
+
+let qaCat = "all";
+function renderQA() {
+  const q = document.getElementById("qaSearch").value.trim().toLowerCase();
+  const filtered = QA_DATA.filter((item) => (qaCat === "all" || item.cat === qaCat) && (!q || (item.q + item.ans + item.proof).toLowerCase().includes(q)));
+  const el = document.getElementById("qaList");
+  el.innerHTML = filtered.map((item, i) => `
+    <div class="qa-item ${i === 0 ? "open" : ""}">
+      <button class="qa-q" onclick="this.parentElement.classList.toggle('open')">
+        <span>${item.q}</span>
+        <span class="chip ${item.cat === "tech" ? "brand" : item.cat === "risk" ? "red" : "amber"}">${item.cat === "tech" ? "Build Depth" : item.cat === "risk" ? "Risk / Safety" : "Market / Moat"}</span>
+      </button>
+      <div class="qa-a">
+        <p style="font-size:14.5px;"><strong>Best 15-Second Answer:</strong> ${item.ans}</p>
+        <div class="qa-sub"><strong>Point to in code:</strong> <code>${item.proof}</code></div>
+        <div class="qa-avoid"><strong>⚠ Trap to avoid:</strong> ${item.avoid}</div>
+      </div>
+    </div>`).join("") || `<div class="card">No matching questions found. Clear the filter or search box.</div>`;
+}
+document.querySelectorAll("#qa [data-cat]").forEach((b) => (b.onclick = () => {
+  qaCat = b.dataset.cat;
+  document.querySelectorAll("#qa [data-cat]").forEach((x) => x.classList.toggle("on", x.dataset.cat === qaCat));
+  renderQA();
+}));
+document.getElementById("qaSearch").oninput = renderQA;
+renderQA();
+
+// Sidebar active state on scroll
+const links = [...document.querySelectorAll(".nav-link")];
+const secs = links.map((l) => document.querySelector(l.getAttribute("href")));
+window.addEventListener("scroll", () => {
+  const y = window.scrollY + 120;
+  secs.forEach((s, i) => {
+    if (s && s.offsetTop <= y) {
+      links.forEach((l) => l.classList.remove("active"));
+      links[i].classList.add("active");
+    }
+  });
+});
+</script>
+</body>
+</html>

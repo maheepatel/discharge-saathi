@@ -36,8 +36,10 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
   const { patient, fields, rawText } = draft;
   const unsure = new Set(fields.uncertain);
   const checkAll = unsure.has("all");
-  // Dose-guard: code checks each dose against usual adult ranges (10x slips, mg/g mix-ups).
-  const doseIssues = draft.approved ? [] : [...allergyWarnings(fields.medicines, fields.allergies), ...doseWarnings(fields.medicines)];
+  // Clinical Med-Rec Guard: checks adult dose bounds, duplicate ingredients/NSAIDs, allergy/renal cautions, and missing antibiotic durations.
+  const doseIssues = draft.approved
+    ? []
+    : [...allergyWarnings(fields.medicines, fields.allergies), ...doseWarnings(fields.medicines, { notes: fields.notes, rawText, conditions: fields.conditions })];
   const noReminder = fields.medicines.filter((m) => !doseSlots(m.frequency) && doseCode(m.frequency).code !== "SOS").map((m) => m.name);
   const doseRows = new Set(doseIssues.map((w) => `medicines.${w.index}`));
   const flagged = (key: string) => checkAll || doseRows.has(key) || [...unsure].some((u) => u === key || u.startsWith(`${key}.`));
@@ -92,7 +94,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-xs">Checked by code against usual adult doses. Fix it in the editor below, or confirm when you approve.</p>
+                <p className="mt-1 text-xs">Checked by code for adult dose ranges, duplicate ingredients/NSAIDs, allergy or kidney cautions, and course durations. Fix in the editor below, or confirm when you approve.</p>
               </Banner>
             </div>
           ) : null}

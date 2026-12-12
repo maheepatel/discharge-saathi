@@ -76,10 +76,11 @@ describe("staff edits to a draft plan", () => {
     expect(out.uncertain).toEqual(["followUpDate"]);
   });
 
-  it("refuses oversized edits", () => {
+  it("refuses oversized edits and unknown keys (strict schema)", () => {
     const many = Array.from({ length: 21 }, () => ({ name: "X", dose: null, frequency: null, days: null }));
     expect(PlanEditSchema.safeParse({ ...emptyPlanFields(), medicines: many }).success).toBe(false);
     expect(PlanEditSchema.safeParse({ ...emptyPlanFields(), woundCare: ["x".repeat(301)] }).success).toBe(false);
+    expect(PlanEditSchema.safeParse({ ...emptyPlanFields(), extraEvilKey: true }).success).toBe(false);
     expect(PlanEditSchema.safeParse(emptyPlanFields()).success).toBe(true);
   });
 });

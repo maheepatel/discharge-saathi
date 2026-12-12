@@ -11,15 +11,17 @@ import { demoStore } from "@/lib/demo/store";
 // AI output applies (real dates, bounded lengths, no Aadhaar numbers).
 // Saving clears the "check this" marks: a person has now checked the plan.
 
-/** What the edit form sends: the plan fields, bounded. */
+/** What the edit form sends: the plan fields, bounded and strict for parseJsonBody. */
+const MedicineEditSchema = PlanFieldsSchema.shape.medicines.element.strict();
+
 export const PlanEditSchema = PlanFieldsSchema.extend({
-  medicines: PlanFieldsSchema.shape.medicines.max(20),
+  medicines: z.array(MedicineEditSchema).max(20),
   woundCare: z.array(z.string().max(300)).max(20),
   warningSigns: z.array(z.string().max(300)).max(20),
   activity: z.array(z.string().max(300)).max(20),
   conditions: z.array(z.string().max(300)).max(10).optional(),
   allergies: z.array(z.string().max(300)).max(10).optional(),
-});
+}).strict();
 
 export function cleanEdit(input: PlanFields): PlanFields {
   const trimmed: PlanFields = {

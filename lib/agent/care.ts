@@ -115,6 +115,12 @@ export function askMessage(lang: Language, field: AnswerField): string {
   return question(lang, field);
 }
 
+/** Re-ask all missing questions in one numbered message so one follow-up settles them. */
+export function askMissingMessage(lang: Language, fields: readonly AnswerField[]): string {
+  if (fields.length <= 1) return fields[0] ? question(lang, fields[0]) : "";
+  return fields.slice(0, 4).map((f, i) => `${NUM[i]} ${question(lang, f)}`).join("\n");
+}
+
 /** For the staff screen: what this patient will be asked, in English. */
 export function careQuestionsEn(care: CareType): string[] {
   return RULEBOOKS[care].required.map((f) => Q[f]["en-IN"].replace(/\*/g, ""));

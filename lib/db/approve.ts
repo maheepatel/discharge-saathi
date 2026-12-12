@@ -7,10 +7,13 @@ import { PlanFieldsSchema } from "@/lib/ai/schemas";
 import { allergyWarnings, doseWarnings } from "@/lib/text/dose-guard";
 
 /** Dose and allergy warnings on a stored plan (server-side copy of the review-page check). */
-export function planWarnings(fields: unknown): number {
+export function planWarnings(fields: unknown, rawText?: string | null): number {
   const f = PlanFieldsSchema.safeParse(fields);
   if (!f.success) return 0;
-  return allergyWarnings(f.data.medicines, f.data.allergies).length + doseWarnings(f.data.medicines).length;
+  return (
+    allergyWarnings(f.data.medicines, f.data.allergies).length +
+    doseWarnings(f.data.medicines, { notes: f.data.notes, rawText, conditions: f.data.conditions }).length
+  );
 }
 
 // Approving locks the latest plan: approved_by + approved_at, patient → approved.
@@ -25,7 +28,7 @@ export async function approvePlan(staff: StaffContext, patientId: string, confir
     if (!patient || !plan) return "not_found";
     const fields = plan.fields as { medicines?: unknown[] };
     if (!fields.medicines?.length) return "empty";
-    if (!plan.approved_at && !confirmedWarnings && planWarnings(plan.fields) > 0) return "warnings";
+    if (!plan.approved_at && !confirmedWarnings && planWarnings(plan.fields, plan.raw_text) > 0) return "warnings";
     if (!plan.approved_at) {
       plan.approved_at = now;
       plan.approved_by = staff.userId;
@@ -39,14 +42,14 @@ export async function approvePlan(staff: StaffContext, patientId: string, confir
   if (!patient) return "not_found";
   const { data: plan } = await db
     .from("plans")
-    .select("id, fields, approved_at")
+    .select("id, fields, raw_text, approved_at")
     .eq("patient_id", patientId)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (!plan) return "not_found";
   if (!(plan.fields as { medicines?: unknown[] })?.medicines?.length) return "empty";
-  if (!plan.approved_at && !confirmedWarnings && planWarnings(plan.fields) > 0) return "warnings";
+  if (!plan.approved_at && !confirmedWarnings && planWarnings(plan.fields, plan.raw_text) > 0) return "warnings";
   if (!plan.approved_at) {
     const { error } = await db.from("plans").update({ approved_at: now, approved_by: staff.userId }).eq("id", plan.id).is("approved_at", null);
     if (error) throw new Error(`approve failed: ${error.code}`);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { careQuestionsEn, careTypeOf, CARE_TYPES, question, RULEBOOKS, startMessage } from "@/lib/agent/care";
+import { askMissingMessage, careQuestionsEn, careTypeOf, CARE_TYPES, question, RULEBOOKS, startMessage } from "@/lib/agent/care";
 import { languageIntent, summaryEnglish, wantsSummary } from "@/lib/agent/conversation";
+import { demoExtractPlan } from "@/lib/ai/demo-extract";
 import type { PlanFields } from "@/lib/ai/schemas";
 import { triage } from "@/lib/triage/rules-engine";
 import { ANSWER_FIELDS, type CheckinAnswers } from "@/lib/triage/types";
@@ -64,6 +65,20 @@ describe("questions in every language", () => {
     expect(m).toContain("मसूड़ों");
     expect(m).toContain("1️⃣");
     expect(m).not.toContain("टांकों");
+  });
+  it("re-asks all missing fields in one numbered message", () => {
+    const m = askMissingMessage("en-IN", ["fever", "pain"]);
+    expect(m).toContain("1️⃣");
+    expect(m).toContain("2️⃣");
+    expect(m).toContain("fever");
+    expect(m).toContain("pain");
+  });
+  it("demo fallback reads Indian brands and spoken dose codes", () => {
+    const f = demoExtractPlan("Tab Dolo 650 one-one-one for five days. Pan 40 one-zero-zero before breakfast for 5 days. Amoxicillin 500 mg BD.");
+    expect(f.medicines.map((m) => m.name)).toEqual(["Dolo 650 (Paracetamol)", "Amoxicillin", "Pantoprazole"]);
+    expect(f.medicines[0]).toMatchObject({ dose: "650 mg", frequency: "1-1-1", days: 5 });
+    expect(f.medicines[1]).toMatchObject({ dose: "500 mg", frequency: "twice a day", days: null });
+    expect(f.medicines[2]).toMatchObject({ dose: "40 mg", frequency: "1-0-0", days: 5 });
   });
 });
 

@@ -36,4 +36,26 @@ describe("doseWarnings", () => {
   it("flags a low adult dose but says it may be a child's", () => {
     expect(doseWarnings([med("Paracetamol", "50 mg")])[0]!.message).toContain("Fine for a child");
   });
+  it("catches duplicate active ingredient across brand and generic", () => {
+    const w = doseWarnings([med("Dolo 650", "650 mg"), med("Paracetamol", "500 mg")]);
+    expect(w.some((x) => x.message.includes("Duplicate active ingredient (Paracetamol)"))).toBe(true);
+  });
+  it("catches dual NSAID stacking", () => {
+    const w = doseWarnings([med("Ibuprofen", "400 mg"), med("Diclofenac", "50 mg")]);
+    expect(w.some((x) => x.message.includes("Duplicate NSAID class"))).toBe(true);
+  });
+  it("catches penicillin allergy, renal impairment, dengue NSAID risk, and missing antibiotic duration", () => {
+    const w = doseWarnings(
+      [
+        { name: "Amoxiclav", dose: "625 mg", frequency: "1-0-1", days: null },
+        { name: "Ibuprofen", dose: "400 mg", frequency: "1-0-1", days: 5 },
+      ],
+      { notes: "Dengue fever. Known penicillin allergy. CKD stage 3, creatinine 2.4." },
+    );
+    const joined = w.map((x) => x.message).join(" | ");
+    expect(joined).toContain("penicillin allergy");
+    expect(joined).toContain("kidney impairment");
+    expect(joined).toContain("Dengue / low-platelet");
+    expect(joined).toContain("No duration (days) stated");
+  });
 });
