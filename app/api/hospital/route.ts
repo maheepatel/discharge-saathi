@@ -14,6 +14,13 @@ const Body = z.object({
   address: z.string().trim().max(300),
   wardPhoneE164: phone,
   whatsappE164: phone,
+  opd: z
+    .object({
+      days: z.array(z.number().int().min(0).max(6)).min(1, "Pick at least one OPD day.").max(7),
+      sessions: z.array(z.object({ from: z.number().int().min(0).max(1440), to: z.number().int().min(0).max(1440) }).refine((x) => x.to > x.from, "OPD end time must be after the start time.")).min(1).max(4),
+      slotMinutes: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(20), z.literal(30), z.literal(60)]),
+    })
+    .optional(),
 });
 
 export const PATCH = withRoute(async (req, _ctx, { requestId }) => {

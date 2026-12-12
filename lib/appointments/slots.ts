@@ -18,6 +18,19 @@ export const OPD_HOURS = {
   daysAhead: 14,
 };
 
+export type OpdHours = { days: readonly number[]; sessions: { from: number; to: number }[]; slotMinutes: number; leadMinutes: number; daysAhead: number };
+
+/** Hospital settings (hospitals.settings.opd, edited on /settings) → OPD hours; anything missing or invalid keeps the default. */
+export function opdFromSettings(settings: unknown): OpdHours {
+  const o = (settings as { opd?: { days?: unknown; sessions?: unknown; slotMinutes?: unknown } } | null)?.opd;
+  const days = Array.isArray(o?.days) ? o.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6) : null;
+  const sessions = Array.isArray(o?.sessions)
+    ? o.sessions.filter((x): x is { from: number; to: number } => Boolean(x) && Number.isInteger(x.from) && Number.isInteger(x.to) && x.from >= 0 && x.to <= 24 * 60 && x.to > x.from).slice(0, 4)
+    : null;
+  const slot = typeof o?.slotMinutes === "number" && [5, 10, 15, 20, 30, 60].includes(o.slotMinutes) ? o.slotMinutes : null;
+  return { ...OPD_HOURS, days: days?.length ? days : OPD_HOURS.days, sessions: sessions?.length ? sessions : OPD_HOURS.sessions, slotMinutes: slot ?? OPD_HOURS.slotMinutes };
+}
+
 export type DayPart = "morning" | "afternoon" | "evening";
 const IST_MS = 5.5 * 3_600_000;
 
@@ -33,18 +46,19 @@ const istDate = (t: number) => new Date(t + IST_MS).toISOString().slice(0, 10);
  * inside `part` of the day), else the soonest days. `taken` = start times
  * already booked (ISO). Returns ISO instants.
  */
-export function freeSlots(opts: { now: number; taken: string[]; count: number; preferredDate?: string | null; part?: DayPart | null }): string[] {
+export function freeSlots(opts: { now: number; taken: string[]; count: number; preferredDate?: string | null; part?: DayPart | null; hours?: OpdHours }): string[] {
+  const H = opts.hours ?? OPD_HOURS;
   const taken = new Set(opts.taken.map((t) => new Date(t).toISOString()));
-  const earliest = opts.now + OPD_HOURS.leadMinutes * 60_000;
+  const earliest = opts.now + H.leadMinutes * 60_000;
   const out: string[] = [];
   const today = istDate(opts.now);
   const start = opts.preferredDate && opts.preferredDate >= today ? opts.preferredDate : today;
-  for (let d = 0; d < OPD_HOURS.daysAhead && out.length < opts.count; d++) {
+  for (let d = 0; d < H.daysAhead && out.length < opts.count; d++) {
     const date = istDate(Date.parse(`${start}T00:00:00Z`) + d * 86_400_000 + 12 * 3_600_000 - IST_MS);
     const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-    if (!(OPD_HOURS.days as readonly number[]).includes(weekday)) continue;
-    for (const s of OPD_HOURS.sessions) {
-      for (let m = s.from; m + OPD_HOURS.slotMinutes <= s.to && out.length < opts.count; m += OPD_HOURS.slotMinutes) {
+    if (!(H.days as readonly number[]).includes(weekday)) continue;
+    for (const s of H.sessions) {
+      for (let m = s.from; m + H.slotMinutes <= s.to && out.length < opts.count; m += H.slotMinutes) {
         if (opts.part && d === 0 && opts.preferredDate && partOf(m) !== opts.part) continue;
         const t = istInstant(date, m);
         if (t.getTime() < earliest || taken.has(t.toISOString())) continue;
@@ -61,13 +75,13 @@ function partOf(minutes: number): DayPart {
 }
 
 /** True if this ISO instant is a real OPD slot (a tapped id is never trusted blindly). */
-export function isOpdSlot(iso: string, now: number): boolean {
+export function isOpdSlot(iso: string, now: number, H: OpdHours = OPD_HOURS): boolean {
   const t = Date.parse(iso);
-  if (!Number.isFinite(t) || t < now || t > now + (OPD_HOURS.daysAhead + 1) * 86_400_000) return false;
+  if (!Number.isFinite(t) || t < now || t > now + (H.daysAhead + 1) * 86_400_000) return false;
   const ist = new Date(t + IST_MS);
   const minutes = ist.getUTCHours() * 60 + ist.getUTCMinutes();
-  if (!(OPD_HOURS.days as readonly number[]).includes(ist.getUTCDay()) || ist.getUTCSeconds() || ist.getUTCMilliseconds() || minutes % OPD_HOURS.slotMinutes) return false;
-  return OPD_HOURS.sessions.some((s) => minutes >= s.from && minutes + OPD_HOURS.slotMinutes <= s.to);
+  if (!(H.days as readonly number[]).includes(ist.getUTCDay()) || ist.getUTCSeconds() || ist.getUTCMilliseconds() || minutes % H.slotMinutes) return false;
+  return H.sessions.some((s) => minutes >= s.from && minutes + H.slotMinutes <= s.to);
 }
 
 const LOCALE: Record<Language, string> = { "hi-IN": "hi-IN", "ta-IN": "ta-IN", "kn-IN": "kn-IN", "en-IN": "en-IN" };

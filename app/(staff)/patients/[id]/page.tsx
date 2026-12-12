@@ -21,6 +21,9 @@ import { ReportCard } from "../../nursing/report-view";
 import { listNurseReports } from "@/lib/nursing/store";
 import { patientShortId } from "@/lib/nursing/templates";
 import { getHospital } from "@/lib/db/hospital";
+import { getOutcome, OUTCOMES } from "@/lib/db/outcome";
+import { listPatientFiles } from "@/lib/db/files";
+import { OutcomeCard } from "./outcome-card";
 
 export const metadata = { title: "Patient" };
 
@@ -36,7 +39,7 @@ const LEVEL_WORD: Record<string, string> = { green: "Doing well", amber: "Watch"
 export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
   const staff = await requireStaffPage();
   const { id } = await params;
-  const [h, reports, hospitalName] = await Promise.all([patientHistory(staff, id), listNurseReports(staff, { patientId: id }), getHospital(staff).then((x) => x.name).catch(() => "")]);
+  const [h, reports, hospitalName, outcome, files] = await Promise.all([patientHistory(staff, id), listNurseReports(staff, { patientId: id }), getHospital(staff).then((x) => x.name).catch(() => ""), getOutcome(staff, id), listPatientFiles(staff, id)]);
   if (!h) notFound();
   const now = requestTime();
   const { patient: p } = h;
@@ -154,6 +157,27 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
           </Card>
         </section>
       </div>
+
+      <OutcomeCard
+        patientId={p.id}
+        closed={p.status === "closed"}
+        options={OUTCOMES}
+        outcome={outcome ? { label: OUTCOMES.find((o) => o.id === outcome.outcome)?.label ?? outcome.outcome, note: outcome.note, closedAt: outcome.closedAt } : null}
+      />
+
+      {files.length ? (
+        <Card className="p-5">
+          <p className="flex items-center gap-2 font-bold"><Icon.File size={18} /> Documents</p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {files.map((f) => (
+              <li key={f.name}>
+                {f.url ? <a href={f.url} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">{f.label}</a> : <span>{f.label}</span>}
+                {f.createdAt ? <span className="text-muted"> · {new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(f.createdAt))}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       <section aria-labelledby="nurse-reports" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -24,7 +24,7 @@ import { trackForBackup } from "@/lib/agent/sms-backup";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-server";
 import { PatientRowSchema, type PatientRow, type StaffContext } from "@/lib/db/types";
 import { demoStore } from "@/lib/demo/store";
-import { demoHospitalName } from "@/lib/db/hospital";
+import { demoHospitalName, opdHoursFor } from "@/lib/db/hospital";
 import { readMedicinePhoto } from "@/lib/vision/sarvam-image";
 import { photoAnswer } from "@/lib/vision/medicine-photo";
 import { createFlag } from "@/lib/flags/flags";
@@ -406,8 +406,9 @@ async function preferredTime(text: string, requestId: string): Promise<{ date: s
 /** Offer free times as a tap list (with a short voice note saying what to do). */
 async function offerSlots(phone: string, patient: PatientRow, lang: Language, pref: { date: string | null; part: DayPart | null }, requestId: string): Promise<void> {
   const now = Date.now();
+  const hours = await opdHoursFor(patient.hospital_id);
   const taken = await takenSlots(patient.hospital_id, new Date(now).toISOString(), new Date(now + (OPD_HOURS.daysAhead + 1) * 86_400_000).toISOString());
-  const slots = freeSlots({ now, taken, count: 8, preferredDate: pref.date, part: pref.part });
+  const slots = freeSlots({ now, taken, count: 8, preferredDate: pref.date, part: pref.part, hours });
   const T = apptText(lang);
   if (!slots.length) {
     await say(phone, lang, T.none, requestId, "appt_none");
@@ -446,7 +447,7 @@ async function handleAppointmentTap(phone: string, startsAt: string, requestId: 
   if (!found || found.patient.status === "closed" || !found.approved) return;
   const { patient } = found;
   const lang = patient.language;
-  if (!isOpdSlot(startsAt, Date.now())) {
+  if (!isOpdSlot(startsAt, Date.now(), await opdHoursFor(patient.hospital_id))) {
     await offerSlots(phone, patient, lang, { date: null, part: null }, requestId);
     return;
   }

@@ -18,7 +18,7 @@ Last updated 10 Dec 2026. This file alone should be enough to continue in a fres
 - **Real Supabase data:** hospital "Sunrise Multi-Speciality Hospital". 9 test patients: 6 `closed` (were linked to the owner's phone), 1 approved, 2 drafts.
 - **Daily jobs are ON** (`vercel.json`): check-ins 03:30 UTC (09:00 IST); medicine reminders `/api/cron/reminders?slot=morning|afternoon|night` at 02:30, 07:30, 14:30 UTC (≈08:00, 13:00, 20:00 IST). Vercel Hobby allows 100 daily crons with ±59 min timing. To stop: `MESSAGING_PAUSED=true` or empty the crons list.
 - **Owner to do (12 Dec):**
-  1. Run migrations `0006` to `0011` in Supabase → SQL Editor (or paste `supabase/setup-all.sql`; every file is safe to re-run). **0008 and 0010 matter most:** without 0008, check-ins on the new days fail the old `day in (1,3,7,14)` check; without 0010 (dose log, appointments, nurse notes) these fall back to server memory and are lost on redeploy.
+  1. Paste `supabase/upgrade.sql` (migrations 0006–0012) in Supabase → SQL Editor. Every migration is safe to re-run; `setup-all.sql` is for a new project. Full owner steps: `docs/GO_LIVE_STEPS.md`. **0008 and 0010 matter most:** without 0008, check-ins on the new days fail the old `day in (1,3,7,14)` check; without 0010 (dose log, appointments, nurse notes) these fall back to server memory and are lost on redeploy.
   2. Vercel env: if `OPENAI_MODEL` is set to `gpt-5-mini`, change it to `gpt-5.4-mini` or delete it (gpt-5-mini was retired: 404 "deprecated"). Redeploy.
   3. Change the passwords of the two demo Supabase users (the old ones are public in git history).
   4. Staff table: set `phone_e164` and `receives_escalations = true` for the doctors/nurses who should get red-alert SMS.

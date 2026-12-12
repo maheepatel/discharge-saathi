@@ -24,6 +24,14 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026 (later): SQL re-run safe, patient outcome, OPD hours in settings, original files kept
+- Owner hit `relation "hospitals" already exists` pasting setup-all.sql on the live project. All migrations are now idempotent (`if not exists`, `drop policy if exists` before every policy, `add column if not exists`), and `supabase/upgrade.sql` (0006+) is generated for existing projects.
+- **Migration 0012:** `patients.outcome` (recovered / referred / readmitted / lost_to_follow_up / lama / died), note, closed_at, closed_by; `hospitals.settings` jsonb.
+- **Close follow-up** card on the patient page (status closed, messages stop, audit row) with Reopen.
+- **OPD hours editable** on /settings (days, two sessions, slot length) and used by WhatsApp booking (`opdFromSettings`, `opdHoursFor`).
+- **Original discharge document** stored in the private `patient-media` bucket on upload; listed with 10-minute signed links on the patient page.
+- `docs/GO_LIVE_STEPS.md`: the owner's ordered steps. Tests 453.
+
 ## 13 Dec 2026: Nurse visits (31 dictated report formats), hospital settings, WhatsApp tablet photo (Sarvam)
 - **Nurse visits `/nursing`:** pick patient (name or short ID), patient type (guessed from the diagnosis), then one of 31 formats (`lib/nursing/templates.ts`): TPR + NEWS2, NABH admission assessment, SOAP, FDAR, SBAR, care plan, I/O, MAR, pre-op, WHO surgical safety, post-op, dengue, diabetic, post-natal, labour, newborn, child, cardiac, GCS, ICU flow sheet, wound, Morse/Braden, VIP, transfusion, ER triage, OPD slip, injection register, day-care, dialysis, chemo, discharge note. Dictation is locked until a format is chosen, with a reminder after 15 s. "done report" ends dictation. Draft = rules extractor (`lib/nursing/extract.ts`) + AI fill checked field by field; scores (NEWS2, Morse, Braden, VIP, GCS, fluid balance, dengue pulse pressure) and red warnings by code (`lib/nursing/scores.ts`). Nurse edits, approves, saves (`nurse_reports`), prints. Saved reports show on the patient page.
 - **Settings `/settings`:** hospital name, city, address, ward phone, WhatsApp number; admin-only (RLS policy). Header shows the hospital name.

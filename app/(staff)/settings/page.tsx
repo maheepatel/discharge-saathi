@@ -24,6 +24,7 @@ export default async function SettingsPage() {
         <HospitalForm
           canEdit={canEdit}
           initial={{ name: h.name, city: h.city ?? "", address: h.address ?? "", wardPhoneE164: h.wardPhoneE164 ?? "", whatsappE164: h.whatsappE164 ?? "" }}
+          opd={{ days: [...(h.opd?.days ?? [1, 2, 3, 4, 5, 6])], sessions: h.opd?.sessions ?? [{ from: 600, to: 780 }, { from: 1020, to: 1140 }], slotMinutes: h.opd?.slotMinutes ?? 15 }}
         />
       </Card>
       <Card className="max-w-2xl p-5 text-sm text-muted">
