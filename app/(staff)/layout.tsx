@@ -14,7 +14,7 @@ export default async function StaffLayout({ children }: { children: ReactNode })
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur print:hidden">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 sm:gap-4">
           <Link href="/dashboard" className="flex shrink-0 items-center gap-2 font-bold" aria-label="Discharge-Saathi home">
             <span className="grid size-9 place-items-center rounded-xl bg-brand text-white">
@@ -30,6 +30,10 @@ export default async function StaffLayout({ children }: { children: ReactNode })
             <Link href="/intake" className={navLink}>
               <Icon.Plus size={18} />
               <span className="sr-only sm:not-sr-only">New discharge</span>
+            </Link>
+            <Link href="/handover" className={navLink}>
+              <Icon.Note size={18} />
+              <span className="sr-only sm:not-sr-only">Handover</span>
             </Link>
             <Link href="/status" className={navLink}>
               <Icon.Activity size={18} />

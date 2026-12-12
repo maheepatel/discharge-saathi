@@ -24,6 +24,12 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 12 Dec 2026 (late): top-2 feature research, shift handover sheet, plan-only medicine answers, WhatsApp go-live guide
+- **Research** (`discharge-saathi-research/hackathon-final/TOP2-FEATURES.md`, ~20 new searches): top 2 = (1) nurse voice notes → ward shift handover that also shows home data (no Indian nurse-side voice tool found; EkaScribe/BHASHINI are doctor-side, Dragon Copilot nurses is US/Epic-only); (2) family voice note → code-owned answer (red alert, plan-only medicine answer, real OPD booking).
+- **Shift handover** `/handover` (nav link): patients at home sickest first, I-PASS order: severity, summary (conditions, allergies, follow-up, flags passed dates), action list (open alerts, not-taken doses, ≥2 unanswered reminders, nurse handover items, booked visit), nurse notes of 24 h. Print with sign lines. `lib/db/handover.ts` batches the queries.
+- **Medicine questions on WhatsApp** (`medicineQuestion` / `medicineAnswer` in `lib/text/medicine-chart.ts`): "paracetamol kab leni hai", "दवा कब लेनी है?" → voice + text built by code from the approved plan only. Symptom or emergency words skip it and go to the rules.
+- **Docs:** `docs/WHATSAPP_GO_LIVE.md`: add a demo phone to the test number; real number, `/register`, Live mode, env and QR changes for everyone.
+
 ## 12 Dec 2026 (night): hospital features for the hackathon: dose reminders with buttons, voice booking, patient page, nurse notes
 - **Research and debate first** (`discharge-saathi-research/hackathon-final/`): R1 top apps (REA repo inspected, not installed: its setup rewrites agent config and downloads a binary, and decompiling other apps is legally risky; public listings and 1,340 reviews used instead), R2 voice and weak spots, R3 demand by country, four debaters (economist, safety, judge, access). Decisions with numbers in `DECISIONS.md`. R3's "Penn texting cut readmissions 55%" is wrong (2024 RCT, n=4,736: RR 1.02); correction added.
 - **Owner corrections:** hello is text only; teach-back quiz removed (`lib/agent/teach-back.ts` deleted); buttons only on medicine reminders; voice reads "/" as "or" in each language (`speakable(text, lang)`).

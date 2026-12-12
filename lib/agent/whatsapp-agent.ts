@@ -13,7 +13,7 @@ import { structuredText, textModelAvailable } from "@/lib/ai/structured";
 import { AnswerExtractionSchema, nextTurn, toCheckinAnswers, type Conversation } from "@/lib/agent/checkin-agent";
 import { agentText, speakable, type AgentKey } from "@/lib/agent/messages";
 import { planMessage } from "@/lib/agent/plan-message";
-import { slotMedicines, spokenPlan, type Slot } from "@/lib/text/medicine-chart";
+import { medicineAnswer, medicineQuestion, slotMedicines, spokenPlan, type Slot } from "@/lib/text/medicine-chart";
 import { PlanFieldsSchema, type PlanFields } from "@/lib/ai/schemas";
 import { sendSms } from "@/lib/channels/sms";
 import { redeemJoinCode } from "@/lib/stubs/part-b";
@@ -624,6 +624,18 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   if (wantsSummary(transcript)) {
     ctx.commit();
     await sendSummary(msg.fromE164, found, lang, requestId);
+    return;
+  }
+  // "Paracetamol kab leni hai?" / "दवा कब लेनी है?": answered by code from the
+  // approved plan only (same lines as the medicine list). Symptoms or
+  // emergency words skip this and go to the rules.
+  const planNow = found.approved ? fieldsOf(found.plan) : null;
+  const medQ = planNow && !detectEmergency(transcript).emergency && !mentionsSymptoms(transcript) ? medicineQuestion(transcript, planNow) : null;
+  if (planNow && medQ) {
+    ctx.commit();
+    const a = medicineAnswer(planNow, lang, patient.discharge_date ?? planNow.dischargeDate, medQ);
+    await voiceThenText(msg.fromE164, lang, a.spoken, a.text, requestId, "medicine_answer");
+    log.info("wa_medicine_answer", { requestId, medicines: medQ.length });
     return;
   }
   // "Doctor se milna hai kal subah" (voice or text): book, change or cancel a visit.

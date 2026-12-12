@@ -248,3 +248,67 @@ export function slotMedicines(fields: PlanFields, daySince: number, slot: Slot, 
     .filter((m) => (m.days === null || daySince <= m.days) && doseSlots(m.frequency)?.[k])
     .map((m) => ({ name: m.name, amount: familyAmount(m, lang), food: food(m, lang) }));
 }
+
+// ---------------------------------------------------------------------------
+// Family asks about a medicine on WhatsApp ("Paracetamol kab leni hai?",
+// "दवा कब लेनी है?"). The answer is built by code from the APPROVED plan only:
+// the same lines as the medicine list, never new advice. A named medicine gets
+// its own block; a general medicine question gets the whole list.
+// ---------------------------------------------------------------------------
+
+const MED_Q = /\b(dawa|dawai|dava|davai|goli|gol[iy]an|tablet|medicine|meds?|capsule|syrup)\b|दवा|दवाई|दवाइयाँ|दवाइयां|गोली|गोलियाँ|टैबलेट|மருந்து|மாத்திரை|ಔಷಧ|ಮಾತ್ರೆ/i;
+const ASK = /\?|\b(kab|kaise|kitni|kitna|kaun|kya|which|when|how|what|time|samay|pehle|baad|before|after|till|until)\b|कब|कैसे|कितनी|कौन|क्या|पहले|बाद|तक|எப்போது|எப்படி|எத்தனை|ಯಾವಾಗ|ಹೇಗೆ|ಎಷ್ಟು/i;
+
+/** Indexes of plan medicines named in the text (first word of the name, 4+ letters). */
+export function namedMedicines(text: string, fields: PlanFields): number[] {
+  const t = text.toLowerCase();
+  return fields.medicines.flatMap((m, i) => {
+    const word = m.name.toLowerCase().split(/[\s+(/,-]/)[0] ?? "";
+    return word.length >= 4 && t.includes(word) ? [i] : [];
+  });
+}
+
+/** Null unless this is a question about the plan's medicines. */
+export function medicineQuestion(text: string, fields: PlanFields): number[] | null {
+  if (!fields.medicines.length) return null;
+  const named = namedMedicines(text, fields);
+  if (named.length && (ASK.test(text) || MED_Q.test(text))) return named;
+  if (MED_Q.test(text) && ASK.test(text)) return fields.medicines.map((_, i) => i);
+  return null;
+}
+
+export function medicineAnswer(fields: PlanFields, lang: Language, dischargeIso: string | null, only: number[]): { text: string; spoken: string } {
+  const L = W[lang];
+  const say = (m: Med) => familyAmount(m, lang).replace("½", L.half);
+  const lines: string[] = [];
+  const spoken: string[] = [];
+  for (const i of only.slice(0, 12)) {
+    const m = fields.medicines[i];
+    if (!m) continue;
+    const slots = doseSlots(m.frequency);
+    const amount = familyAmount(m, lang);
+    lines.push(`*${m.name}*`);
+    if (slots) {
+      SLOTS.forEach((s, k) => lines.push(`${L.slots[s]}: ${slots[k] ? amount : L.none}`));
+      const times = SLOTS.filter((_, k) => slots[k]).map((s) => L.slots[s]);
+      spoken.push(`${m.name}: ${times.map((t) => `${t} ${say(m)}`).join(`, `)}${food(m, lang) ? `, ${food(m, lang)}` : ""}.`);
+    } else if (doseCode(m.frequency).code === "SOS") {
+      lines.push(`${L.sos}: ${amount}`);
+      spoken.push(L.sosSpoken(`${m.name}, ${say(m)}`));
+    } else if (m.frequency) {
+      lines.push(`${L.when}: ${m.frequency} (${amount})`);
+      spoken.push(L.otherSpoken(m.name, say(m), m.frequency));
+    } else {
+      lines.push(amount);
+      spoken.push(`${m.name}, ${say(m)}.`);
+    }
+    const f = food(m, lang);
+    const end = courseEndIso(dischargeIso, m.days);
+    const extra = [f, end ? L.until(friendlyDate(end, lang)) : null].filter(Boolean);
+    if (extra.length) lines.push(`_${extra.join(", ")}_`);
+    if (end) spoken.push(L.untilSpoken(friendlyDate(end, lang)));
+    lines.push("");
+  }
+  lines.push(`_${L.emergency}_`);
+  return { text: lines.join("\n").trim(), spoken: spoken.join(" ") };
+}

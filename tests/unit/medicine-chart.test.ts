@@ -103,3 +103,31 @@ describe("frequencies that are not daily", () => {
     expect(doseCode("every 6 hours").code).toBe("1-1-1-1");
   });
 });
+
+describe("family medicine questions", () => {
+  const fields = {
+    procedure: "other", dischargeDate: "2026-12-10", woundCare: [], warningSigns: [], activity: [], followUpDate: null, followUpWith: null, notes: null, uncertain: [],
+    medicines: [
+      { name: "Paracetamol", dose: "500 mg", frequency: "twice a day after food", days: 5 },
+      { name: "Pantoprazole", dose: "40 mg", frequency: "once a day before breakfast", days: 5 },
+    ],
+  } as never;
+  it("answers a named medicine from the plan only", async () => {
+    const { medicineQuestion, medicineAnswer } = await import("@/lib/text/medicine-chart");
+    const q = medicineQuestion("paracetamol kab leni hai", fields);
+    expect(q).toEqual([0]);
+    const a = medicineAnswer(fields, "hi-IN", "2026-12-10", q!);
+    expect(a.text).toContain("*Paracetamol*");
+    expect(a.text).not.toContain("Pantoprazole");
+    expect(a.spoken).toContain("खाने के बाद");
+  });
+  it("gives the whole list for a general medicine question", async () => {
+    const { medicineQuestion } = await import("@/lib/text/medicine-chart");
+    expect(medicineQuestion("दवा कब लेनी है?", fields)).toEqual([0, 1]);
+  });
+  it("ignores messages that are not medicine questions", async () => {
+    const { medicineQuestion } = await import("@/lib/text/medicine-chart");
+    expect(medicineQuestion("sab theek hai", fields)).toBeNull();
+    expect(medicineQuestion("doctor se milna hai kal", fields)).toBeNull();
+  });
+});
