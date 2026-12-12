@@ -24,6 +24,10 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026 (UI): calmer navbar
+- Nav cut from 6 links + name + sign-out to 4 daily screens (Dashboard, New discharge, Nurse visits, Handover) in one pill group with the current page highlighted; icons only below md.
+- Settings, Status and Sign out moved into an avatar account menu (closes on navigation, outside click, Escape).
+
 ## 13 Dec 2026 (later): SQL re-run safe, patient outcome, OPD hours in settings, original files kept
 - Owner hit `relation "hospitals" already exists` pasting setup-all.sql on the live project. All migrations are now idempotent (`if not exists`, `drop policy if exists` before every policy, `add column if not exists`), and `supabase/upgrade.sql` (0006+) is generated for existing projects.
 - **Migration 0012:** `patients.outcome` (recovered / referred / readmitted / lost_to_follow_up / lama / died), note, closed_at, closed_by; `hospitals.settings` jsonb.
