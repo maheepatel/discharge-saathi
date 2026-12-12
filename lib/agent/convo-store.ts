@@ -1,6 +1,5 @@
 import "server-only";
 import type { Conversation } from "@/lib/agent/checkin-agent";
-import type { TeachState } from "@/lib/agent/teach-back";
 import type { CheckinAnswers, Level } from "@/lib/triage/types";
 import { env } from "@/lib/config/env";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-server";
@@ -74,28 +73,6 @@ export async function saveConvo(patientId: string, c: Conversation): Promise<voi
   await upsert(patientId, { answers: c.answers, asks: c.asks, started_at: new Date(c.startedAt).toISOString(), done: c.done });
 }
 
-// Teach-back quiz state. Read and written on its own so a database that has
-// not run migration 0008 yet (no `teach` column) only loses this, in memory.
-const memTeach = ((globalThis as typeof globalThis & { __dsTeach?: Map<string, TeachState> }).__dsTeach ??= new Map());
-
-export async function getTeach(patientId: string): Promise<TeachState | undefined> {
-  const client = db();
-  if (!client) return memTeach.get(patientId);
-  const { data, error } = await client.from("conversations").select("teach").eq("patient_id", patientId).maybeSingle();
-  if (error) return memTeach.get(patientId);
-  return (data?.teach as TeachState | null | undefined) ?? memTeach.get(patientId);
-}
-
-export async function saveTeach(patientId: string, t: TeachState): Promise<void> {
-  memTeach.set(patientId, t);
-  const client = db();
-  if (!client) return;
-  const { error } = await client
-    .from("conversations")
-    .upsert({ patient_id: patientId, teach: t, updated_at: new Date().toISOString() }, { onConflict: "patient_id" });
-  if (error) log.warn("teach_store_failed", { code: error.code ?? "unknown", hint: "run supabase/migrations/0008_checkin_days.sql" });
-}
-
 /** When the LANGUAGE menu was last sent (0 = never). */
 export async function getLangMenuAt(patientId: string): Promise<number> {
   const row = await readRow(patientId);
@@ -142,7 +119,7 @@ export async function completeOpenCheckin(patientId: string, answers: CheckinAns
   const now = new Date().toISOString();
   if (env.DEMO_MODE) {
     const open = demoStore().checkins.filter((c) => c.patient_id === patientId).at(-1);
-    if (open && !open.completed_at) Object.assign(open, { answers, completed_at: now });
+    if (open && !open.completed_at) Object.assign(open, { answers, level, completed_at: now });
     return open?.id ?? null;
   }
   const client = createSupabaseAdminClient();

@@ -9,7 +9,8 @@ import { getLatestPlan } from "@/lib/db/plans";
 import { CARE_LABEL, careQuestionsEn, careTypeOf, RULEBOOKS } from "@/lib/agent/care";
 import { getHospital } from "@/lib/db/hospital";
 import { doseCode } from "@/lib/text/dose-code";
-import { doseWarnings } from "@/lib/text/dose-guard";
+import { doseSlots } from "@/lib/text/patient-dose";
+import { allergyWarnings, doseWarnings } from "@/lib/text/dose-guard";
 import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { maskPhone } from "@/lib/text/normalize";
 import { PlanEditor } from "./plan-editor";
@@ -36,7 +37,8 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
   const unsure = new Set(fields.uncertain);
   const checkAll = unsure.has("all");
   // Dose-guard: code checks each dose against usual adult ranges (10x slips, mg/g mix-ups).
-  const doseIssues = draft.approved ? [] : doseWarnings(fields.medicines);
+  const doseIssues = draft.approved ? [] : [...allergyWarnings(fields.medicines, fields.allergies), ...doseWarnings(fields.medicines)];
+  const noReminder = fields.medicines.filter((m) => !doseSlots(m.frequency) && doseCode(m.frequency).code !== "SOS").map((m) => m.name);
   const doseRows = new Set(doseIssues.map((w) => `medicines.${w.index}`));
   const flagged = (key: string) => checkAll || doseRows.has(key) || [...unsure].some((u) => u === key || u.startsWith(`${key}.`));
   const hospital = (await getHospital(staff)).name;
@@ -91,6 +93,14 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
                   ))}
                 </ul>
                 <p className="mt-1 text-xs">Checked by code against usual adult doses. Fix it in the editor below, or confirm when you approve.</p>
+              </Banner>
+            </div>
+          ) : null}
+          {noReminder.length && !draft.approved ? (
+            <div className="print:hidden">
+              <Banner tone="amber" title={`No daily WhatsApp reminder for ${noReminder.length} medicine${noReminder.length === 1 ? "" : "s"}`}>
+                {noReminder.join(", ")}: the timing is not morning / afternoon / night (for example weekly, every 6 hours, or not written). The family sees the
+                doctor&apos;s words in the medicine list. Explain these at discharge, or change the timing in the editor.
               </Banner>
             </div>
           ) : null}
@@ -205,6 +215,8 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
               </section>
 
               <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2">
+                <Section title="Long-term conditions" icon={<Icon.Activity size={18} />} items={fields.conditions ?? []} flagged={flagged("conditions")} />
+                <Section title="Allergies" icon={<Icon.Alert size={18} />} items={fields.allergies?.length ? fields.allergies : ["Not recorded (ask the patient)"]} flagged={flagged("allergies")} tone="red" />
                 <Section title="Wound care" icon={<Icon.Bandage size={18} />} items={fields.woundCare} flagged={flagged("woundCare")} />
                 <Section title="Return to hospital if" icon={<Icon.Alert size={18} />} items={fields.warningSigns} flagged={flagged("warningSigns")} tone="red" />
                 <Section title="Activity & diet" icon={<Icon.Activity size={18} />} items={fields.activity} flagged={flagged("activity")} />

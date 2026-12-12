@@ -18,6 +18,12 @@ import { dueCheckinDay, type CheckinDay } from "@/lib/checkins/schedule";
 import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { sentCheckinDays } from "@/lib/db/checkins";
 import { approvedFieldsByPatient, listPatients } from "@/lib/db/queries";
+import { latestLevels } from "@/lib/db/history";
+import { listAppointments } from "@/lib/appointments/store";
+import { slotLabel } from "@/lib/appointments/slots";
+import { conditionLabel, dayAfterDischarge } from "@/lib/text/condition";
+import type { Level } from "@/lib/triage/types";
+import { AppointmentActions } from "./appointment-actions";
 import { minutesWaiting } from "@/lib/flags/core";
 import { listOpenFlagViews } from "@/lib/flags/flags";
 import type { FlagView } from "@/lib/db/types";
@@ -39,11 +45,6 @@ const STATUS: Record<PatientStatus, { label: string; tone: Tone }> = {
   closed: { label: "Closed", tone: "neutral" },
 };
 
-function dayAfterDischarge(date: string, now: number): number {
-  const d = Date.parse(`${date}T00:00:00+05:30`);
-  return Math.max(0, Math.floor((now - d) / 86_400_000));
-}
-
 // Request time, read once per render (kept out of the component body for the purity lint).
 function requestTime(): number {
   return Date.now();
@@ -57,16 +58,39 @@ export default async function DashboardPage() {
   const staff = await requireStaffPage();
   const [patients, flags] = await Promise.all([listPatients(staff), listOpenFlagViews(staff)]);
   const now = requestTime();
-  const [sent, planFields] = await Promise.all([
-    sentCheckinDays(staff, patients.map((p) => p.id)),
-    approvedFieldsByPatient(staff, patients.map((p) => p.id)),
+  const ids = patients.map((p) => p.id);
+  const [sent, planFields, levels, appointments] = await Promise.all([
+    sentCheckinDays(staff, ids),
+    approvedFieldsByPatient(staff, ids),
+    latestLevels(staff, ids),
+    listAppointments(staff.hospitalId, { fromIso: new Date(now - 2 * 3600_000).toISOString(), limit: 30 }),
   ]);
+  const names = new Map(patients.map((p) => [p.id, p.display_name]));
+  const upcoming = appointments.filter((a) => a.status === "booked" || a.status === "confirmed");
+  // Health colour: an open flag wins, else the latest answered check-in.
+  const openLevel = new Map<string, Level>();
+  for (const f of flags) if (f.level === "red" || !openLevel.has(f.patient_id)) openLevel.set(f.patient_id, f.level);
+  const healthOf = (id: string): Level | null => openLevel.get(id) ?? levels.get(id) ?? null;
   // Each patient's own check-in days, from their approved plan.
   const scheduleOf = (p: PatientRow) => scheduleFor(p.procedure, planFields.get(p.id) ?? null);
   const red = flags.filter((f) => f.level === "red");
   const amber = flags.filter((f) => f.level === "amber");
   const drafts = patients.filter((p) => p.status === "draft");
   const atHome = patients.filter((p) => p.status !== "draft" && p.status !== "closed");
+  const closed = patients.filter((p) => p.status === "closed");
+  const rank = (p: PatientRow) => ({ red: 0, amber: 1, green: 3 } as Record<string, number>)[healthOf(p.id) ?? ""] ?? 2;
+  const active = [...atHome].sort((a, b) => rank(a) - rank(b) || b.discharge_date.localeCompare(a.discharge_date));
+  const row = (p: PatientRow) => (
+    <PatientRowView
+      key={p.id}
+      p={p}
+      condition={conditionLabel(p.procedure, planFields.get(p.id))}
+      health={healthOf(p.id)}
+      day={dayAfterDischarge(p.discharge_date, now)}
+      days={scheduleOf(p)}
+      due={p.status === "approved" || p.status === "onboarded" ? dueCheckinDay(p.discharge_date, now, sent.get(p.id) ?? [], scheduleOf(p)) : null}
+    />
+  );
 
   return (
     <main className="space-y-8">
@@ -86,33 +110,62 @@ export default async function DashboardPage() {
         }
       />
 
-      <section aria-label="Today at a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Call now" value={red.length} tone="red" icon={<Icon.Phone />} />
-        <StatTile label="Check soon" value={amber.length} tone="amber" icon={<Icon.Clock />} />
-        <StatTile label="To review" value={drafts.length} tone="brand" icon={<Icon.File />} />
-        <StatTile label="At home" value={atHome.length} tone="green" icon={<Icon.Users />} />
-      </section>
 
-      <section aria-labelledby="needs-you" className="space-y-3">
-        <div id="needs-you">
-          <SectionTitle icon={<Icon.Alert size={18} />} count={flags.length}>
-            Needs you now
-          </SectionTitle>
-        </div>
-        {flags.length === 0 ? (
-          <EmptyState
-            icon={<Icon.CheckCircle />}
-            title="All clear"
-            hint="No one needs a call. Red and amber check-ins appear here, red first."
-          />
-        ) : (
+      {flags.length ? (
+        <section aria-labelledby="needs-you" className="space-y-3">
+          <div id="needs-you">
+            <SectionTitle icon={<Icon.Alert size={18} />} count={flags.length}>
+              Needs you now
+            </SectionTitle>
+          </div>
           <div className="grid gap-3 lg:grid-cols-2">
             {flags.map((f) => (
               <FlagCard key={f.id} f={f} now={now} />
             ))}
           </div>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="patients" className="space-y-3">
+        <div id="patients">
+          <SectionTitle icon={<Icon.Users size={18} />} count={active.length}>
+            Patients at home
+          </SectionTitle>
+        </div>
+        {flags.length === 0 ? (
+          <p className="flex items-center gap-2 text-sm text-green-flag">
+            <Icon.CheckCircle size={16} /> All clear: no one needs a call right now.
+          </p>
+        ) : null}
+        {active.length === 0 ? (
+          <EmptyState icon={<Icon.Plus />} title="No patients at home" hint="Add a discharge from New discharge." />
+        ) : (
+          <Card className="divide-y divide-line overflow-hidden">{active.map(row)}</Card>
         )}
       </section>
+
+      {upcoming.length ? (
+        <section aria-labelledby="appts" className="space-y-3">
+          <div id="appts">
+            <SectionTitle icon={<Icon.Calendar size={18} />} count={upcoming.length}>
+              Booked visits
+            </SectionTitle>
+          </div>
+          <Card className="divide-y divide-line overflow-hidden">
+            {upcoming.map((a) => (
+              <div key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                <span className="w-44 shrink-0 text-sm font-semibold tabular-nums">{slotLabel(a.starts_at, "en-IN")}</span>
+                <Link href={`/patients/${a.patient_id}`} className="min-w-0 flex-1 truncate font-semibold hover:text-brand">
+                  {names.get(a.patient_id) ?? "Patient"}
+                </Link>
+                <span className="text-xs text-muted">{a.doctor ?? "OPD"} · by {a.source === "whatsapp" ? "WhatsApp" : "staff"}</span>
+                <Chip tone={a.status === "confirmed" ? "green" : "brand"}>{a.status === "confirmed" ? "Confirmed" : "Booked"}</Chip>
+                <AppointmentActions id={a.id} status={a.status as "booked" | "confirmed"} />
+              </div>
+            ))}
+          </Card>
+        </section>
+      ) : null}
 
       <Walkthrough />
 
@@ -157,61 +210,65 @@ export default async function DashboardPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="patients" className="space-y-3">
-        <div id="patients">
-          <SectionTitle icon={<Icon.Users size={18} />} count={patients.length}>
-            Patients
-          </SectionTitle>
-        </div>
-        {patients.length === 0 ? (
-          <EmptyState icon={<Icon.Plus />} title="No patients yet" hint="Add a discharge from New discharge." />
-        ) : (
-          <Card className="divide-y divide-line overflow-hidden">
-            {patients.map((p) => (
-              <PatientRowView
-                key={p.id}
-                p={p}
-                day={dayAfterDischarge(p.discharge_date, now)}
-                days={scheduleOf(p)}
-                due={p.status === "approved" || p.status === "onboarded" ? dueCheckinDay(p.discharge_date, now, sent.get(p.id) ?? [], scheduleOf(p)) : null}
-              />
-            ))}
-          </Card>
-        )}
+      {closed.length ? (
+        <details className="group">
+          <summary className="cursor-pointer text-sm font-semibold text-muted">Past patients ({closed.length})</summary>
+          <Card className="mt-3 divide-y divide-line overflow-hidden">{closed.map(row)}</Card>
+        </details>
+      ) : null}
+
+      <section aria-label="Today at a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Call now" value={red.length} tone="red" icon={<Icon.Phone />} />
+        <StatTile label="Check soon" value={amber.length} tone="amber" icon={<Icon.Clock />} />
+        <StatTile label="To review" value={drafts.length} tone="brand" icon={<Icon.File />} />
+        <StatTile label="At home" value={atHome.length} tone="green" icon={<Icon.Users />} />
       </section>
     </main>
   );
 }
 
-function PatientRowView({ p, day, days, due }: { p: PatientRow; day: number; days: number[]; due: CheckinDay | null }) {
+const HEALTH: Record<Level, { label: string; dot: string; text: string }> = {
+  green: { label: "Doing well", dot: "bg-green-flag", text: "text-green-flag" },
+  amber: { label: "Watch", dot: "bg-amber-flag", text: "text-amber-flag" },
+  red: { label: "Call now", dot: "bg-red-flag", text: "text-red-flag" },
+};
+
+function PatientRowView({ p, condition, health, day, days, due }: { p: PatientRow; condition: string; health: Level | null; day: number; days: number[]; due: CheckinDay | null }) {
   const status = STATUS[p.status];
+  const h = health ? HEALTH[health] : null;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition hover:bg-paper/70 sm:flex-nowrap">
-    <Link href={`/confirm/${p.id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap">
-      <Initials name={p.display_name} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{p.display_name}</p>
-        <p className="font-mono text-xs text-muted tabular-nums">{maskPhone(p.phone_e164)}</p>
-      </div>
-      <span
-        title={LANGUAGE[p.language].label}
-        className="grid size-8 shrink-0 place-items-center rounded-lg bg-paper text-sm font-semibold"
-        lang={p.language}
-      >
-        {LANGUAGE[p.language].short}
-      </span>
-      <span className="hidden w-24 shrink-0 text-sm text-muted md:block">{p.procedure === "c-section" ? "C-section" : p.procedure}</span>
-      <div className="flex w-32 shrink-0 flex-col items-start gap-1 sm:items-end">
-        <span className="text-xs text-muted tabular-nums">Day {day}</span>
-        <CheckinDots day={day} days={days} />
-      </div>
-      <span className="flex w-32 shrink-0 justify-start sm:justify-end">
-        <Chip tone={status.tone}>{status.label}</Chip>
-      </span>
-    </Link>
-      <span className="flex w-36 shrink-0 justify-start sm:justify-end">
-        {due ? <CheckinButton patientId={p.id} day={due} /> : null}
-      </span>
+      <Link href={`/patients/${p.id}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap">
+        <Initials name={p.display_name} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{p.display_name}</p>
+          <p className="truncate text-sm text-muted">
+            {condition} <span className="font-mono text-xs tabular-nums">· {maskPhone(p.phone_e164)}</span>
+          </p>
+        </div>
+        <span
+          title={LANGUAGE[p.language].label}
+          className="hidden size-8 shrink-0 place-items-center rounded-lg bg-paper text-sm font-semibold sm:grid"
+          lang={p.language}
+        >
+          {LANGUAGE[p.language].short}
+        </span>
+        <div className="flex w-32 shrink-0 flex-col items-start gap-1 sm:items-end">
+          <span className="text-sm font-semibold tabular-nums">Day {day}</span>
+          <CheckinDots day={day} days={days} />
+        </div>
+        <span className="flex w-28 shrink-0 items-center justify-start gap-1.5 text-sm font-semibold sm:justify-end">
+          {h ? (
+            <>
+              <span className={`size-2.5 rounded-full ${h.dot}`} aria-hidden />
+              <span className={h.text}>{h.label}</span>
+            </>
+          ) : (
+            <Chip tone={status.tone}>{p.status === "onboarded" ? "No reply yet" : status.label}</Chip>
+          )}
+        </span>
+      </Link>
+      <span className="flex w-36 shrink-0 justify-start sm:justify-end">{due ? <CheckinButton patientId={p.id} day={due} /> : null}</span>
     </div>
   );
 }
@@ -227,7 +284,7 @@ function FlagCard({ f, now }: { f: FlagView; now: number }) {
         {f.escalated_at ? <Chip tone="red">Escalated</Chip> : null}
         <span className="ml-auto text-xs text-muted tabular-nums">waiting {waited}</span>
       </div>
-      <Link href={`/confirm/${f.patient_id}`} className="mt-2 block text-lg font-bold hover:text-brand">
+      <Link href={`/patients/${f.patient_id}`} className="mt-2 block text-lg font-bold hover:text-brand">
         {f.patientName}
       </Link>
       {f.evidence?.reasons?.length ? (

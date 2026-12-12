@@ -31,6 +31,9 @@ const EnvSchema = z
     // gpt-5-mini was retired on chat completions (404 "deprecated", Dec 2026).
     OPENAI_MODEL: z.string().trim().min(1).default("gpt-5.4-mini"),
     // Reading a summary needs little "thinking"; low is ~2-3x faster than the default.
+    // Backup when OpenAI is down or rate-limited (text only: dictation, replies, notes).
+    GROQ_API_KEY: optional,
+    GROQ_MODEL: z.string().trim().min(1).default("openai/gpt-oss-120b"),
     OPENAI_REASONING_EFFORT: z.enum(["none", "minimal", "low", "medium", "high"]).default("low"),
     // auto = OpenAI if its key is set, else Claude if its key is set, else the keyword reader.
     LLM_PROVIDER: z.enum(["auto", "openai", "anthropic"]).default("auto"),
@@ -52,6 +55,9 @@ const EnvSchema = z
     WHATSAPP_PHONE_NUMBER_ID: optional,
     WHATSAPP_APP_SECRET: optional,
     WHATSAPP_VERIFY_TOKEN: optional,
+    // Approved utility template for medicine reminders (works outside the 24 h window). See docs/TWILIO_SETUP.md.
+    WHATSAPP_REMINDER_TEMPLATE: optional,
+    WHATSAPP_REMINDER_TEMPLATE_LANG: optional,
     // Daily follow-up job (/api/cron/checkins) bearer secret.
     CRON_SECRET: optional,
 

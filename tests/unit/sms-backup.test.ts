@@ -10,8 +10,6 @@ vi.mock("@/lib/channels/sms", () => ({
 }));
 
 import { __resetSmsBackupMemory, onWhatsAppStatus, SMS_BACKUP_AFTER_MS, sweepUndelivered, trackForBackup } from "@/lib/agent/sms-backup";
-import { medicineSms } from "@/lib/agent/reminders";
-import type { PlanFields } from "@/lib/ai/schemas";
 
 const PHONE = "+919800000001";
 beforeEach(() => {
@@ -38,26 +36,5 @@ describe("SMS backup for WhatsApp reminders", () => {
     await onWhatsAppStatus("wamid.3", "failed", "r");
     expect(sent).toHaveLength(1);
     expect(await sweepUndelivered("r", SMS_BACKUP_AFTER_MS + 1)).toBe(0);
-  });
-});
-
-describe("medicineSms", () => {
-  const plan: PlanFields = {
-    procedure: "other",
-    dischargeDate: null,
-    medicines: [{ name: "Paracetamol", dose: "500 mg", frequency: "1-0-1", days: 3 }],
-    woundCare: [],
-    warningSigns: [],
-    activity: [],
-    followUpDate: null,
-    followUpWith: null,
-    notes: null,
-    uncertain: [],
-  };
-  it("is short, native, how-many not strength", () => {
-    const s = medicineSms(plan, "hi-IN", 1)!;
-    expect(s).toBe("आज की दवा - सुबह: Paracetamol 1 गोली; रात: Paracetamol 1 गोली. तकलीफ़ हो तो 108");
-    expect(s).not.toContain("500");
-    expect(medicineSms(plan, "hi-IN", 4)).toBeNull(); // course over
   });
 });

@@ -94,13 +94,27 @@ export function labels(lang: Language) {
   return T[lang].labels;
 }
 
-/** Text for the voice note: formatting marks and emoji removed, lines joined. */
-export function speakable(text: string): string {
+const OR_WORD: Record<Language, string> = { "hi-IN": "या", "ta-IN": "அல்லது", "kn-IN": "ಅಥವಾ", "en-IN": "or" };
+const TO_WORD: Record<Language, string> = { "hi-IN": "से", "ta-IN": "முதல்", "kn-IN": "ರಿಂದ", "en-IN": "to" };
+
+/**
+ * Text for the voice note, written the way a person would SAY it: no
+ * formatting marks, emoji, bullets or rules; "हाँ / नहीं" is read as
+ * "हाँ या नहीं" (never "slash" or "by"); dashes and dots become pauses.
+ */
+export function speakable(text: string, lang: Language = "en-IN"): string {
   return text
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/[*_~`]/g, "")
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{20E3}]/gu, "")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{20E3}\u{2500}-\u{257F}\u{2B50}-\u{2B55}]/gu, "")
+    // "हाँ / नहीं", "ठंडी/नीली" → "हाँ या नहीं"; not inside numbers like 1/2 tablets.
+    .replace(/\s*\/\s*(?=\D)/g, ` ${OR_WORD[lang]} `)
+    // "0-10" or "0 to 10" style ranges stay numbers; a dose code like 1-0-1 is never spoken.
+    .replace(/\b(\d+)\s*[-–]\s*(\d+)\b(?!\s*[-–]\s*\d)/g, `$1 ${TO_WORD[lang]} $2`)
+    .replace(/\s+[—–|·•]\s+|[•·|]/g, ", ")
     .replace(/\n+/g, ". ")
+    .replace(/\s*([,.])\s*(?:[,.]\s*)+/g, "$1 ")
     .replace(/\s+/g, " ")
+    .replace(/^[,.\s]+/, "")
     .trim();
 }

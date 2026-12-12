@@ -63,6 +63,10 @@ export async function POST(req: Request) {
       for (const m of c.value.messages ?? []) {
         if (m.type === "text" && m.text) inbound.push({ id: m.id, fromE164: waIdToE164(m.from), text: m.text.body });
         else if ((m.type === "audio" || m.type === "voice") && m.audio) inbound.push({ id: m.id, fromE164: waIdToE164(m.from), audioId: m.audio.id });
+        // Button taps (reminders, appointment times): the button's own id goes through as the text.
+        else if (m.type === "interactive" && (m.interactive?.button_reply || m.interactive?.list_reply))
+          inbound.push({ id: m.id, fromE164: waIdToE164(m.from), text: (m.interactive.button_reply ?? m.interactive.list_reply)!.id });
+        else if (m.type === "button" && m.button) inbound.push({ id: m.id, fromE164: waIdToE164(m.from), text: m.button.payload ?? m.button.text ?? "" });
       }
     }
   // Database down: answer 500 so Meta delivers the webhook again later

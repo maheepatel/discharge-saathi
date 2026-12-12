@@ -28,6 +28,14 @@ export const PlanFieldsSchema = z.object({
   uncertain: z
     .array(z.string())
     .describe("Field names you could not read clearly or had to guess, e.g. 'medicines.1.dose'"),
+  conditions: z
+    .array(z.string())
+    .optional()
+    .describe("Long-term conditions written in the source (e.g. 'Type 2 diabetes', 'Hypertension', 'Asthma'); empty if none written"),
+  allergies: z
+    .array(z.string())
+    .optional()
+    .describe("Allergies or drug reactions as written (e.g. 'Penicillin: rash'); 'No known drug allergies' only if the source says so; empty if not stated"),
 });
 export type PlanFields = z.infer<typeof PlanFieldsSchema>;
 
@@ -106,6 +114,8 @@ export function sanitizePlanFields(input: PlanFields): PlanFields {
     followUpWith: input.followUpWith === null ? null : clip(input.followUpWith, LIMITS.item),
     notes: input.notes === null ? null : clip(input.notes, LIMITS.notes),
     uncertain: [...uncertain].slice(0, 50),
+    conditions: list(input.conditions ?? []).slice(0, 10),
+    allergies: list(input.allergies ?? []).slice(0, 10),
   };
 }
 

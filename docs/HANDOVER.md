@@ -16,15 +16,18 @@ Last updated 10 Dec 2026. This file alone should be enough to continue in a fres
 ## 2. Where things stand (12 Dec 2026)
 - **Live:** https://discharge-saathi-iota.vercel.app (Vercel auto-deploys `main`). Repo: github.com/maheepatel/discharge-saathi. Work on `part-a`, then push `part-a` and `part-a:main`.
 - **Real Supabase data:** hospital "Sunrise Multi-Speciality Hospital". 9 test patients: 6 `closed` (were linked to the owner's phone), 1 approved, 2 drafts.
-- **Daily 9 AM job is ON** (`vercel.json` runs `/api/cron/checkins` at 03:30 UTC). To stop: `MESSAGING_PAUSED=true` or empty the crons list.
+- **Daily jobs are ON** (`vercel.json`): check-ins 03:30 UTC (09:00 IST); medicine reminders `/api/cron/reminders?slot=morning|afternoon|night` at 02:30, 07:30, 14:30 UTC (≈08:00, 13:00, 20:00 IST). Vercel Hobby allows 100 daily crons with ±59 min timing. To stop: `MESSAGING_PAUSED=true` or empty the crons list.
 - **Owner to do (12 Dec):**
-  1. Run migrations `0006`, `0007`, `0008`, `0009` in Supabase → SQL Editor (or paste `supabase/setup-all.sql`; every file is safe to re-run). **0008 matters most:** without it, check-ins on the new days (4, 6, 9...) fail the old `day in (1,3,7,14)` check.
+  1. Run migrations `0006` to `0010` in Supabase → SQL Editor (or paste `supabase/setup-all.sql`; every file is safe to re-run). **0008 and 0010 matter most:** without 0008, check-ins on the new days fail the old `day in (1,3,7,14)` check; without 0010 (dose log, appointments, nurse notes) these fall back to server memory and are lost on redeploy.
   2. Vercel env: if `OPENAI_MODEL` is set to `gpt-5-mini`, change it to `gpt-5.4-mini` or delete it (gpt-5-mini was retired: 404 "deprecated"). Redeploy.
   3. Change the passwords of the two demo Supabase users (the old ones are public in git history).
   4. Staff table: set `phone_e164` and `receives_escalations = true` for the doctors/nurses who should get red-alert SMS.
   5. A free scheduler (cron-job.org) hitting `GET /api/cron/escalate` every 5 min with `Authorization: Bearer <CRON_SECRET>` (red re-alerts + SMS backups without a browser).
-  6. WhatsApp for everyone: replace Meta's test number with a real business number (section 10). The test number only answers numbers on its allowed list.
-- Tests: 410 passing.
+  6. Optional `GROQ_API_KEY` (fallback when OpenAI fails; text only). Setting it sends check-in replies and nurse dictation to Groq too: decide on its data terms first.
+  7. Create the WhatsApp template `medicine_reminder` (Utility, 2 variables, Taken / Not taken buttons) in every language you use, then set `WHATSAPP_REMINDER_TEMPLATE=medicine_reminder` (`docs/TWILIO_SETUP.md` §2). Without it, reminders reach only families who wrote in the last 24 h. Test once that the tapped button returns our payload `dose|<id>|taken`.
+  8. SMS in India: DLT sender ID + templates before any SMS reaches Indian phones (`docs/TWILIO_SETUP.md`).
+  9. WhatsApp for everyone: replace Meta's test number with a real business number (section 10). The test number only answers numbers on its allowed list.
+- Tests: 418 passing.
 
 ## 3. Hard rules (never break)
 1. Never commit keys or env files. Only `.env.example` with empty values. Keys live in `.env.local` (and Vercel). `.githooks/pre-commit` enforces this (`git config core.hooksPath .githooks`).
@@ -77,7 +80,8 @@ Next.js 16 (App Router, Turbopack, `proxy.ts` instead of middleware; read `node_
 Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsapp-signature.ts`), saves each message to the **inbound queue** (`lib/agent/inbound-queue.ts`, table `inbound_messages`, 0007; 503 if the DB is down so Meta retries), then drains it: same message id once; "Hi"/same START code from one phone within 10 min answered once; a service down before the first reply (`RetryLater` before `ctx.commit()`) → retried 1 min…6 h, 6 tries; drained also by the dashboard poll and the cron. Then one message → one reply, in this order:
 1. `MESSAGING_PAUSED=true` → ignore everything (queue left pending).
 2. Duplicate message id → ignore (queue primary key).
-3. **START <code>** → `redeemJoinCode` links the phone (`patient_contacts`, opt-in time set), sends welcome + help, the medicine table (`lib/agent/plan-message.ts`) and the first check-in question.
+0. **Button taps first:** a dose reminder tap `dose|<id>|taken|missed` (`handleDoseTap`: phone must be a recipient of that patient, reminder ≤2 days old) and an appointment tap `appt|<ISO>` (`handleAppointmentTap`: approved plan, real OPD slot, books the plan's follow-up doctor).
+3. **START <code>** → `redeemJoinCode` links the phone, then: short text hello → the discharge plan as one voice note (`spokenPlan`, grouped by time of day) → the medicine list as text (`lib/text/medicine-chart.ts`, AHRQ "My Medicines List" layout: "Morning: 1 tablet", course end date, no emoji) → help text. Teach-back was removed (owner's call).
 4. Find the patient by phone (own number or linked contact; newest non-closed patient).
 5. **STOP** (STOP / band karo / बंद करो / Tamil / Kannada) → opt-out for every patient that phone belongs to; reply in their language with 108 advice.
 6. Unknown sender → generic reply, no data.
@@ -85,6 +89,7 @@ Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsa
 8. Not approved yet → "not ready" reply.
 9. Voice note → Sarvam STT (`lib/speech/sarvam.ts`); text as is. Aadhaar stripped.
 10. **SUMMARY** ("summary", "डिस्चार्ज में क्या लिखा") → plan as plain sentences by code (`summaryEnglish`), Sarvam Translate, read aloud (one voice note up to ~2,400 chars ≈ 3 min) + text.
+10b. **Booking** (`appointmentIntent`: "doctor se milna hai", "appointment", Tamil/Kannada words; skipped on emergency words) → preferred day/part from the message (LLM, code fallback) → voice note + list of 8 free OPD slots (Mon-Sat 10-13, 17-19 IST, `lib/appointments/slots.ts`) → tap books it (`lib/appointments/store.ts`). "cancel" cancels. If the message also mentions symptoms, the check-in rules run too. Day-before reminder from the daily job.
 11. Otherwise a **check-in turn**: model fills a strict yes/no answer form (`AnswerExtractionSchema`, `lib/agent/checkin-agent.ts`), emergency words force red (`lib/triage/emergency.ts`), `nextTurn` asks the next missing question (at most one re-ask, then unanswered = amber) or finishes.
 12. Finished → saves progress, writes answers + colour onto the open day-N `checkins` row (`completeOpenCheckin`), creates a flag if amber/red, replies with the fixed red/amber/green template. Red reply that fails on WhatsApp → SMS.
 - Every reply = Sarvam voice note (MP3) first, then formatted text (`say()`); voice reads `speakable()` text. Templates in 4 languages: `lib/agent/messages.ts`, `lib/agent/conversation.ts`.
@@ -97,9 +102,9 @@ Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsa
 - `c-section.json` is DEMO-signed; all others are **DRAFT**: a clinician must sign before real patients. The review page shows a "Draft rules" chip.
 
 ### 6.7 Follow-ups and reminders
-- **Medicine reminders: daily** while each course runs (`lib/agent/reminders.ts`), as "Paracetamol — 1 tablet" (how many), never the strength.
+- **Medicine reminders per time of day** (`/api/cron/reminders`, `sendDoseReminder`): one message per morning/afternoon/night with that time's tablets and **Taken / Not taken** buttons, only while each course runs, only from the approved plan. The row is claimed in `dose_reminders` before sending (no doubles); the tap is stored there and shown on the patient page. SMS only if WhatsApp refuses or does not deliver. Medicines that are weekly, every 6 h or without timing get no reminder; the review page warns.
 - **Check-in days follow the plan** (`lib/checkins/plan-schedule.ts`): wounds and pregnancy on days 3, 6, 9, 12, 15; short courses (viral fever, cold/cough, dengue, general) the day after the longest course ends and 3 days later (3-day course → days 4 and 7). Questions follow the care type (cough for respiratory). Migration 0008 allows any day 1-30.
-- **After the QR scan:** short hello → the whole discharge summary as a voice note (translated; two notes if long) → the neat medicine card (tick grid 🌅 ✅ ☀️ ➖ 🌙 ✅, how many, food, days) → **teach-back** quiz (`lib/agent/teach-back.ts`: 2-3 yes/no questions built by code; a wrong answer gets the correct fact and an amber `T1` flag so the nurse re-explains before discharge). Symptom check-ins start on the plan's days.
+- **Voice text:** `speakable(text, lang)` reads "/" as or/या/அல்லது/ಅಥವಾ, "0-10" as "0 to 10", and drops emoji, bullets and markdown.
 - **SMS backup** (`lib/agent/sms-backup.ts`, migration 0009): a reminder WhatsApp refuses → short native-language SMS at once; accepted but not delivered within 2 h (Meta status webhook) → SMS then.
 - **Manual:** dashboard "Send day N" → `POST /api/checkins/[patientId]/trigger` → `sendCheckinPrompt`.
 - **Daily job** `GET /api/cron/checkins` (header `Authorization: Bearer <CRON_SECRET>`; scheduled daily 09:00 IST; also retries queued inbound messages): due check-in + today's medicines grouped morning/afternoon/night + doctor-visit reminder the day before and on the day (`lib/agent/reminders.ts`). Newest patient first; **each phone gets at most one of each kind per run**; phones that sent STOP are skipped (`recipients()`).
@@ -112,7 +117,9 @@ Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsa
 - **Re-alert after 2 h** if nobody pressed Mark called: `escalateAllOverdue()` runs from the daily job, from any WhatsApp traffic (once a minute), from `GET /api/cron/escalate` (point a scheduler at it) and from open dashboards. Without Twilio keys it only logs.
 
 ### 6.9 Dashboard and status
-- `app/(staff)/dashboard/*`: patients, check-in dots, flags, 4-step walkthrough, live refresh.
+- `app/(staff)/dashboard/*`: alerts first (red, then amber), then patients at home (condition left; Day N + health colour from the latest reply or open flag right), booked visits with Confirm / Seen / No-show / Cancel (`PATCH /api/appointments/[id]`, forward moves only), past patients, stats, live refresh.
+- `app/(staff)/patients/[id]`: pinned long-term conditions, allergies ("not recorded" shown separately from none) and open problems; recovery stage slider + wave (green up, amber flat, red down; never fills a missing day); medicines table with end dates and Taken/Not taken counts; visits; **nurse notes** (Wispr or typing → `POST /api/patients/[id]/notes/draft` sorts it into a report, never adds facts, rules-only in demo → nurse edits → Sign and save → Print sheet with the raw words); timeline from earlier stays to today.
+- Plans now carry `conditions` and `allergies`; an allergy clash (e.g. penicillin vs amoxicillin) joins the dose warnings, and `POST /api/plans/[id]/approve` refuses (409) unless the nurse confirmed the warnings.
 - `/status` (`lib/status/checks.ts`): live checks of Supabase, OpenAI, Sarvam, WhatsApp token and number, Meta webhook target, account-app link, Twilio, cron secret, each with a Fix line. First place to look when something breaks.
 
 ### 6.10 Off switches
@@ -120,7 +127,7 @@ Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsa
 - STOP from a family phone: only that phone.
 - Closing a patient (`status = closed`): no reminders, replies go to their other patients only.
 
-## 7. Data model (`supabase/migrations/0001–0009`)
+## 7. Data model (`supabase/migrations/0001–0010`)
 | Table | Holds |
 |---|---|
 | `hospitals`, `staff` | Hospital, WhatsApp/ward numbers; staff with role |
@@ -131,6 +138,9 @@ Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsa
 | `checkins` | Day 3/6/9/12/15 rows: answers, level, completed_at |
 | `flags` | Amber/red alerts, called/escalated |
 | `conversations` | Check-in progress per patient (0006, **not run yet**) |
+| `dose_reminders` | One row per patient/day/time of day; Taken/Not taken (0010) |
+| `appointments` | OPD bookings; one active booking per hospital slot (0010) |
+| `nurse_notes` | Raw dictation + structured report, author (0010) |
 | `messages` | Exists, unused (chat history deliberately not stored) |
 | `audit_log`, `unmatched_senders`, `consents` | Who did what; unknown senders (30-day retention) |
 
@@ -149,7 +159,7 @@ Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsa
 | Pitch | `deck/` (PDF + HTML), `public/media/discharge-saathi-motion.mp4` (1:21 demo), README |
 
 ## 9. Environment variables (names only; values in `.env.local` and Vercel)
-`DEMO_MODE`, `MESSAGING_PAUSED`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT`, `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `SARVAM_API_KEY`, `OCR_PROVIDER`, `WISPR_API_KEY`, `WHATSAPP_ACCESS_TOKEN` (never-expiring System User token), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `CRON_SECRET`, `AI_DAILY_CALL_LIMIT`, `DEMO_SESSION_SECRET`, `NEXT_PUBLIC_DEMO_{DOCTOR,NURSE}_{EMAIL,PASSWORD}`.
+`DEMO_MODE`, `MESSAGING_PAUSED`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_REASONING_EFFORT`, `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `SARVAM_API_KEY`, `OCR_PROVIDER`, `WISPR_API_KEY`, `WHATSAPP_ACCESS_TOKEN` (never-expiring System User token), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `WHATSAPP_REMINDER_TEMPLATE`, `WHATSAPP_REMINDER_TEMPLATE_LANG`, `GROQ_API_KEY`, `GROQ_MODEL`, `CRON_SECRET`, `AI_DAILY_CALL_LIMIT`, `DEMO_SESSION_SECRET`, `NEXT_PUBLIC_DEMO_{DOCTOR,NURSE}_{EMAIL,PASSWORD}`.
 
 ## 10. Deploy and operations
 - Push to `main` → Vercel deploys. Steps and Meta webhook setup: `docs/DEPLOY.md`.
@@ -170,7 +180,7 @@ Meta's test number (+1 555 182 6105) replies only to numbers on its allowed list
 1. Owner steps in section 2.
 2. Approved WhatsApp templates for messages outside the 24 h window (needed before the daily job is useful for quiet families).
 3. Dashboard buttons: "End follow-up" (close patient) and "Unlink phone".
-4. `/start/<code>` web page (B8); family web chat (B4); SMS backup for check-in questions (reminders and red alerts have it); dose-guard server-side enforcement (today the nurse confirms in the browser).
+4. `/start/<code>` web page (B8); family web chat (B4); SMS backup for check-in questions (reminders and red alerts have it); "Not taken" reason buttons and escalation after 2 unanswered doses (D4); phone/IVR fallback for families without WhatsApp; ABDM FHIR export.
 5. Before real patients: clinician signs every rulebook; native speakers review Tamil/Kannada text; legal review of privacy/terms; OpenAI/Sarvam data terms; backups; `LAUNCH.md` all ticked.
 6. Playwright end-to-end tests (needs owner OK for the package). Docker test needs WSL.
 7. Separate task card exists: set up Claude Code following Lydia's (Anthropic) 6-step guide.

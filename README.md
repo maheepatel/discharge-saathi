@@ -58,10 +58,10 @@ More samples, one per kind of care: dengue (Hindi), malaria, appendix surgery, f
 The draft opens as a hospital-style discharge summary (℞ table with 1-0-1 dosing). Click **Approve & print report**: the plan is approved and the report prints with a WhatsApp QR on it (one paper for the family). The QR opens WhatsApp with the join code typed in.
 
 ### 4. On WhatsApp
-Each patient gets **check-in questions for their own condition** (a dengue patient is asked about bleeding gums and vomiting, a fracture patient about numbness and swelling, a pregnancy about the baby's movement). Anytime, send **SUMMARY** to hear the discharge summary read aloud in your language, or **LANGUAGE** (or just "Tamil", "ಕನ್ನಡ") to switch language mid-conversation.
+Each patient gets **check-in questions for their own condition** (a dengue patient is asked about bleeding gums and vomiting, a fracture patient about numbness and swelling, a pregnancy about the baby's movement). Medicine reminders arrive at each time of day with **Taken / Not taken** buttons. Say or type **"doctor se milna hai"** to book a follow-up slot. Anytime, send **SUMMARY** to hear the discharge summary read aloud in your language, or **LANGUAGE** (or just "Tamil", "ಕನ್ನಡ") to switch language mid-conversation.
 
 ### 5. Dashboard
-A 4-step guide at the top walks you through it. Red cases come first: call the family, then **Mark called**. **Send day N** sends that day's WhatsApp voice check-in.
+Red cases come first: call the family, then **Mark called**. Click a patient for the full history: pinned conditions and allergies, recovery wave, medicines, booked visits, and **nurse voice notes** that become a printable report.
 
 ## System design
 

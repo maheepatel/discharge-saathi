@@ -44,10 +44,10 @@ const SET: Record<Language, string> = {
   "en-IN": "✅ Okay, we'll talk in *English* from now on.",
 };
 const HELP: Record<Language, string> = {
-  "hi-IN": "ℹ️ कभी भी भेजें:\n• *SUMMARY*: अपनी डिस्चार्ज जानकारी सुनें\n• *LANGUAGE*: भाषा बदलें",
-  "ta-IN": "ℹ️ எப்போது வேண்டுமானாலும் அனுப்புங்கள்:\n• *SUMMARY*: உங்கள் டிஸ்சார்ஜ் விவரங்களைக் கேளுங்கள்\n• *LANGUAGE*: மொழியை மாற்றுங்கள்",
-  "kn-IN": "ℹ️ ಯಾವಾಗ ಬೇಕಾದರೂ ಕಳುಹಿಸಿ:\n• *SUMMARY*: ನಿಮ್ಮ ಡಿಸ್ಚಾರ್ಜ್ ಮಾಹಿತಿ ಕೇಳಿ\n• *LANGUAGE*: ಭಾಷೆ ಬದಲಾಯಿಸಿ",
-  "en-IN": "ℹ️ Send anytime:\n• *SUMMARY*: hear your discharge summary\n• *LANGUAGE*: change the language",
+  "hi-IN": "*आप कभी भी लिख या बोल सकते हैं:*\n- *डॉक्टर से मिलना है*: डॉक्टर से मिलने का समय लें\n- *SUMMARY*: अपनी डिस्चार्ज जानकारी फिर से सुनें\n- *LANGUAGE*: भाषा बदलें\n- कोई तकलीफ़ हो तो बोलकर बताएँ",
+  "ta-IN": "*எப்போது வேண்டுமானாலும் எழுதலாம் அல்லது பேசலாம்:*\n- *அப்பாயிண்ட்மெண்ட்*: மருத்துவரைப் பார்க்க நேரம் பதிவு\n- *SUMMARY*: டிஸ்சார்ஜ் விவரங்களை மீண்டும் கேளுங்கள்\n- *LANGUAGE*: மொழியை மாற்றுங்கள்\n- ஏதாவது பிரச்சனை இருந்தால் பேசிச் சொல்லுங்கள்",
+  "kn-IN": "*ಯಾವಾಗ ಬೇಕಾದರೂ ಬರೆಯಿರಿ ಅಥವಾ ಮಾತನಾಡಿ:*\n- *ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್*: ವೈದ್ಯರನ್ನು ಭೇಟಿ ಮಾಡುವ ಸಮಯ ಪಡೆಯಿರಿ\n- *SUMMARY*: ಡಿಸ್ಚಾರ್ಜ್ ಮಾಹಿತಿ ಮತ್ತೆ ಕೇಳಿ\n- *LANGUAGE*: ಭಾಷೆ ಬದಲಾಯಿಸಿ\n- ಯಾವುದೇ ತೊಂದರೆ ಇದ್ದರೆ ಮಾತನಾಡಿ ತಿಳಿಸಿ",
+  "en-IN": "*You can write or speak anytime:*\n- *Book appointment*: get a time to see the doctor\n- *SUMMARY*: hear your discharge summary again\n- *LANGUAGE*: change the language\n- Tell us by voice if anything is wrong",
 };
 const SUMMARY_TITLE: Record<Language, string> = {
   "hi-IN": "📄 *आपकी डिस्चार्ज जानकारी*",

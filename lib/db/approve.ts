@@ -3,10 +3,19 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import type { StaffContext } from "@/lib/db/types";
 import { demoStore } from "@/lib/demo/store";
+import { PlanFieldsSchema } from "@/lib/ai/schemas";
+import { allergyWarnings, doseWarnings } from "@/lib/text/dose-guard";
+
+/** Dose and allergy warnings on a stored plan (server-side copy of the review-page check). */
+export function planWarnings(fields: unknown): number {
+  const f = PlanFieldsSchema.safeParse(fields);
+  if (!f.success) return 0;
+  return allergyWarnings(f.data.medicines, f.data.allergies).length + doseWarnings(f.data.medicines).length;
+}
 
 // Approving locks the latest plan: approved_by + approved_at, patient → approved.
 // Idempotent. Only after this may anything reach the family (T5).
-export async function approvePlan(staff: StaffContext, patientId: string): Promise<"ok" | "not_found" | "empty"> {
+export async function approvePlan(staff: StaffContext, patientId: string, confirmedWarnings = false): Promise<"ok" | "not_found" | "empty" | "warnings"> {
   if (!z.uuid().safeParse(patientId).success) return "not_found";
   const now = new Date().toISOString();
   if (staff.mode === "demo") {
@@ -16,6 +25,7 @@ export async function approvePlan(staff: StaffContext, patientId: string): Promi
     if (!patient || !plan) return "not_found";
     const fields = plan.fields as { medicines?: unknown[] };
     if (!fields.medicines?.length) return "empty";
+    if (!plan.approved_at && !confirmedWarnings && planWarnings(plan.fields) > 0) return "warnings";
     if (!plan.approved_at) {
       plan.approved_at = now;
       plan.approved_by = staff.userId;
@@ -36,6 +46,7 @@ export async function approvePlan(staff: StaffContext, patientId: string): Promi
     .maybeSingle();
   if (!plan) return "not_found";
   if (!(plan.fields as { medicines?: unknown[] })?.medicines?.length) return "empty";
+  if (!plan.approved_at && !confirmedWarnings && planWarnings(plan.fields) > 0) return "warnings";
   if (!plan.approved_at) {
     const { error } = await db.from("plans").update({ approved_at: now, approved_by: staff.userId }).eq("id", plan.id).is("approved_at", null);
     if (error) throw new Error(`approve failed: ${error.code}`);

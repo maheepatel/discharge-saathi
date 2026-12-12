@@ -24,7 +24,7 @@ type Ctx = {
   busy: string | null;
   error: string | null;
   /** Approve first when needed, then issue the code and print. */
-  run: (opts: { approve: boolean }) => Promise<void>;
+  run: (opts: { approve: boolean; confirmedWarnings?: boolean }) => Promise<void>;
 };
 
 const PrintCtx = createContext<Ctx | null>(null);
@@ -34,8 +34,8 @@ const usePrint = () => {
   return c;
 };
 
-async function post(url: string): Promise<{ ok: true; data: unknown } | { ok: false; error: string } | null> {
-  const res = await fetch(url, { method: "POST" }).catch(() => null);
+async function post(url: string, body?: unknown): Promise<{ ok: true; data: unknown } | { ok: false; error: string } | null> {
+  const res = await fetch(url, body === undefined ? { method: "POST" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   if (goToLoginIfSignedOut(res)) return null;
   const data = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
   if (!res?.ok) return { ok: false, error: data?.error ?? "Something went wrong. Try again." };
@@ -50,11 +50,11 @@ export function ReportPrintProvider({ patientId, children }: { patientId: string
   const [printWhenReady, setPrintWhenReady] = useState(false);
   const [, startRefresh] = useTransition();
 
-  async function run({ approve }: { approve: boolean }) {
+  async function run({ approve, confirmedWarnings = false }: { approve: boolean; confirmedWarnings?: boolean }) {
     setError(null);
     if (approve) {
       setBusy("Approving the plan…");
-      const r = await post(`/api/plans/${patientId}/approve`);
+      const r = await post(`/api/plans/${patientId}/approve`, { confirmedWarnings });
       if (!r) return;
       if (!r.ok) return (setBusy(null), setError(r.error));
     }
@@ -103,7 +103,7 @@ export function ApproveAndPrintButton({ doseWarnings = 0 }: { doseWarnings?: num
   const approve = () => {
     // Dose-guard found something: the nurse confirms it was checked before anything is approved.
     if (doseWarnings > 0 && !window.confirm(`The dose check flagged ${doseWarnings} medicine line${doseWarnings === 1 ? "" : "s"}. Have you checked ${doseWarnings === 1 ? "it" : "them"} with the doctor?`)) return;
-    void run({ approve: true });
+    void run({ approve: true, confirmedWarnings: doseWarnings > 0 });
   };
   return (
     <span className="flex flex-col items-end gap-1 print:hidden">

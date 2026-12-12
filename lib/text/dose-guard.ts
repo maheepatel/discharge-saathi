@@ -96,3 +96,34 @@ export function doseWarnings(medicines: readonly Med[]): DoseWarning[] {
   });
   return out;
 }
+
+// Allergy clash: a medicine whose name or drug family matches an allergy the
+// clinician recorded ("Penicillin: rash" vs Amoxicillin). Code, not AI; it
+// raises a warning the nurse must confirm, like a dose warning.
+const FAMILIES: Array<[RegExp, RegExp]> = [
+  [/penicillin|amoxi|ampicillin/i, /amoxicillin|amoxycillin|augmentin|ampicillin|cloxacillin|penicillin|piperacillin|\bamox\b/i],
+  [/sulfa|sulpha|sulfonamide/i, /sulfamethoxazole|cotrimoxazole|co-trimoxazole|septran|bactrim|sulfasalazine/i],
+  [/nsaid|ibuprofen|diclofenac|aspirin|painkiller/i, /ibuprofen|brufen|diclofenac|aceclofenac|naproxen|aspirin|ketorolac|mefenamic/i],
+  [/cephalospor|cef/i, /cefixime|cefuroxime|cefpodoxime|ceftriaxone|cephalexin|cefadroxil/i],
+  [/quinolone|cipro|levoflox|oflox/i, /ciprofloxacin|levofloxacin|ofloxacin|norfloxacin|moxifloxacin/i],
+  [/macrolide|azithro|erythro|clarithro/i, /azithromycin|erythromycin|clarithromycin|azithral/i],
+  [/paracetamol|acetaminophen/i, /paracetamol|acetaminophen|dolo|calpol|crocin/i],
+  [/metronidazole|flagyl/i, /metronidazole|flagyl|tinidazole/i],
+];
+
+export function allergyWarnings(medicines: readonly Med[], allergies: readonly string[] = []): DoseWarning[] {
+  const real = allergies.filter((a) => !/no known|nkda|\bnil\b|^none$/i.test(a.trim()));
+  const out: DoseWarning[] = [];
+  medicines.forEach((m, index) => {
+    for (const a of real) {
+      const word = a.split(/[:(,-]/)[0]!.trim();
+      const sameName = word.length >= 4 && m.name.toLowerCase().includes(word.toLowerCase());
+      const family = FAMILIES.some(([allergy, drug]) => allergy.test(a) && drug.test(m.name));
+      if (sameName || family) {
+        out.push({ index, name: m.name, message: `Recorded allergy "${a}". Check this medicine with the doctor before approving.` });
+        break;
+      }
+    }
+  });
+  return out;
+}

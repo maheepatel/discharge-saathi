@@ -1,3 +1,8 @@
 {
-  "crons": [{ "path": "/api/cron/checkins", "schedule": "30 3 * * *" }]
+  "crons": [
+    { "path": "/api/cron/checkins", "schedule": "30 3 * * *" },
+    { "path": "/api/cron/reminders?slot=morning", "schedule": "30 2 * * *" },
+    { "path": "/api/cron/reminders?slot=afternoon", "schedule": "30 7 * * *" },
+    { "path": "/api/cron/reminders?slot=night", "schedule": "30 14 * * *" }
+  ]
 }

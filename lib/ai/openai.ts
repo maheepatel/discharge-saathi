@@ -74,11 +74,14 @@ export async function openaiStructured<S extends z.ZodType>(opts: {
   timeoutMs: number;
   reasoningEffort?: ReasoningEffort;
   fetchImpl?: typeof fetch;
+  /** Another OpenAI-compatible endpoint (Groq). OpenAI-only fields are left out for it. */
+  baseUrl?: string;
 }): Promise<StructuredResult<z.infer<S>>> {
   const f = opts.fetchImpl ?? fetch;
+  const openai = !opts.baseUrl;
   let res: Response;
   try {
-    res = await f(URL_CHAT, {
+    res = await f(opts.baseUrl ?? URL_CHAT, {
       method: "POST",
       headers: { authorization: `Bearer ${opts.apiKey}`, "content-type": "application/json" },
       body: JSON.stringify({
@@ -95,7 +98,7 @@ export async function openaiStructured<S extends z.ZodType>(opts: {
         // Only reasoning models (gpt-5*, o*) accept this; others would reject it.
         ...(opts.reasoningEffort && /^(gpt-5|o\d)/.test(opts.model) ? { reasoning_effort: effortFor(opts.model, opts.reasoningEffort) } : {}),
         // Don't keep our prompts on OpenAI's side beyond their default retention.
-        store: false,
+        ...(openai ? { store: false } : {}),
       }),
       signal: AbortSignal.timeout(opts.timeoutMs),
     });

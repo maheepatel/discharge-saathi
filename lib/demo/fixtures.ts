@@ -179,3 +179,30 @@ export function demoSeedFlags(now = Date.now()): FlagRow[] {
     },
   ];
 }
+
+/**
+ * Demo-only check-in history so the patient page's recovery wave has points.
+ * Days follow each demo patient's discharge date; levels match the seeded
+ * flags (Meena's red gum bleed, Asha's amber wound). Demo mode only.
+ */
+export function demoSeedCheckins(): Array<{ id: string; patient_id: string; day: number; created_at: string; completed_at: string; answers: unknown; level: "green" | "amber" | "red" }> {
+  const rows: Array<[string, string, number, "green" | "amber" | "red", Record<string, unknown>]> = [
+    ["00000000-0000-4000-8000-000000001001", "2026-11-29", 3, "green", { fever: false, pain: 4, woundDischarge: false }],
+    ["00000000-0000-4000-8000-000000001001", "2026-11-29", 6, "green", { fever: false, pain: 3, woundDischarge: false }],
+    ["00000000-0000-4000-8000-000000001001", "2026-11-29", 9, "green", { fever: false, pain: 2, woundDischarge: false }],
+    ["00000000-0000-4000-8000-000000001001", "2026-11-29", 12, "amber", { fever: false, pain: 3, woundDischarge: true, woundRedness: true }],
+    ["00000000-0000-4000-8000-000000001002", "2026-11-27", 8, "amber", { fever: true, pain: 4, vomiting: true }],
+    ["00000000-0000-4000-8000-000000001002", "2026-11-27", 11, "red", { fever: true, gumBleeding: true }],
+    ["00000000-0000-4000-8000-000000001004", "2026-11-23", 3, "amber", { fever: false, pain: 6 }],
+    ["00000000-0000-4000-8000-000000001004", "2026-11-23", 6, "green", { fever: false, pain: 4 }],
+    ["00000000-0000-4000-8000-000000001004", "2026-11-23", 9, "green", { fever: false, pain: 3 }],
+    ["00000000-0000-4000-8000-000000001004", "2026-11-23", 12, "green", { fever: false, pain: 2 }],
+    ["00000000-0000-4000-8000-000000001004", "2026-11-23", 15, "green", { fever: false, pain: 1 }],
+  ];
+  return rows.map(([patient_id, discharge, day, level, answers], i) => {
+    const at = new Date(`${discharge}T04:30:00Z`);
+    at.setUTCDate(at.getUTCDate() + day);
+    const iso = at.toISOString();
+    return { id: `00000000-0000-4000-8000-${String(5000 + i).padStart(12, "0")}`, patient_id, day, created_at: iso, completed_at: new Date(at.getTime() + 40 * 60_000).toISOString(), answers, level };
+  });
+}

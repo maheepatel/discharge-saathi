@@ -67,6 +67,95 @@ export async function sendTextTracked(
   return { ok: r.ok, id: typeof id === "string" ? id : null, metaCode: r.ok ? null : metaErrorCode(r.json) };
 }
 
+type Sent = { ok: boolean; id: string | null; metaCode: number | null };
+
+function sentResult(r: { ok: boolean; status: number; json: unknown }, requestId: string, kind: string): Sent {
+  if (!r.ok) logSendFailure(requestId, r.status, r.json, kind);
+  const id = (r.json as { messages?: { id?: unknown }[] } | null)?.messages?.[0]?.id;
+  return { ok: r.ok, id: typeof id === "string" ? id : null, metaCode: r.ok ? null : metaErrorCode(r.json) };
+}
+
+/**
+ * A message with up to 3 tap buttons (e.g. "Taken" / "Not taken"). The tap
+ * comes back to the webhook with the button's id. Free-form, so only inside
+ * the 24 h window; outside it use sendTemplateTracked.
+ */
+export async function sendButtonsTracked(
+  toE164: string,
+  body: string,
+  buttons: { id: string; title: string }[],
+  requestId: string,
+): Promise<Sent> {
+  if (env.MESSAGING_PAUSED) return { ok: false, id: null, metaCode: null };
+  const r = await post(`${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+    messaging_product: "whatsapp",
+    to: toE164.replace(/^\+/, ""),
+    type: "interactive",
+    interactive: {
+      type: "button",
+      body: { text: body.slice(0, 1024) },
+      action: { buttons: buttons.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id.slice(0, 256), title: b.title.slice(0, 20) } })) },
+    },
+  });
+  return sentResult(r, requestId, "buttons");
+}
+
+/** A tap-to-pick list (up to 10 rows), e.g. free appointment times. Inside the 24 h window. */
+export async function sendListTracked(
+  toE164: string,
+  body: string,
+  buttonLabel: string,
+  rows: { id: string; title: string; description?: string }[],
+  requestId: string,
+): Promise<Sent> {
+  if (env.MESSAGING_PAUSED) return { ok: false, id: null, metaCode: null };
+  const r = await post(`${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+    messaging_product: "whatsapp",
+    to: toE164.replace(/^\+/, ""),
+    type: "interactive",
+    interactive: {
+      type: "list",
+      body: { text: body.slice(0, 1024) },
+      action: {
+        button: buttonLabel.slice(0, 20),
+        sections: [{ title: buttonLabel.slice(0, 24), rows: rows.slice(0, 10).map((x) => ({ id: x.id.slice(0, 200), title: x.title.slice(0, 24), ...(x.description ? { description: x.description.slice(0, 72) } : {}) })) }],
+      },
+    },
+  });
+  return sentResult(r, requestId, "list");
+}
+
+/**
+ * An approved template (works outside the 24 h window). Body variables fill
+ * {{1}}, {{2}}...; each quick-reply button gets a payload that comes back on
+ * tap. Meta forbids new lines and tabs inside variables, so they are flattened.
+ */
+export async function sendTemplateTracked(
+  toE164: string,
+  name: string,
+  languageCode: string,
+  bodyParams: string[],
+  buttonPayloads: string[],
+  requestId: string,
+): Promise<Sent> {
+  if (env.MESSAGING_PAUSED) return { ok: false, id: null, metaCode: null };
+  const flat = (t: string) => t.replace(/[\n\t]+/g, " ").replace(/ {4,}/g, "   ").slice(0, 1000);
+  const r = await post(`${env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+    messaging_product: "whatsapp",
+    to: toE164.replace(/^\+/, ""),
+    type: "template",
+    template: {
+      name,
+      language: { code: languageCode },
+      components: [
+        { type: "body", parameters: bodyParams.map((t) => ({ type: "text", text: flat(t) })) },
+        ...buttonPayloads.map((payload, index) => ({ type: "button", sub_type: "quick_reply", index: String(index), parameters: [{ type: "payload", payload }] })),
+      ],
+    },
+  });
+  return sentResult(r, requestId, "template");
+}
+
 export async function sendAudio(toE164: string, audio: Uint8Array, mime: string, requestId: string): Promise<boolean> {
   if (env.MESSAGING_PAUSED) return false; // off switch
   const form = new FormData();

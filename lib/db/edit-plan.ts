@@ -17,6 +17,8 @@ export const PlanEditSchema = PlanFieldsSchema.extend({
   woundCare: z.array(z.string().max(300)).max(20),
   warningSigns: z.array(z.string().max(300)).max(20),
   activity: z.array(z.string().max(300)).max(20),
+  conditions: z.array(z.string().max(300)).max(10).optional(),
+  allergies: z.array(z.string().max(300)).max(10).optional(),
 });
 
 export function cleanEdit(input: PlanFields): PlanFields {

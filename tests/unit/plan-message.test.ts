@@ -20,23 +20,20 @@ const fields: PlanFields = {
 };
 
 describe("planMessage", () => {
-  it("lists each medicine as how many + when, never the strength", () => {
+  it("lists each medicine with the amount at each time, never the strength", () => {
     const msg = planMessage(fields, "en-IN", "Sunrise Hospital");
-    expect(msg).toContain("*1. Paracetamol* — 1 tablet");
-    expect(msg).toContain("🌅 ✅   ☀️ ✅   🌙 ✅");
-    expect(msg).toContain("📆 5 days");
-    expect(msg).toContain("_🌅 Morning · ☀️ Afternoon · 🌙 Night_");
-    expect(msg).toContain("*2. Ferrous sulphate with folic acid* — 1 tablet");
+    expect(msg).toContain("*1. Paracetamol*\nMorning: 1 tablet\nAfternoon: 1 tablet\nNight: 1 tablet\n_Take till 2 December_");
+    expect(msg).toContain("*2. Ferrous sulphate with folic acid*\n1 tablet");
     expect(msg).not.toContain("650 mg");
-    expect(msg).toContain("🔴 Fever");
-    expect(msg).toContain("04-12-2026 · Dr Anjali Rao");
+    expect(msg).toContain("- Fever");
+    expect(msg).toContain("Friday, 4 December, Dr Anjali Rao");
     expect(msg).toContain("108");
   });
 
   it("skips empty sections", () => {
     const msg = planMessage({ ...fields, medicines: [], warningSigns: [], followUpDate: null, followUpWith: null }, "hi-IN", "H");
-    expect(msg).not.toContain("💊");
-    expect(msg).not.toContain("🔴");
+    expect(msg).not.toContain("1.");
+    expect(msg).not.toContain("अस्पताल आएँ");
   });
 });
 
