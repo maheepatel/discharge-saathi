@@ -9,14 +9,24 @@ import { Banner, Button, Card, Chip, cx, Spinner, Stepper } from "@/app/componen
 import { scoresFor, warningsFor } from "@/lib/nursing/scores";
 import { PATIENT_TYPES, templateById, templatesFor, type Field, type PatientType } from "@/lib/nursing/templates";
 import { WisprMic } from "../intake/wispr-mic";
-import { printReport, ReportCard, type SavedReport } from "./report-view";
+import { printReport, ReportCard, when, type SavedReport } from "./report-view";
 import { SpeechMic } from "./speech-mic";
 
 // Nurse visit: pick the patient (name or ID), the patient type and the report
 // format, dictate, then check the draft form, approve and save (and print).
 // The format must be chosen before dictating: the app reminds and blocks.
 
-export type StudioPatient = { id: string; name: string; shortId: string; detail: string; guess: PatientType; allergies: string[] };
+export type StudioPatient = { id: string; name: string; shortId: string; detail: string; guess: PatientType; allergies: string[]; conditions: string[]; diet: string[] };
+
+// Formats grouped the way a ward uses them, so 31 formats don't read as one wall.
+const FORMAT_GROUPS: { id: string; label: string; ids: string[] }[] = [
+  { id: "ward", label: "Ward routine", ids: ["vitals", "shift", "sbar", "fdar", "io", "meds", "care_plan", "admission", "discharge_note"] },
+  { id: "monitor", label: "Monitoring", ids: ["dengue", "diabetic", "cardiac", "neuro", "risk", "wound", "iv", "transfusion"] },
+  { id: "surgery", label: "Surgery", ids: ["preop", "who_ssc", "postop", "procedure", "daycare"] },
+  { id: "mch", label: "Mother and child", ids: ["labour", "postnatal", "newborn", "paeds"] },
+  { id: "er", label: "OPD and emergency", ids: ["opd_triage", "triage_er"] },
+  { id: "special", label: "ICU and special", ids: ["icu_flow", "dialysis", "chemo"] },
+];
 type Draft = { values: Record<string, string>; unclear: string[]; engine: string };
 
 const input = "mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm transition focus:border-brand";
@@ -37,6 +47,8 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
   const [error, setError] = useState<string | null>(null);
   const [nudge, setNudge] = useState(false);
   const [saved, setSaved] = useState<SavedReport | null>(null);
+  const [fq, setFq] = useState("");
+  const [group, setGroup] = useState<string>("suggested");
   const formatRef = useRef<HTMLDivElement>(null);
 
   const step = !patient ? 0 : !template ? 1 : !draft ? 2 : 3;
@@ -47,6 +59,17 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
   }, [patients, query]);
   const list = templatesFor(ptype);
   const fits = (forTypes: readonly string[] | "all") => forTypes !== "all" && forTypes.includes(ptype);
+  // Most specific first: a dengue chart (made for fever only) beats an I/O chart made for many types.
+  const fitting = list.filter((t) => fits(t.forTypes)).sort((x, y) => (x.forTypes as readonly string[]).length - (y.forTypes as readonly string[]).length);
+  const suggested = fitting.slice(0, 3);
+  const shown = (() => {
+    const q = fq.trim().toLowerCase();
+    if (q) return list.filter((t) => `${t.title} ${t.purpose}`.toLowerCase().includes(q));
+    if (group === "suggested") return fitting.slice(3).concat(list.filter((t) => t.forTypes === "all")).slice(0, 9);
+    const g = FORMAT_GROUPS.find((x) => x.id === group);
+    return g ? g.ids.map((id) => list.find((t) => t.id === id)).filter((t): t is NonNullable<typeof t> => Boolean(t)) : list;
+  })();
+  const patientRecent = patient ? recent.filter((r) => r.patientId === patient.id) : [];
 
   // Reminder: a patient is chosen but no format after 15 seconds.
   useEffect(() => {
@@ -114,6 +137,8 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
   return (
     <div className="space-y-5">
       <Stepper steps={STEPS} current={step} />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 space-y-5">
 
       {/* 1. Patient */}
       <Card className="p-5">
@@ -149,24 +174,70 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
       {/* 2. Type and format */}
       {patient ? (
         <div ref={formatRef}>
-          <Card className={cx("p-5", nudge && !template && "ring-2 ring-amber-flag")}>
-            <h2 className="flex items-center gap-2 font-bold"><Icon.Sheet size={18} /> 2. Patient type and report format</h2>
-            {nudge && !template ? <div className="mt-3"><Banner tone="amber" title="Select the report format first">Pick what kind of report this is, then dictate. The right fields are filled only when the format is chosen.</Banner></div> : null}
-            <label className="mt-3 block text-sm font-semibold" htmlFor="ptype">Patient type / illness</label>
-            <select id="ptype" className={input} value={ptype} onChange={(e) => { setPtype(e.target.value as PatientType); setTemplateId(null); setDraft(null); }}>
-              {PATIENT_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select>
-            <p className="mt-3 text-sm font-semibold">Report format <span className="font-normal text-muted">(best fits for this patient first)</span></p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((t) => (
-                <button key={t.id} type="button" onClick={() => { setTemplateId(t.id); setDraft(null); setNudge(false); }}
-                  className={cx("rounded-xl border p-3 text-left transition hover:border-brand", templateId === t.id ? "border-brand bg-brand/5 ring-1 ring-brand" : "border-line")}>
-                  <span className="flex items-center gap-2 text-sm font-semibold">{t.title}{fits(t.forTypes) ? <Chip tone="brand">Fits</Chip> : null}</span>
-                  <span className="mt-1 block text-xs text-muted">{t.purpose}</span>
-                </button>
-              ))}
-            </div>
-          </Card>
+          {template ? (
+            <Card className="flex flex-wrap items-center gap-3 p-4">
+              <span className="grid size-9 place-items-center rounded-full bg-brand/10 text-brand"><Icon.Sheet size={18} /></span>
+              <span className="min-w-0">
+                <span className="block text-xs font-semibold tracking-wide text-muted uppercase">Report format</span>
+                <span className="block font-semibold">{template.title}</span>
+              </span>
+              <Button kind="secondary" className="ml-auto" onClick={() => { setTemplateId(null); setDraft(null); }}>Change format</Button>
+            </Card>
+          ) : (
+            <Card className={cx("p-5", nudge && "ring-2 ring-amber-flag")}>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <h2 className="flex items-center gap-2 font-bold"><Icon.Sheet size={18} /> 2. Report format</h2>
+                <label className="text-sm font-medium">
+                  <span className="sr-only">Patient type / illness</span>
+                  <select id="ptype" className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm" value={ptype} onChange={(e) => { setPtype(e.target.value as PatientType); setTemplateId(null); setDraft(null); setGroup("suggested"); }}>
+                    {PATIENT_TYPES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  </select>
+                </label>
+              </div>
+              {nudge ? <div className="mt-3"><Banner tone="amber" title="Select the report format first">Pick what kind of report this is, then dictate. The right fields are filled only when the format is chosen.</Banner></div> : null}
+
+              {suggested.length ? (
+                <>
+                  <p className="mt-4 text-xs font-semibold tracking-wide text-muted uppercase">Suggested for this patient</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                    {suggested.map((t, i) => (
+                      <button key={t.id} type="button" onClick={() => { setTemplateId(t.id); setDraft(null); setNudge(false); }}
+                        className={cx("rounded-xl border-2 p-3 text-left transition hover:border-brand hover:bg-brand/5", i === 0 ? "border-brand/50 bg-brand/5" : "border-line")}>
+                        <span className="flex items-center gap-2 text-sm font-bold">{t.title}{i === 0 ? <Chip tone="brand">Best fit</Chip> : null}</span>
+                        <span className="mt-1 line-clamp-2 block text-xs text-muted">{t.purpose}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <input className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm sm:w-60" value={fq} onChange={(e) => setFq(e.target.value)} placeholder="Search all 31 formats…" aria-label="Search formats" />
+                <div className="flex flex-wrap gap-1" role="tablist" aria-label="Format groups">
+                  {[{ id: "suggested", label: "More for this patient" }, ...FORMAT_GROUPS].map((g) => (
+                    <button key={g.id} type="button" role="tab" aria-selected={!fq && group === g.id} onClick={() => { setGroup(g.id); setFq(""); }}
+                      className={cx("rounded-full px-3 py-1 text-xs font-semibold transition", !fq && group === g.id ? "bg-ink text-white" : "bg-paper text-muted hover:text-ink")}>
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <ul className="mt-3 grid gap-1 sm:grid-cols-2">
+                {shown.map((t) => (
+                  <li key={t.id}>
+                    <button type="button" onClick={() => { setTemplateId(t.id); setDraft(null); setNudge(false); }} className="flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left hover:bg-paper">
+                      <Icon.ChevronRight size={16} />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold">{t.title}</span>
+                        <span className="block truncate text-xs text-muted">{t.purpose}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+                {shown.length === 0 ? <li className="px-3 py-2 text-sm text-muted">No format matches “{fq}”.</li> : null}
+              </ul>
+            </Card>
+          )}
         </div>
       ) : null}
 
@@ -183,7 +254,14 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
               <p className="mt-2 text-sm text-muted">
                 Speak naturally, e.g. &ldquo;BP 120 by 80, pulse 88, temperature 99.4, SpO2 97 on room air, wound clean and dry, doctor informed&rdquo;. Say <b>&quot;done report&quot;</b> at the end, or press Make draft.
               </p>
-              <p className="mt-1 text-xs text-muted">Fields in this format: {template.sections.flatMap((s) => s.fields).map((f: Field) => f.label).join(", ")}</p>
+              <details className="mt-2 text-xs text-muted">
+                <summary className="cursor-pointer font-semibold">What to say ({template.sections.flatMap((s) => s.fields).length} fields)</summary>
+                <div className="mt-2 space-y-1.5">
+                  {template.sections.map((sec) => (
+                    <p key={sec.title}><b className="text-ink">{sec.title}:</b> {sec.fields.map((f: Field) => f.label).join(" · ")}</p>
+                  ))}
+                </div>
+              </details>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {wispr ? <WisprMic disabled={busy !== null} onText={addSpoken} /> : null}
                 <SpeechMic disabled={busy !== null} onText={addSpoken} />
@@ -238,7 +316,7 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
             <Button onClick={() => void approve()} disabled={busy !== null}>{busy === "save" ? <Spinner /> : <Icon.Check size={18} />} Approve and save</Button>
-            <Button kind="secondary" onClick={() => printReport({ id: "draft", templateId: template.id, patientType: ptype, author: null, rawText: raw, fields: draft.values, scores: live?.scores ?? [], warnings: live?.warnings ?? [], createdAt: new Date().toISOString() }, patient, hospitalName, true)}>
+            <Button kind="secondary" onClick={() => printReport({ id: "draft", templateId: template.id, patientType: ptype, author: null, rawText: raw, fields: draft.values, scores: live?.scores ?? [], warnings: live?.warnings ?? [], createdAt: new Date().toISOString() }, { ...patient, diagnosis: patient.detail }, hospitalName, true)}>
               <Icon.File size={18} /> Print draft
             </Button>
             <Button kind="secondary" onClick={() => setDraft(null)}>Back to dictation</Button>
@@ -249,7 +327,7 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
       {saved && patient ? (
         <Card className="p-5">
           <Banner tone="brand" title={`Saved to ${patient.name}'s record`}>It is on the patient page and in today&apos;s reports.</Banner>
-          <div className="mt-3"><ReportCard r={saved} patient={patient} hospitalName={hospitalName} /></div>
+          <div className="mt-3"><ReportCard r={saved} patient={{ ...patient, diagnosis: patient.detail }} hospitalName={hospitalName} /></div>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href={`/patients/${patient.id}`} className="text-sm font-semibold text-brand hover:underline">Open patient page</Link>
             <button type="button" className="text-sm font-semibold text-brand hover:underline" onClick={() => { setSaved(null); setTemplateId(null); }}>New report for this patient</button>
@@ -257,20 +335,71 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
         </Card>
       ) : null}
 
-      {recent.length ? (
-        <section className="space-y-2">
-          <h2 className="font-bold">Recent nurse reports</h2>
-          {recent.slice(0, 10).map((r) => {
-            const p = patients.find((x) => x.id === r.patientId);
-            return p ? (
-              <div key={r.id}>
-                <p className="mb-1 text-sm font-semibold"><Link href={`/patients/${p.id}`} className="hover:text-brand">{p.name}</Link> <span className="font-normal text-muted">ID {p.shortId}</span></p>
-                <ReportCard r={r} patient={p} hospitalName={hospitalName} />
+      </div>
+
+      {/* Side panel: the patient at a glance, or the ward's latest reports. */}
+      <aside className="space-y-4 lg:sticky lg:top-20">
+        {patient ? (
+          <Card className="p-4">
+            <p className="text-xs font-semibold tracking-wide text-muted uppercase">Patient</p>
+            <p className="mt-1 text-lg font-bold">{patient.name}</p>
+            <p className="text-sm text-muted">ID {patient.shortId} · {patient.detail}</p>
+            <dl className="mt-3 space-y-2 text-sm">
+              <div className={cx("rounded-lg px-3 py-2", patient.allergies.length ? "bg-red-50 text-red-flag" : "bg-paper")}>
+                <dt className="text-xs font-semibold uppercase">Allergies</dt>
+                <dd>{patient.allergies.join(", ") || "Not recorded"}</dd>
               </div>
-            ) : null;
-          })}
-        </section>
-      ) : null}
+              <div className="rounded-lg bg-paper px-3 py-2">
+                <dt className="text-xs font-semibold text-muted uppercase">Long-term illnesses</dt>
+                <dd>{patient.conditions.join(", ") || "None recorded"}</dd>
+              </div>
+              <div className="rounded-lg bg-paper px-3 py-2">
+                <dt className="text-xs font-semibold text-muted uppercase">Diet</dt>
+                <dd>{patient.diet.join(", ") || "Not recorded"}</dd>
+              </div>
+            </dl>
+            <Link href={`/patients/${patient.id}?tab=chart`} className="mt-3 inline-block text-sm font-semibold text-brand hover:underline">Day-by-day chart →</Link>
+            {patientRecent.length ? (
+              <div className="mt-3 border-t border-line pt-3">
+                <p className="text-xs font-semibold tracking-wide text-muted uppercase">Earlier reports</p>
+                <ul className="mt-1 divide-y divide-line">
+                  {patientRecent.slice(0, 5).map((r) => <MiniRow key={r.id} r={r} patient={patient} hospitalName={hospitalName} />)}
+                </ul>
+              </div>
+            ) : null}
+          </Card>
+        ) : null}
+        {recent.length ? (
+          <Card className="p-4">
+            <p className="text-xs font-semibold tracking-wide text-muted uppercase">Latest on the ward</p>
+            <ul className="mt-1 divide-y divide-line">
+              {recent.slice(0, 8).map((r) => {
+                const p = patients.find((x) => x.id === r.patientId);
+                return p ? <MiniRow key={r.id} r={r} patient={p} hospitalName={hospitalName} showName /> : null;
+              })}
+            </ul>
+          </Card>
+        ) : null}
+      </aside>
+      </div>
     </div>
+  );
+}
+
+function MiniRow({ r, patient, hospitalName, showName = false }: { r: SavedReport; patient: StudioPatient; hospitalName: string; showName?: boolean }) {
+  const t = templateById(r.templateId);
+  const news = r.scores.find((x) => x.label.startsWith("NEWS2"));
+  return (
+    <li className="flex items-center gap-2 py-2 text-sm">
+      <span className="min-w-0 flex-1">
+        {showName ? <Link href={`/patients/${patient.id}?tab=chart`} className="block truncate font-semibold hover:text-brand">{patient.name}</Link> : null}
+        <span className={cx("block truncate", showName ? "text-xs text-muted" : "font-medium")}>{t?.title ?? r.templateId}</span>
+        <span className="block text-xs text-muted">{when(r.createdAt)}</span>
+      </span>
+      {news ? <Chip tone={news.tone === "neutral" ? "neutral" : news.tone}>NEWS2 {news.value}</Chip> : r.warnings.length ? <Chip tone="red">!</Chip> : null}
+      <button type="button" title="Print" aria-label={`Print ${t?.title ?? "report"}`} onClick={() => printReport(r, { ...patient, diagnosis: patient.detail }, hospitalName)} className="rounded-lg p-1.5 text-muted hover:bg-paper hover:text-ink">
+        <Icon.File size={16} />
+      </button>
+    </li>
   );
 }

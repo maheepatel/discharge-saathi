@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { WisprMic } from "./wispr-mic";
+import { checklistStatus } from "@/lib/intake/summary-checklist";
 import { Icon } from "@/app/components/icons";
 import { goToLoginIfSignedOut } from "@/app/components/session";
 import { Banner, Button, Card, Chip, LoadingOverlay, cx } from "@/app/components/ui";
@@ -15,6 +16,7 @@ const SAMPLE =
   "Patient name Asha K, WhatsApp 98765 43210, family speaks Hindi, discharged today. " +
   "28 years, LSCS on 2026-11-28 under spinal. Uneventful recovery. " +
   "Tab Paracetamol 500 mg TDS x 5 days. Tab Cefuroxime 500 mg BD x 5 days. Tab Iron 100 mg OD x 90 days. " +
+  "Known hypothyroid, no other long-term illness. Allergic to penicillin. Vegetarian, plenty of fluids, high protein diet. " +
   "Dressing change on day 3, suture removal on day 7. Come back if fever, foul-smelling discharge from the wound, " +
   "heavy bleeding or pain not settling. Review in Gynae OPD on 2026-12-07.";
 
@@ -248,7 +250,7 @@ export function IntakeForm({ today, wispr }: { today: string; wispr: boolean }) 
               />
             ) : null}
             <p className="rounded-xl bg-teal-50 px-4 py-3 text-sm text-ink ring-1 ring-inset ring-brand/20">
-              🎙️ <b>{wispr ? "Speak with Wispr, or use the Wispr Flow app." : "Using Wispr Flow?"}</b> Say everything in one go: name, phone, language, discharge date, medicines, warning signs and follow-up.
+              🎙️ <b>{wispr ? "Speak with Wispr, or use the Wispr Flow app." : "Using Wispr Flow?"}</b> Say everything in one go: name, phone, language, discharge date, diagnosis, medicines, <b>long-term illnesses, allergies, food preference</b>, wound care, warning signs and follow-up. The checklist below ticks as you speak.
               Then end with <b>“create draft”</b>, <b>“submit”</b>, <b>“done”</b> or <b>“bas”</b>: the form fills and submits by itself, no clicking.
             </p>
             <textarea
@@ -273,6 +275,7 @@ export function IntakeForm({ today, wispr }: { today: string; wispr: boolean }) 
               )}
               placeholder="“Patient Asha K, WhatsApp 98765 43210, Hindi, discharged today. LSCS. Paracetamol 500 TDS five days…”"
             />
+            <SummaryChecklist text={text} />
             <HeardStrip patient={patient} heard={autoFilled} meds={meds} missing={missing} labels={LANGUAGE_INFO} />
             <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
               <span>
@@ -541,6 +544,31 @@ function HeardStrip({
       <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-semibold ring-1 ring-inset ring-line">
         <Icon.Pill size={12} className="text-brand" /> {meds.length ? `${meds.length} medicines · ${meds.slice(0, 3).join(", ")}${meds.length > 3 ? "…" : ""}` : "Medicines"}
       </span>
+    </div>
+  );
+}
+
+/** Live "did you say it?" checklist under the dictation box (doctor feedback: a complete summary). */
+function SummaryChecklist({ text }: { text: string }) {
+  const items = checklistStatus(text);
+  const left = items.filter((i) => !i.done);
+  return (
+    <div className="rounded-2xl border border-line bg-white p-3">
+      <p className="mb-2 flex items-center justify-between text-xs font-semibold tracking-wide text-muted uppercase">
+        <span>Complete summary checklist</span>
+        <span className={left.length ? "text-amber-flag" : "text-green-flag"}>{items.length - left.length} / {items.length} said</span>
+      </p>
+      <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map((i) => (
+          <li key={i.key} title={i.hint} className={cx("flex items-start gap-2 rounded-lg px-2 py-1.5 text-sm", i.done ? "bg-green-flag/5 text-ink" : "bg-paper text-muted")}>
+            <span className={cx("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-bold", i.done ? "bg-green-flag text-white" : "border border-line")}>{i.done ? "✓" : ""}</span>
+            <span className="min-w-0">
+              <span className="block leading-tight font-medium">{i.label}</span>
+              {!i.done && text.length > 40 ? <span className="block text-xs leading-tight">Say: {i.hint}</span> : null}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

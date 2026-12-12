@@ -25,12 +25,18 @@ export const AnswerExtractionSchema = z.object({
   vaginalBleeding: YesNo.describe("Bleeding or fluid leaking from the vagina"),
   headacheVision: YesNo.describe("Severe headache or blurred vision"),
   cough: YesNo.describe("Cough, cold or sore throat / khansi / irumal / kemmu"),
+  chestPain: YesNo.describe("Chest pain, pressure or tightness / seene mein dard"),
+  lowSugar: YesNo.describe("Low sugar signs: sweating, shaking, dizziness, fainting, sugar below 70 / chakkar, pasina"),
+  highSugar: YesNo.describe("High sugar: sugar reading above 300, or very thirsty and passing urine very often"),
+  looseMotions: YesNo.describe("Loose motions / diarrhoea many times a day, or blood in stool / dast, patle dast"),
+  lessUrine: YesNo.describe("Passing very little urine or very dry mouth (dehydration) / peshab kam"),
 });
 export type AnswerExtraction = z.infer<typeof AnswerExtractionSchema>;
 
 const YES_NO_FIELDS = [
   "fever", "woundDischarge", "woundRedness", "bleeding", "medicinesTaken", "gumBleeding", "vomiting", "abdominalPain",
   "drowsy", "breathless", "numbness", "swelling", "babyMovementReduced", "vaginalBleeding", "headacheVision", "cough",
+  "chestPain", "lowSugar", "highSugar", "looseMotions", "lessUrine",
 ] as const;
 
 /** Model output → rule-engine answers. Out-of-range pain is dropped, not guessed. */

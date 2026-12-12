@@ -24,6 +24,8 @@ import { getHospital } from "@/lib/db/hospital";
 import { getOutcome, OUTCOMES } from "@/lib/db/outcome";
 import { listPatientFiles } from "@/lib/db/files";
 import { OutcomeCard } from "./outcome-card";
+import { buildFlowsheet } from "@/lib/nursing/flowsheet";
+import { FlowsheetView } from "../../nursing/flowsheet-view";
 
 export const metadata = { title: "Patient" };
 
@@ -36,9 +38,20 @@ const fmt = (iso: string) =>
 const LEVEL_TONE: Record<string, Tone> = { green: "green", amber: "amber", red: "red" };
 const LEVEL_WORD: Record<string, string> = { green: "Doing well", amber: "Watch", red: "Red: call" };
 
-export default async function PatientPage({ params }: { params: Promise<{ id: string }> }) {
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "chart", label: "Nurse chart" },
+  { id: "care", label: "Medicines and visits" },
+  { id: "notes", label: "Notes and timeline" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
+const VITAL_KEYS = ["temp", "pulse", "rr", "bp", "spo2", "pain", "grbs", "urine", "platelets", "hct"];
+
+export default async function PatientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const staff = await requireStaffPage();
   const { id } = await params;
+  const askedTab = (await searchParams).tab;
+  const tab: TabId = TABS.some((t) => t.id === askedTab) ? (askedTab as TabId) : "overview";
   const [h, reports, hospitalName, outcome, files] = await Promise.all([patientHistory(staff, id), listNurseReports(staff, { patientId: id }), getHospital(staff).then((x) => x.name).catch(() => ""), getOutcome(staff, id), listPatientFiles(staff, id)]);
   if (!h) notFound();
   const now = requestTime();
@@ -54,6 +67,22 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
   const stage = openRed ? { label: "Needs a call", index: Math.min(recoveryStage(day, lastDay).index, 3) } : recoveryStage(day, lastDay);
   const clashes = fields ? allergyWarnings(fields.medicines, fields.allergies) : [];
   const openFlags = h.flags.filter((f) => !f.called_at);
+  const sheet = buildFlowsheet(reports.map((r) => ({ id: r.id, templateId: r.template_id, author: r.author_name, fields: r.fields, scores: r.scores, warnings: r.warnings, createdAt: r.created_at })));
+  const lastCol = sheet.columns.length - 1;
+  const latest = sheet.groups
+    .flatMap((g) => g.rows)
+    .filter((r) => VITAL_KEYS.includes(r.key) || r.key === "score:NEWS2")
+    .map((r) => ({ label: r.label, value: r.cells[lastCol]?.value ?? "", flag: r.cells[lastCol]?.flag ?? null }))
+    .filter((v) => v.value);
+  const chartPatient = {
+    name: p.display_name,
+    shortId: patientShortId(p.id),
+    diagnosis: conditionLabel(p.procedure, fields),
+    discharged: friendlyDate(p.discharge_date, "en-IN"),
+    allergies: fields?.allergies ?? [],
+    conditions: fields?.conditions ?? [],
+    diet: fields?.diet ?? [],
+  };
 
   return (
     <main className="space-y-6">
@@ -75,16 +104,17 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
       />
 
       {/* Pinned: what every clinician must see first. */}
-      <section aria-label="Pinned" className="grid gap-3 md:grid-cols-3">
-        <Pinned title="Long-term conditions" icon={<Icon.Activity size={16} />} items={fields?.conditions ?? []} empty="None recorded" />
+      <section aria-label="Pinned" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Pinned
-          title="Allergies and reactions"
+          title="Allergies"
           icon={<Icon.Alert size={16} />}
           items={fields?.allergies ?? []}
           empty="Not recorded: ask the patient"
           tone="red"
           extra={clashes.map((c) => `Clash: ${c.name}`)}
         />
+        <Pinned title="Long-term illnesses" icon={<Icon.Activity size={16} />} items={fields?.conditions ?? []} empty="None recorded" />
+        <Pinned title="Food and diet" icon={<Icon.Note size={16} />} items={fields?.diet ?? []} empty="Not recorded" />
         <Pinned
           title="Open problems"
           icon={<Icon.Shield size={16} />}
@@ -94,135 +124,191 @@ export default async function PatientPage({ params }: { params: Promise<{ id: st
         />
       </section>
 
-      <section aria-labelledby="recovery" className="space-y-3">
-        <div id="recovery">
-          <SectionTitle icon={<Icon.Activity size={18} />}>Recovery</SectionTitle>
+      <nav aria-label="Patient sections" className="sticky top-16 z-20 -mx-1 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-white/95 p-1 backdrop-blur print:hidden">
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            href={`/patients/${p.id}${t.id === "overview" ? "" : `?tab=${t.id}`}`}
+            scroll={false}
+            aria-current={tab === t.id ? "page" : undefined}
+            className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap transition ${tab === t.id ? "bg-brand text-white" : "text-muted hover:bg-paper hover:text-ink"}`}
+          >
+            {t.label}
+            {t.id === "chart" && reports.length ? <span className={`rounded-full px-1.5 text-xs ${tab === t.id ? "bg-white/20" : "bg-paper"}`}>{reports.length}</span> : null}
+            {t.id === "notes" && h.notes.length ? <span className={`rounded-full px-1.5 text-xs ${tab === t.id ? "bg-white/20" : "bg-paper"}`}>{h.notes.length}</span> : null}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "overview" ? (
+        <div className="space-y-6">
+          {latest.length ? (
+            <Card className="p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-bold">Latest observations</p>
+                <Link href={`/patients/${p.id}?tab=chart`} className="text-sm font-semibold text-brand hover:underline">Day-by-day chart →</Link>
+              </div>
+              <p className="text-xs text-muted">{sheet.columns.at(-1)!.dateLabel}, {sheet.columns.at(-1)!.time} · {sheet.columns.at(-1)!.format}</p>
+              <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+                {latest.map((v) => (
+                  <div key={v.label} className={`rounded-xl px-3 py-2 ${v.flag === "high" ? "bg-red-50 text-red-flag" : v.flag === "low" ? "bg-blue-50 text-blue-700" : "bg-paper"}`}>
+                    <dt className="text-xs text-muted">{v.label}</dt>
+                    <dd className="text-lg font-bold tabular-nums">{v.value}{v.flag === "high" ? " ▲" : v.flag === "low" ? " ▼" : ""}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          ) : null}
+          <section aria-labelledby="recovery" className="space-y-3">
+            <div id="recovery">
+              <SectionTitle icon={<Icon.Activity size={18} />}>Recovery</SectionTitle>
+            </div>
+            <Card className="space-y-5 p-5">
+              <StageSlider index={stage.index} label={stage.label} day={day} lastDay={lastDay} alert={openRed} />
+              <Wave points={wave} days={schedule} />
+              <p className="text-xs text-muted">
+                Each answered check-in moves the line: doing well steps up, watch stays flat, red steps down. Trend: <b>{trendWord(wave)}</b>. Built from the family&apos;s
+                answers and the clinician rules; it is not a clinical score and never fills a missed day.
+              </p>
+            </Card>
+          </section>
+          <OutcomeCard
+            patientId={p.id}
+            closed={p.status === "closed"}
+            options={OUTCOMES}
+            outcome={outcome ? { label: OUTCOMES.find((o) => o.id === outcome.outcome)?.label ?? outcome.outcome, note: outcome.note, closedAt: outcome.closedAt } : null}
+          />
         </div>
-        <Card className="space-y-5 p-5">
-          <StageSlider index={stage.index} label={stage.label} day={day} lastDay={lastDay} alert={openRed} />
-          <Wave points={wave} days={schedule} />
-          <p className="text-xs text-muted">
-            Each answered check-in moves the line: doing well steps up, watch stays flat, red steps down. Trend: <b>{trendWord(wave)}</b>. Built from the family&apos;s
-            answers and the clinician rules; it is not a clinical score and never fills a missed day.
-          </p>
-        </Card>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="meds" className="space-y-3">
-          <div id="meds">
-            <SectionTitle icon={<Icon.Pill size={18} />} count={fields?.medicines.length ?? 0}>
-              Medicines
-            </SectionTitle>
-          </div>
-          <Medicines h={h} dischargeIso={fields?.dischargeDate ?? p.discharge_date} day={day} />
-        </section>
-
-        <section aria-labelledby="visits" className="space-y-3">
-          <div id="visits">
-            <SectionTitle icon={<Icon.Calendar size={18} />}>Visits</SectionTitle>
-          </div>
-          <Card className="divide-y divide-line overflow-hidden text-sm">
-            {fields?.followUpDate ? (
-              <div className="px-4 py-3">
-                <span className="font-semibold">Follow-up in plan:</span> {friendlyDate(fields.followUpDate, "en-IN", true)}
-                {fields.followUpWith ? `, ${fields.followUpWith}` : ""}
-              </div>
-            ) : null}
-            {h.appointments.length === 0 ? <p className="px-4 py-3 text-muted">No booked visits. Families can book by WhatsApp voice or text.</p> : null}
-            {h.appointments.map((a) => (
-              <div key={a.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
-                <span className="font-semibold tabular-nums">{slotLabel(a.starts_at, "en-IN")}</span>
-                <span className="text-muted">{a.doctor ?? "OPD"}</span>
-                <span className="ml-auto">
-                  <Chip tone={a.status === "cancelled" || a.status === "no_show" ? "neutral" : a.status === "done" ? "green" : "brand"}>{a.status.replace("_", "-")}</Chip>
-                </span>
-                {a.status === "booked" || a.status === "confirmed" ? <AppointmentActions id={a.id} status={a.status} /> : null}
-              </div>
-            ))}
-            {h.earlier.length ? (
-              <div className="px-4 py-3">
-                <p className="font-semibold">Earlier stays (same phone)</p>
-                <ul className="mt-1 space-y-1">
-                  {h.earlier.map((e) => (
-                    <li key={e.id}>
-                      <Link href={`/patients/${e.id}`} className="text-brand hover:underline">
-                        {friendlyDate(e.discharge_date, "en-IN")}: {e.procedure === "c-section" ? "C-section" : e.procedure}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </Card>
-        </section>
-      </div>
-
-      <OutcomeCard
-        patientId={p.id}
-        closed={p.status === "closed"}
-        options={OUTCOMES}
-        outcome={outcome ? { label: OUTCOMES.find((o) => o.id === outcome.outcome)?.label ?? outcome.outcome, note: outcome.note, closedAt: outcome.closedAt } : null}
-      />
-
-      {files.length ? (
-        <Card className="p-5">
-          <p className="flex items-center gap-2 font-bold"><Icon.File size={18} /> Documents</p>
-          <ul className="mt-2 space-y-1 text-sm">
-            {files.map((f) => (
-              <li key={f.name}>
-                {f.url ? <a href={f.url} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">{f.label}</a> : <span>{f.label}</span>}
-                {f.createdAt ? <span className="text-muted"> · {new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(f.createdAt))}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </Card>
       ) : null}
 
-      <section aria-labelledby="nurse-reports" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div id="nurse-reports">
-            <SectionTitle icon={<Icon.Sheet size={18} />} count={reports.length}>Nurse reports</SectionTitle>
+      {tab === "chart" ? (
+        <section aria-labelledby="chart-title" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div id="chart-title">
+              <SectionTitle icon={<Icon.Sheet size={18} />} count={reports.length}>Observation chart (day by day)</SectionTitle>
+            </div>
+            <ButtonLink href={`/nursing?patient=${p.id}`}>
+              <Icon.Mic size={18} /> New nurse report
+            </ButtonLink>
           </div>
-          <Link href={`/nursing?patient=${p.id}`} className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark">New nurse report</Link>
-        </div>
-        {reports.length ? (
-          <div className="space-y-2">
-            {reports.map((r) => (
-              <ReportCard key={r.id} r={{ id: r.id, templateId: r.template_id, patientType: r.patient_type, author: r.author_name, rawText: r.raw_text, fields: r.fields, scores: r.scores, warnings: r.warnings, createdAt: r.created_at }} patient={{ name: p.display_name, shortId: patientShortId(p.id) }} hospitalName={hospitalName} />
-            ))}
+          {reports.length ? (
+            <>
+              <FlowsheetView sheet={sheet} patient={chartPatient} hospitalName={hospitalName} />
+              <details className="group rounded-2xl border border-line bg-white">
+                <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                  Individual reports ({reports.length}) <span className="text-sm font-normal text-muted group-open:hidden">show</span>
+                </summary>
+                <div className="space-y-2 border-t border-line p-3">
+                  {reports.map((r) => (
+                    <ReportCard key={r.id} r={{ id: r.id, templateId: r.template_id, patientType: r.patient_type, author: r.author_name, rawText: r.raw_text, fields: r.fields, scores: r.scores, warnings: r.warnings, createdAt: r.created_at }} patient={chartPatient} hospitalName={hospitalName} />
+                  ))}
+                </div>
+              </details>
+            </>
+          ) : (
+            <Card className="p-6 text-center text-sm text-muted">
+              No nurse reports yet. Each saved report becomes a column here, so vitals, fluids and scores can be read across the days.
+            </Card>
+          )}
+        </section>
+      ) : null}
+
+      {tab === "care" ? (
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section aria-labelledby="meds" className="space-y-3">
+              <div id="meds">
+                <SectionTitle icon={<Icon.Pill size={18} />} count={fields?.medicines.length ?? 0}>
+                  Medicines
+                </SectionTitle>
+              </div>
+              <Medicines h={h} dischargeIso={fields?.dischargeDate ?? p.discharge_date} day={day} />
+            </section>
+
+            <section aria-labelledby="visits" className="space-y-3">
+              <div id="visits">
+                <SectionTitle icon={<Icon.Calendar size={18} />}>Visits</SectionTitle>
+              </div>
+              <Card className="divide-y divide-line overflow-hidden text-sm">
+                {fields?.followUpDate ? (
+                  <div className="px-4 py-3">
+                    <span className="font-semibold">Follow-up in plan:</span> {friendlyDate(fields.followUpDate, "en-IN", true)}
+                    {fields.followUpWith ? `, ${fields.followUpWith}` : ""}
+                  </div>
+                ) : null}
+                {h.appointments.length === 0 ? <p className="px-4 py-3 text-muted">No booked visits. Families can book by WhatsApp voice or text.</p> : null}
+                {h.appointments.map((a) => (
+                  <div key={a.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
+                    <span className="font-semibold tabular-nums">{slotLabel(a.starts_at, "en-IN")}</span>
+                    <span className="text-muted">{a.doctor ?? "OPD"}</span>
+                    <span className="ml-auto">
+                      <Chip tone={a.status === "cancelled" || a.status === "no_show" ? "neutral" : a.status === "done" ? "green" : "brand"}>{a.status.replace("_", "-")}</Chip>
+                    </span>
+                    {a.status === "booked" || a.status === "confirmed" ? <AppointmentActions id={a.id} status={a.status} /> : null}
+                  </div>
+                ))}
+                {h.earlier.length ? (
+                  <div className="px-4 py-3">
+                    <p className="font-semibold">Earlier stays (same phone)</p>
+                    <ul className="mt-1 space-y-1">
+                      {h.earlier.map((e) => (
+                        <li key={e.id}>
+                          <Link href={`/patients/${e.id}`} className="text-brand hover:underline">
+                            {friendlyDate(e.discharge_date, "en-IN")}: {e.procedure === "c-section" ? "C-section" : e.procedure}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </Card>
+            </section>
           </div>
-        ) : (
-          <Card className="p-4 text-sm text-muted">No nurse reports yet. Use &quot;New nurse report&quot; to dictate vitals, I/O, post-op checks and more.</Card>
-        )}
-      </section>
-
-      <NurseNotes
-        patientId={p.id}
-        patientName={p.display_name}
-        wispr={features.wisprStt}
-        notes={h.notes.map((n) => ({ id: n.id, author: n.author_name, rawText: n.raw_text, report: n.report, createdAt: n.created_at }))}
-      />
-
-      <section aria-labelledby="timeline" className="space-y-3">
-        <div id="timeline">
-          <SectionTitle icon={<Icon.Clock size={18} />}>Timeline</SectionTitle>
+          {files.length ? (
+            <Card className="p-5">
+              <p className="flex items-center gap-2 font-bold"><Icon.File size={18} /> Documents</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {files.map((f) => (
+                  <li key={f.name}>
+                    {f.url ? <a href={f.url} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">{f.label}</a> : <span>{f.label}</span>}
+                    {f.createdAt ? <span className="text-muted"> · {new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(f.createdAt))}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
         </div>
-        <Card className="p-5">
-          <ol className="relative space-y-4 border-l border-line pl-5">
-            {timeline(h).map((e, i) => (
-              <li key={i} className="relative">
-                <span className={`absolute -left-[25px] mt-1.5 size-2.5 rounded-full ring-4 ring-white ${DOT[e.tone]}`} aria-hidden />
-                <p className="text-xs text-muted tabular-nums">{fmt(e.at)}</p>
-                <p className="text-sm">
-                  <span className="font-semibold">{e.title}</span>
-                  {e.detail ? <span className="text-muted"> · {e.detail}</span> : null}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      </section>
+      ) : null}
+
+      {tab === "notes" ? (
+        <div className="space-y-6">
+          <NurseNotes
+            patientId={p.id}
+            patientName={p.display_name}
+            wispr={features.wisprStt}
+            notes={h.notes.map((n) => ({ id: n.id, author: n.author_name, rawText: n.raw_text, report: n.report, createdAt: n.created_at }))}
+          />
+          <section aria-labelledby="timeline" className="space-y-3">
+            <div id="timeline">
+              <SectionTitle icon={<Icon.Clock size={18} />}>Timeline</SectionTitle>
+            </div>
+            <Card className="p-5">
+              <ol className="relative space-y-4 border-l border-line pl-5">
+                {timeline(h).map((e, i) => (
+                  <li key={i} className="relative">
+                    <span className={`absolute -left-[25px] mt-1.5 size-2.5 rounded-full ring-4 ring-white ${DOT[e.tone]}`} aria-hidden />
+                    <p className="text-xs text-muted tabular-nums">{fmt(e.at)}</p>
+                    <p className="text-sm">
+                      <span className="font-semibold">{e.title}</span>
+                      {e.detail ? <span className="text-muted"> · {e.detail}</span> : null}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          </section>
+        </div>
+      ) : null}
     </main>
   );
 }

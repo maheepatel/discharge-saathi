@@ -22,6 +22,12 @@ export const CheckinAnswersSchema = z
     vaginalBleeding: z.boolean().nullable().optional(),
     headacheVision: z.boolean().nullable().optional(),
     cough: z.boolean().nullable().optional(),
+    // heart, diabetes and stomach-infection follow-up
+    chestPain: z.boolean().nullable().optional(),
+    lowSugar: z.boolean().nullable().optional(),
+    highSugar: z.boolean().nullable().optional(),
+    looseMotions: z.boolean().nullable().optional(),
+    lessUrine: z.boolean().nullable().optional(),
   })
   .strict();
 export type CheckinAnswers = z.infer<typeof CheckinAnswersSchema>;
@@ -48,6 +54,11 @@ const FieldSchema = z.enum([
   "vaginalBleeding",
   "headacheVision",
   "cough",
+  "chestPain",
+  "lowSugar",
+  "highSugar",
+  "looseMotions",
+  "lessUrine",
 ]);
 export const ANSWER_FIELDS = FieldSchema.options;
 

@@ -28,6 +28,8 @@ export default async function NursingPage({ searchParams }: { searchParams: Prom
       detail: `${condition}${p.status === "draft" ? " · in hospital" : ""}`,
       guess: guessPatientType(`${p.procedure} ${condition}`, f?.conditions ?? []),
       allergies: f?.allergies ?? [],
+      conditions: f?.conditions ?? [],
+      diet: f?.diet ?? [],
     };
   });
   return (

@@ -2,7 +2,9 @@ import "server-only";
 import { z } from "zod";
 import { env } from "@/lib/config/env";
 import { MODEL, type Language } from "@/lib/config/constants";
-import { askMessage, careTypeOf, RULEBOOKS, startMessage, type CareType } from "@/lib/agent/care";
+import { askMessage, careTypeOf, heardRecap, RULEBOOKS, startMessage, type CareType } from "@/lib/agent/care";
+import { ruleAnswers, wantsQuestions, wantsReminder } from "@/lib/agent/answer-rules";
+import { istNow, slotForIstHour } from "@/lib/agent/dose-reminders";
 import { helpText, languageIntent, languageSetText, LANGUAGE_MENU, noPlanText, stoppedText, summaryEnglish, summaryTitle, translatedNote, wantsStop, wantsSummary } from "@/lib/agent/conversation";
 import { completeOpenCheckin, getConvo, lastCompletedAnswers, getLangMenuAt, saveConvo, setLangMenuAt } from "@/lib/agent/convo-store";
 import { RetryLater, type HandleCtx, type QueuedMessage } from "@/lib/agent/inbound-queue";
@@ -635,6 +637,32 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
     await sendSummary(msg.fromE164, found, lang, requestId);
     return;
   }
+  // "Ask questions" / "सवाल पूछो": this illness's 3 most important questions now
+  // (voice note + text), answered in one voice note, then ranked by the rules.
+  if (wantsQuestions(transcript) && !detectEmergency(transcript).emergency) {
+    ctx.commit();
+    const careQ = careOf(found);
+    await saveConvo(patient.id, freshConvo());
+    await say(msg.fromE164, lang, startMessage(lang, hospitalName, careQ), requestId, `questions_${careQ}`);
+    log.info("wa_questions_on_request", { requestId, care: careQ });
+    return;
+  }
+  // "Reminder": the tablets due at this time of day, with Taken buttons; if
+  // already sent (or none due now) the whole day's list instead.
+  if (wantsReminder(transcript) && !detectEmergency(transcript).emergency) {
+    ctx.commit();
+    const planR = fieldsOf(found.plan);
+    if (planR) {
+      const ist = istNow(Date.now());
+      const sent = await sendDoseReminder(patient, planR, slotForIstHour(ist.hour), ist.date, daysSinceDischarge(patient.discharge_date, Date.now()), requestId);
+      if (!sent) {
+        const all = medicineAnswer(planR, lang, patient.discharge_date ?? planR.dischargeDate, planR.medicines.map((_, i) => i));
+        await voiceThenText(msg.fromE164, lang, all.spoken, all.text, requestId, "reminder_list");
+      }
+      log.info("wa_reminder_on_request", { requestId, sent });
+    } else await sendText(msg.fromE164, noPlanText(lang), requestId);
+    return;
+  }
   // "Paracetamol kab leni hai?" / "दवा कब लेनी है?": answered by code from the
   // approved plan only (same lines as the medicine list). Symptoms or
   // emergency words skip this and go to the rules.
@@ -675,10 +703,13 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   const stale = !convo || convo.done || Date.now() - convo.startedAt > CONVO_TTL_MS;
   const emergency = detectEmergency(transcript).emergency;
   const extracted = await extractAnswers(transcript, requestId);
-  // OpenAI down: retry later. An emergency never waits: the rules still see
-  // the emergency words, so it goes ahead with no answers on the form.
-  if (extracted === null && !emergency && !ctx.final) throw new RetryLater("openai");
-  const answers = extracted ?? {};
+  // Code reads the reply too ("no fever, pain 2", "1 no 2 no 3 yes"), so the
+  // check-in works with the AI down or out of quota; the AI's reading wins.
+  const watched = [...new Set([...book.required, "breathless", "drowsy", "bleeding", "chestPain"] as const)];
+  const ruled = ruleAnswers(transcript, watched);
+  // AI down and code read nothing: retry later. An emergency never waits.
+  if (extracted === null && !emergency && !ctx.final && Object.keys(ruled).length === 0) throw new RetryLater("openai");
+  const answers = { ...ruled, ...(extracted ?? {}) };
   ctx.commit();
   if (stale && !emergency && Object.keys(answers).length === 0) {
     await saveConvo(patient.id, freshConvo());
@@ -711,6 +742,7 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   }
   log.info("wa_checkin_done", { requestId, level: turn.level, rules: turn.rules.join(","), care });
   await reply(msg.fromE164, lang, turn.level, hospitalName, requestId);
+  await sendText(msg.fromE164, heardRecap(lang, turn.answers, book.required, turn.level), requestId);
 }
 
 // Meta's webhook payload: only the fields we use (everything else ignored).

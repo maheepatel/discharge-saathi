@@ -36,6 +36,10 @@ export const PlanFieldsSchema = z.object({
     .array(z.string())
     .optional()
     .describe("Allergies or drug reactions as written (e.g. 'Penicillin: rash'); 'No known drug allergies' only if the source says so; empty if not stated"),
+  diet: z
+    .array(z.string())
+    .optional()
+    .describe("Food preference and diet advice as written (e.g. 'Vegetarian', 'Jain', 'Diabetic diet, no sugar', 'Low salt', 'Soft diet for 3 days', 'Plenty of fluids'); empty if not stated"),
 });
 export type PlanFields = z.infer<typeof PlanFieldsSchema>;
 
@@ -109,13 +113,15 @@ export function sanitizePlanFields(input: PlanFields): PlanFields {
     medicines: medicines.filter((m) => m.name.length > 0),
     woundCare: list(input.woundCare),
     warningSigns: list(input.warningSigns),
-    activity: list(input.activity),
+    // Diet lines belong in "diet"; the model sometimes copies them into activity too.
+    activity: list(input.activity).filter((a) => !(input.diet ?? []).some((d) => d.trim().toLowerCase() === a.trim().toLowerCase())),
     followUpDate: date("followUpDate"),
     followUpWith: input.followUpWith === null ? null : clip(input.followUpWith, LIMITS.item),
     notes: input.notes === null ? null : clip(input.notes, LIMITS.notes),
     uncertain: [...uncertain].slice(0, 50),
     conditions: list(input.conditions ?? []).slice(0, 10),
     allergies: list(input.allergies ?? []).slice(0, 10),
+    diet: list(input.diet ?? []).slice(0, 10),
   };
 }
 

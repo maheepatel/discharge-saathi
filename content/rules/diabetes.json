@@ -1,0 +1,85 @@
+{
+  "procedure": "diabetes",
+  "version": "1.0.0-draft",
+  "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
+  "signedOn": "2026-12-13",
+  "required": [
+    "lowSugar",
+    "highSugar",
+    "medicinesTaken"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        {
+          "field": "lowSugar",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Low sugar signs: sweating, shaking or fainting"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [
+        {
+          "field": "drowsy",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Very drowsy or confused"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [
+        {
+          "field": "vomiting",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Vomiting, may not keep food or medicines down"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [
+        {
+          "field": "highSugar",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Sugar above 300 or very thirsty and passing urine often"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [
+        {
+          "field": "medicinesTaken",
+          "op": "eq",
+          "value": false
+        }
+      ],
+      "reason": "Not taking sugar medicines or insulin"
+    },
+    {
+      "id": "A3",
+      "level": "amber",
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fever (infection raises sugar)"
+    }
+  ]
+}

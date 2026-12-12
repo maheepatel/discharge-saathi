@@ -23,36 +23,56 @@ export const when = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function printReport(r: SavedReport, patient: { name: string; shortId: string }, hospitalName: string, draft = false) {
+export type PrintPatient = { name: string; shortId: string; diagnosis?: string; allergies?: string[]; conditions?: string[]; diet?: string[] };
+
+/**
+ * One report on one A4 sheet, laid out like a ward nursing form: hospital and
+ * form title, patient particulars box, date and time, sections side by side
+ * as label/value grids, code-worked scores, alerts, then signature lines.
+ */
+export function printReport(r: SavedReport, patient: PrintPatient, hospitalName: string, draft = false) {
   const t = templateById(r.templateId);
   if (!t) return;
   const sections = t.sections
     .map((s) => {
-      const rows = s.fields.map((f) => `<tr><td class=k>${esc(f.label)}${f.unit ? ` <span class=u>(${esc(f.unit)})</span>` : ""}</td><td>${r.fields[f.key] ? esc(r.fields[f.key]!) : '<span class=m>-</span>'}</td></tr>`).join("");
-      return `<h3>${esc(s.title)}</h3><table>${rows}</table>`;
+      const rows = s.fields
+        .map((f) => `<tr><td class=k>${esc(f.label)}${f.unit && f.key !== "temp" ? ` <span class=u>(${esc(f.unit)})</span>` : ""}</td><td class=v>${r.fields[f.key] ? esc(r.fields[f.key]!) : ""}</td></tr>`)
+        .join("");
+      return `<div class=sec><div class=st>${esc(s.title)}</div><table>${rows}</table></div>`;
     })
     .join("");
-  const scores = r.scores.length ? `<h3>Scores (worked out by code)</h3><table>${r.scores.map((s) => `<tr><td class=k>${esc(s.label)}</td><td><b>${esc(s.value)}</b>${s.note ? ` · ${esc(s.note)}` : ""}</td></tr>`).join("")}</table>` : "";
-  const warn = r.warnings.length ? `<div class=w><b>Needs attention:</b><ul>${r.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : "";
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(t.title)}</title><style>
-body{font:13px/1.45 system-ui,sans-serif;margin:28px;color:#111}h1{font-size:18px;margin:0}h2{font-size:14px;margin:2px 0 10px;color:#333;font-weight:600}
-h3{font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin:14px 0 4px;color:#444}table{border-collapse:collapse;width:100%}td{border:1px solid #ccc;padding:3px 8px;vertical-align:top}
-.k{width:38%;color:#333}.u,.m{color:#888}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:6px}
-.w{margin-top:12px;padding:8px 10px;border:2px solid #b91c1c;color:#7f1d1d}.raw{margin-top:16px;padding:8px;border:1px dashed #aaa;font-size:11px;color:#444}
-.sig{margin-top:36px;display:flex;justify-content:space-between}.dr{color:#b45309;font-weight:700}
-</style></head><body><div class=hd><div><h1>${esc(hospitalName)}</h1><h2>${esc(t.title)}${draft ? ' <span class=dr>(DRAFT, not approved)</span>' : ""}</h2></div>
-<div style="text-align:right">Patient: <b>${esc(patient.name)}</b><br>ID: ${esc(patient.shortId)}<br>${esc(when(r.createdAt))}</div></div>
-${warn}${sections}${scores}
-<div class=raw><b>Dictated words (as spoken):</b><br>${esc(r.rawText || "-")}</div>
-<div class=sig><span>Nurse: ${esc(r.author ?? "")} &nbsp; Sign: ____________</span><span>Checked by: ____________________</span></div>
+  const scores = r.scores.length ? `<div class=sec style="grid-column:1/-1"><div class=st>Scores (calculated from the values above)</div><table>${r.scores.map((s) => `<tr><td class=k>${esc(s.label)}</td><td class=v><b>${esc(s.value)}</b>${s.note ? ` · ${esc(s.note)}` : ""}</td></tr>`).join("")}</table></div>` : "";
+  const warn = r.warnings.length ? `<div class=w><b>Needs attention:</b> ${r.warnings.map(esc).join(" · ")}</div>` : "";
+  const d = new Date(r.createdAt);
+  const date = new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(d);
+  const time = new Intl.DateTimeFormat("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }).format(d);
+  const cell = (k: string, v: string) => `<td><span class=l>${k}</span><br><b>${esc(v || "-")}</b></td>`;
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(t.title)} · ${esc(patient.name)}</title><style>
+@page{size:A4;margin:12mm}body{font:11.5px/1.4 system-ui,sans-serif;margin:0;color:#111}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:6px}h1{font-size:17px;margin:0}
+h2{font-size:12.5px;margin:3px 0 0;text-transform:uppercase;letter-spacing:.05em}.dr{color:#b45309}
+table{border-collapse:collapse;width:100%}td{border:1px solid #9a9a9a;padding:3px 6px;vertical-align:top}
+.id{margin-top:8px}.id td{width:25%}.l{color:#555;font-size:9.5px;text-transform:uppercase;letter-spacing:.03em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.sec{break-inside:avoid}
+.st{background:#e9efee;border:1px solid #9a9a9a;border-bottom:0;padding:3px 6px;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+.k{width:48%;color:#333}.v{font-weight:600}.u{color:#777;font-weight:400}
+.w{margin-top:8px;padding:6px 8px;border:2px solid #b91c1c;color:#7f1d1d}.raw{margin-top:8px;padding:6px 8px;border:1px dashed #999;font-size:10px;color:#444}
+.sig{margin-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.sig div{border-top:1px solid #111;padding-top:3px;font-size:10px;color:#333}
+</style></head><body>
+<div class=hd><div><h1>${esc(hospitalName)}</h1><h2>${esc(t.title)}${draft ? ' <span class=dr>· draft, not approved</span>' : ""}</h2></div><div style="text-align:right">Date: <b>${esc(date)}</b> &nbsp; Time: <b>${esc(time)}</b></div></div>
+<table class=id><tr>${cell("Patient name", patient.name)}${cell("Patient ID", patient.shortId)}${cell("Diagnosis / procedure", patient.diagnosis ?? "")}${cell("Allergies", patient.allergies?.join(", ") || "Not recorded")}</tr>
+${patient.conditions || patient.diet ? `<tr>${cell("Long-term illnesses", patient.conditions?.join(", ") || "None recorded")}${cell("Diet", patient.diet?.join(", ") || "Not recorded")}<td colspan=2></td></tr>` : ""}</table>
+${warn}<div class=grid>${sections}${scores}</div>
+<div class=raw><b>Nurse's dictation (as spoken):</b> ${esc(r.rawText || "-")}</div>
+<div class=sig><div>Nurse: ${esc(r.author ?? "")} · signature</div><div>Checked by (sister in charge / doctor)</div><div>Date and time</div></div>
 <script>window.onload=()=>{window.print()}</script></body></html>`;
-  const w = window.open("", "_blank", "width=820,height=950");
+  const w = window.open("", "_blank", "width=860,height=1000");
   if (!w) return;
   w.document.write(html);
   w.document.close();
 }
 
-export function ReportCard({ r, patient, hospitalName }: { r: SavedReport; patient: { name: string; shortId: string }; hospitalName: string }) {
+export function ReportCard({ r, patient, hospitalName }: { r: SavedReport; patient: PrintPatient; hospitalName: string }) {
   const t = templateById(r.templateId);
   const shown = t ? t.sections.flatMap((s) => s.fields).filter((f) => r.fields[f.key]).slice(0, 8) : [];
   return (

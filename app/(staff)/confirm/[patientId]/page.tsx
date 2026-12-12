@@ -219,7 +219,8 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
                 <Section title="Allergies" icon={<Icon.Alert size={18} />} items={fields.allergies?.length ? fields.allergies : ["Not recorded (ask the patient)"]} flagged={flagged("allergies")} tone="red" />
                 <Section title="Wound care" icon={<Icon.Bandage size={18} />} items={fields.woundCare} flagged={flagged("woundCare")} />
                 <Section title="Return to hospital if" icon={<Icon.Alert size={18} />} items={fields.warningSigns} flagged={flagged("warningSigns")} tone="red" />
-                <Section title="Activity & diet" icon={<Icon.Activity size={18} />} items={fields.activity} flagged={flagged("activity")} />
+                <Section title="Food and diet" icon={<Icon.Note size={18} />} items={fields.diet?.length ? fields.diet : ["Not recorded (ask about food preference)"]} flagged={flagged("diet")} />
+                <Section title="Activity and rest" icon={<Icon.Activity size={18} />} items={fields.activity} flagged={flagged("activity")} />
                 <Section title="Emergency" icon={<Icon.Phone size={18} />} items={["Call 108 for heavy bleeding, fainting or trouble breathing"]} tone="red" />
               </div>
 
