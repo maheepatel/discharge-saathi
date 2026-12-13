@@ -24,6 +24,11 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: fix "Dictate or type the note first" in Nurse visits
+- **Cause:** the browser speech recogniser kept the `onText` from the render where Dictate was pressed. Every phrase was appended to an empty note, so saying "done report" sent an empty note.
+- **Fix:** the mic now calls the newest handler through a ref, and the note is built from a ref so phrases that arrive close together are all kept. "Done" on an empty note no longer tries to make a draft.
+- Checked in the browser with simulated speech: two phrases plus "done report" made the dengue draft (NEWS2 and pulse pressure filled in), with no error.
+
 ## 13 Dec 2026: free SMS gateway, demo dictation
 - Twilio's Dec 2026 trial gives no number of its own and locks custom message text, so it can't send our alerts without payment.
 - Added a second SMS provider: **SMS Gateway for Android** (free, Apache-2.0). It sends from the hospital's own Android SIM through its cloud API (`/3rdparty/v1/messages`, Basic auth).

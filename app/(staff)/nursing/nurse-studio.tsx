@@ -41,7 +41,12 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
   const [ptype, setPtype] = useState<PatientType>(patient?.guess ?? "general");
   const [templateId, setTemplateId] = useState<string | null>(null);
   const template = templateId ? templateById(templateId) : null;
-  const [raw, setRaw] = useState("");
+  const [raw, setRawState] = useState("");
+  const rawRef = useRef("");
+  const setRaw = (v: string) => {
+    rawRef.current = v;
+    setRawState(v);
+  };
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState<"draft" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -94,12 +99,18 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
   }
   function addSpoken(t: string) {
     if (needFormat()) return;
-    const next = raw ? `${raw.trimEnd()} ${t}` : t;
+    // rawRef, not raw: several phrases can arrive before React re-renders.
+    const prev = rawRef.current;
+    const next = prev ? `${prev.trimEnd()} ${t}` : t;
     if (DONE.test(next)) {
       const clean = next.replace(DONE, "").trim();
+      rawRef.current = clean;
       setRaw(clean);
-      void makeDraft(clean);
-    } else setRaw(next);
+      if (clean.length >= 3) void makeDraft(clean);
+    } else {
+      rawRef.current = next;
+      setRaw(next);
+    }
   }
 
   async function makeDraft(text = raw) {

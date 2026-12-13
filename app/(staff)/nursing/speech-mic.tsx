@@ -14,6 +14,12 @@ export function SpeechMic({ onText, disabled, lang = "en-IN" }: { onText: (t: st
   const [supported, setSupported] = useState(true);
   const rec = useRef<Rec | null>(null);
   const want = useRef(false);
+  // The recogniser lives across renders: always call the newest onText, or
+  // phrases land on the note as it was when Dictate was pressed (empty).
+  const sink = useRef(onText);
+  useEffect(() => {
+    sink.current = onText;
+  }, [onText]);
 
   useEffect(() => () => { want.current = false; rec.current?.stop(); }, []);
 
@@ -26,7 +32,7 @@ export function SpeechMic({ onText, disabled, lang = "en-IN" }: { onText: (t: st
     r.continuous = true;
     r.interimResults = false;
     r.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i]!.isFinal) onText(e.results[i]![0].transcript.trim());
+      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i]!.isFinal) sink.current(e.results[i]![0].transcript.trim());
     };
     // Chrome stops after silence: keep listening until the nurse presses stop.
     r.onend = () => (want.current ? r.start() : setOn(false));
