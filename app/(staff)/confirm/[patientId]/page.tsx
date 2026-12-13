@@ -14,6 +14,8 @@ import { planSafetyWarnings } from "@/lib/text/formulary";
 import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { maskPhone } from "@/lib/text/normalize";
 import { PlanEditor } from "./plan-editor";
+import { ReadBack } from "./read-back";
+import { readBackLines } from "@/lib/text/read-back";
 import { ApproveAndPrintButton, PrintReportButton, ReportPrintProvider, ReportQr } from "./report-print";
 
 export const metadata = { title: "Discharge summary" };
@@ -66,6 +68,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
         }
       />
       </div>
+      {draft.hasPlan && !draft.approved ? <ReadBack lines={readBackLines(patient.display_name, fields)} doseWarnings={doseIssues.length} /> : null}
 
       {!draft.hasPlan ? (
         <Card className="flex flex-col items-start gap-3 p-6">
@@ -112,7 +115,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
 
           {/* Only a draft can change; the key remounts the form with the saved values. */}
           {!draft.approved ? (
-            <div className="print:hidden">
+            <div id="plan-editor" className="scroll-mt-20 print:hidden">
               <PlanEditor key={JSON.stringify(fields)} patientId={patient.id} fields={fields} />
             </div>
           ) : null}

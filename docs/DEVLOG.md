@@ -24,6 +24,15 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: read-back agent on the draft page, USP pitch
+- **Read back to me** on the draft review page (`read-back.tsx`, `lib/text/read-back.ts`):
+  - The browser reads the draft aloud to the doctor: diagnosis, each medicine with dose, times and days, allergy, warning signs, follow-up.
+  - It then listens for one word. **"verified" / "approve" / "sahi hai"** starts a 3-second countdown with Cancel, then runs the same Approve & print as the button. **"edit"** stops and scrolls to the editor. **"repeat"** reads it again.
+  - If the dose check flagged a medicine, voice approval is off and the doctor must press the button.
+  - Each spoken line has a timeout, because Chrome sometimes never ends an utterance. The "still open" ref is re-armed after React's double effect in development.
+  - Checked in the browser with stubbed speech: 11 lines read, "verified" started the countdown, Cancel kept the draft unapproved.
+- `docs/DEMO_PITCH.md` rewritten as a 2.5-minute story built around the tablet-photo check (the mentor's favourite).
+
 ## 13 Dec 2026: database clean-up, future features list
 - Deleted 5 older duplicate "Asha K" test patients from Supabase and kept the newest. Their plans, check-ins, flags, reminders and family links went with them (cascade). The other 10 patients are unchanged.
 - `docs/FUTURE_FEATURES.md`: what is built or designed but blocked by cost or accounts:

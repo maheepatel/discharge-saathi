@@ -28,7 +28,7 @@ type Ctx = {
 };
 
 const PrintCtx = createContext<Ctx | null>(null);
-const usePrint = () => {
+export const usePrint = () => {
   const c = useContext(PrintCtx);
   if (!c) throw new Error("ReportPrintProvider missing");
   return c;
