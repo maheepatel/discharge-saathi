@@ -26,7 +26,7 @@ pnpm build                 # production build, before every push
 
 ## 13 Dec 2026: demo as one story
 
-- Added `docs/DEMO_STORY.md`: the whole demo told as one family's evening (medicine box at 9 pm → doctor speaks once → QR and voice note → tablet photo check → day-3 red card → close), with the tablet photo as the USP, a 60-second version and a pre-stage checklist. `docs/DEMO_PITCH.md` stays as the short version.
+- Rewrote `docs/DEMO_STORY.md` after feedback that it was too tablet-heavy: now a relatable opening (the 9 pm discharge moment everyone has lived), the problem for doctor, nurse and family, the whole product as Lakshmi's journey (dictation + read-back, nurse rounds, QR + voice note, reminders, any-language questions with nurse hand-off, day-3 red card), and the tablet photo held back as the climax. First version: the whole demo told as one family's evening (medicine box at 9 pm → doctor speaks once → QR and voice note → tablet photo check → day-3 red card → close), with the tablet photo as the USP, a 60-second version and a pre-stage checklist. `docs/DEMO_PITCH.md` stays as the short version.
 
 ## 13 Dec 2026: patient name now picked up from any dictation
 

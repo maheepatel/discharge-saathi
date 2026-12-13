@@ -1,118 +1,127 @@
 # Discharge-Saathi: the demo as one story (about 3 minutes)
 
-One family, one evening, and the app shown at each step of their story.
-**USP: the tablet photo check.** Every Indian home has a medicine box full of strips: old ones, new ones, someone else's. Send a photo and get told: *is this yours, and can you take it?*
+**Shape:** pull the judge into a moment they've lived → the problem behind it → the whole product, shown as one patient's journey → **climax: the tablet photo, the USP** → close by calling back to the opening.
 
-**Characters:** Lakshmi Devi (going home after dengue), her son Ravi (looks after her), Dr. Arvind Rao, and the ward nurse.
-**What's on screen:** the dashboard on a laptop, WhatsApp on a phone, two tablet strips in your hand (Dolo 650 and a painkiller like Brufen).
+**One patient all the way through:** Lakshmi Devi, going home after dengue (the patient "Use demo summary" fills in), and her son Ravi.
+**On screen:** the dashboard on a laptop, WhatsApp on a phone. Keep two tablet strips (Dolo 650 and a painkiller like Brufen) **hidden until the climax**.
 
 ---
 
-## Scene 1 · The medicine box (0:00 to 0:20) · no screen, just talk
+## Act 1 · Bring the judge into the story (0:00 to 0:30) · no screen
 
-> "Picture the medicine box in your home. Strips from last year's fever. Your father's BP tablets. Something the chemist gave. Now Amma comes home from hospital after dengue, with four new strips and an English discharge paper.
+Look at the judges, not the slides.
+
+> "Think about the last time someone in your family came home from hospital.
 >
-> At 9 pm her son Ravi opens the box. *Which one is the new fever tablet? Can she take this one for the body pain?*
+> Remember the discharge desk? Everyone's in a hurry. A nurse explains the medicines in two minutes. You nod. Someone hands you a paper in English, written quickly.
 >
-> He can't read the paper. He doesn't want to disturb the doctor. So he guesses."
+> Then you get home. It's 9 pm. Amma asks: *was the fever tablet before food or after?* The paper doesn't say it clearly. You don't want to disturb the doctor at night. So you guess.
+>
+> Every one of us has been that family."
 
-**Pause.** Hold up the two strips.
-
-> "One of these is on her prescription. One could be dangerous with dengue. They look almost the same in your hand.
-> We built Discharge-Saathi so that Ravi never has to guess."
+**Pause.** Let it land.
 
 ---
 
-## Scene 2 · The doctor speaks once (0:20 to 0:50) · laptop
+## Act 2 · The problem (0:30 to 0:50)
 
-**Story line:** "It starts that morning, at Dr. Rao's discharge desk. He has 30 discharges today."
+> "And it isn't anyone's fault.
+> The **doctor** has 30 discharges a day and no time to write them all properly.
+> The **nurse** can't phone 50 families every day to check on them.
+> The **family** gets a paper they can't read, in a language they don't speak.
+>
+> In a study across three Indian public hospitals, only 3% of patients had all the key discharge information explained to them.
+> So care stops at the hospital gate, and too often, the patient comes back."
 
+> "**Discharge-Saathi keeps care going after the patient leaves: through voice, in the family's own language, on the WhatsApp they already have.** Let me show you Lakshmi's journey."
+
+---
+
+## Act 3 · The solution, as Lakshmi's journey (0:50 to 2:15)
+
+### Morning, at the doctor's desk: speak once (≈25 s) · laptop
 | Do | Say |
 |---|---|
-| **New discharge → Use demo summary** (or dictate it with Wispr) | "He doesn't type. He speaks the summary once, in about a minute." |
-| Point to the Name, WhatsApp and Language fields filling in, and the checklist ticking | "Name, number, language, medicines, allergy, warning signs: all picked up from his voice." |
-| **Create draft** | "The AI turns it into a clean plan, with every medicine given a morning, afternoon or night time." |
-| **Read back → say "verified"** | "And the app reads it back to him. He hears every dose and says one word: *verified*. Voice in, voice back." |
+| **New discharge → Use demo summary** (or dictate with Wispr) | "Dr. Rao doesn't type. He speaks the summary once, in about a minute." |
+| Point to Name, WhatsApp and Language filling in, and the checklist ticking | "Name, number, language, medicines, allergy, warning signs: all picked up from his voice. The checklist shows if he missed anything." |
+| **Create draft** → **Read back** → say **"verified"** | "The app reads it back to him. He hears every dose and says one word: *verified*. Voice in, voice back." |
 
-**One-liner:** "Speak once, and the family is followed up for two weeks."
+### On the ward: the nurse, by voice (≈10 s) · laptop, optional
+| **Nurse visits → Fill demo values** | "The nurse speaks the readings on her rounds. The chart fills itself, and code works out NEWS2, the early-warning score." |
 
----
-
-## Scene 3 · The family goes home (0:50 to 1:10) · phone
-
-**Story line:** "Ravi doesn't download anything. The nurse hands him one printed page."
-
+### Going home: one scan (≈15 s) · phone
 | Do | Say |
 |---|---|
-| **Scan the QR** with the phone | "One scan, and WhatsApp opens." |
-| Play the **Kannada voice note** | "The whole plan arrives as a voice note, in Amma's language, like a nurse sitting next to them." |
-| Show the medicine list with the ☀️ / 🌤️ / 🌙 times | "Every tablet, and when to take it." |
+| **Scan the QR** on the printed page | "Ravi doesn't download anything. One scan, and WhatsApp opens." |
+| Play the **Kannada voice note** and show the medicine list | "The whole plan as a voice note, in Amma's language, like a nurse sitting next to them. Every tablet, with its morning, afternoon or night time." |
 
----
-
-## Scene 4 · ⭐ 9 pm: "Is this tablet hers?" (1:10 to 1:55) · phone, the main moment
-
-**Story line:** "Back to 9 pm. Ravi is at the medicine box. This time he doesn't guess. He takes a photo."
-
-**Photo 1: the right tablet**
-- Send the photo of the **Dolo 650** strip with *"ye kaunsi tablet hai?"* ("which tablet is this?")
-- Play the reply: **"Yes, this is Dolo 650, from your prescription. One tablet, three times a day, after food."**
-- **Say:** "It doesn't just name the tablet. It tells him it's *hers*, and how to take it."
-
-**Photo 2: the wrong tablet**
-- **Say:** "Now the painkiller from the box. Amma has body pain. Can she take it?"
-- Send the photo of the **Brufen** strip with *"kya ye le sakti hai?"* ("can she take this?")
-- Play the reply: **"This is NOT on your hospital's medicine list. Please do not take it unless your doctor or nurse tells you to."**
-- **Say:** "With dengue, a painkiller like this can be dangerous. Our app never says yes to a tablet that isn't on the prescription."
-
-**How it works (say it in one breath):**
-> "The AI only *reads* the strip. Then plain code matches it, brand to salt, against the prescription the nurse approved. The AI never decides what you take."
-
-**If a judge asks "what about a loose tablet with no strip?":**
-> "It won't guess from the colour or shape. It asks for the strip or box, or tells them to ask the nurse. Guessing is how people get hurt."
-
-**One-liners:**
-- "Show us the strip, we'll tell you if it's yours."
-- "Your medicine box finally talks back."
-- "If it isn't on the prescription, we never say yes."
-
----
-
-## Scene 5 · Day 3: something goes wrong (1:55 to 2:25) · phone, then laptop
-
-**Story line:** "Three days later, the app checks in by itself."
-
+### Days 1 and 2 at home: reminders and questions (≈20 s) · phone, then laptop
 | Do | Say |
 |---|---|
-| Show the check-in: *"Any bleeding from the gums or nose?"* | "Every day, one simple question, in their language." |
-| Reply with a voice note: **"masoodon se khoon aa raha hai"** ("the gums are bleeding") | "Ravi just speaks." |
-| Switch to the **dashboard**: a **red card** appears | "For dengue, that's a warning sign. Code marks it red, using rules the clinicians set, and the ward is alerted." |
-| (Optional) Ask in Kannada *"can she eat rice?"* | "Any question gets answered from her plan, in whatever language he asks. Anything risky goes straight to the nurse." |
+| Show a **reminder** with Taken / Not taken buttons | "At each dose time, a reminder. One tap: taken." |
+| Ask by voice in Kannada: *"can she eat rice?"* → answered in Kannada | "Any question, in any language. It answers only from her plan." |
+| Ask something risky ("can she take Brufen?") → a **"Question for you"** card appears on the dashboard; the nurse types a reply and it goes out in Hindi | "Anything the app shouldn't answer goes straight to the nurse. She replies once, and the family hears it in their language." |
 
-**One-liner:** "Nurses don't phone fifty families. They call the one in red."
+### Day 3: something goes wrong (≈15 s) · phone, then laptop
+| Do | Say |
+|---|---|
+| Daily check-in: *"Any bleeding from the gums or nose?"* → Ravi replies by voice: **"masoodon se khoon aa raha hai"** ("the gums are bleeding") | "Every day, the app checks in by itself." |
+| The dashboard shows a **red card**, and the ward is alerted | "For dengue, that's a warning sign. Code marks it red, using rules the clinicians set. **The nurse doesn't call fifty families. She calls the one in red**, on day 3, not when Amma is back in hospital." |
+
+> "So the doctor spoke once. The nurse knows who needs her. The family is never left alone."
 
 ---
 
-## Scene 6 · Close (2:25 to 2:45) · back to talking
+## Act 4 · ⭐ Climax: the USP (2:15 to 2:45)
 
-> "Remember the medicine box at 9 pm?
-> The doctor spoke once. The app read it back. The family heard the plan in their own language. When Ravi was unsure, he showed the strip and got a real answer. When something went wrong, the nurse knew on day 3, not when Amma came back to hospital.
+Slow down here. Change your tone.
+
+> "But remember where we started? **9 pm. Amma. A medicine box full of strips.**
+> In every home there's a box like this: last year's fever tablets, Papa's BP tablets, something the chemist gave.
+> The scariest question at home isn't *when*. It's: ***is this tablet even hers?***"
+
+**Now take out the two strips.**
+
+> "So we built one more thing. Ravi just takes a photo."
+
+**Photo 1:** send the **Dolo 650** strip with *"ye kaunsi tablet hai?"* ("which tablet is this?")
+→ The voice reply: **"Yes, this is Dolo 650, from your prescription. One tablet, three times a day."**
+
+> "It's hers, and here's how to take it."
+
+**Photo 2:** send the **painkiller** with *"kya ye le sakti hai?"* ("can she take this?")
+→ The reply: **"This is NOT on your hospital's medicine list. Please do not take it unless your doctor or nurse tells you to."**
+
+> "With dengue, a painkiller like that can be dangerous. **Discharge-Saathi never says yes to a tablet that isn't on the prescription.**
+> The AI only *reads* the strip. Code checks it against the plan the nurse approved."
+
+**Let it sit for a second.** This is the moment the judges will remember.
+
+---
+
+## Close (2:45 to 3:00)
+
+> "Think about that family at 9 pm again, the one every one of us has been.
+> Now the doctor speaks once. The family hears the plan in their language. The nurse knows who needs her. And when they're unsure, they just show the strip.
 >
 > AI talks, code decides, the nurse has the final word. About ₹21 per patient for two weeks.
 >
-> **Discharge-Saathi: no family should have to guess which tablet to take.**"
+> **Discharge-Saathi: care doesn't stop at the hospital gate.**"
 
 ---
 
-## If you only have 60 seconds
-1. Scene 1, shortened: "medicine box, 9 pm, he guesses" (10 s).
-2. Scene 4, both photos (30 s).
-3. One sentence about the doctor speaking once and the red-alert dashboard, then the closing line (20 s).
+## If a judge asks
+- **"What about a loose tablet with no strip?"** "It won't guess from the colour or shape. It asks for the strip or box, or tells them to ask the nurse."
+- **"What if the AI gets it wrong?"** "The AI never decides. A nurse approves every plan before anything is sent, and the red/amber/green flags come from rules the clinicians set, not from the model."
+- **"Why WhatsApp?"** "The family already has it. Nothing to install, and voice notes work for people who can't read."
+
+## If you only have 90 seconds
+Act 1, shortened (15 s) → one line of Act 2 (10 s) → doctor speaks once and read-back (15 s) → QR and voice note (10 s) → day-3 red card (10 s) → **the climax, both photos (25 s)** → closing line (5 s).
 
 ## Before going on stage
-- The phone must be on the WhatsApp verified list. Do one test photo first.
-- Have the real Dolo 650 strip and a painkiller strip in your hand. If the light is bad, keep clear photos in the gallery.
+- The phone must be on the WhatsApp verified list. Send one test photo first.
+- Keep both strips hidden until Act 4. Keep clear photos in the gallery in case the light is bad.
 - Approve Lakshmi Devi's plan beforehand and keep the QR ready, in case anything is slow.
 - Keep the dashboard open in a second tab, already logged in.
 - If the room is noisy, press Approve instead of saying "verified".
-- **Be careful with numbers:** ₹21 per patient comes from our own cost calculation. Don't promise a number of hours saved or readmissions avoided; we haven't measured those in a hospital yet. The one sourced fact: only 3% of patients in three Indian public hospitals had all the key discharge information explained to them ([PLOS ONE 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7159187/)).
+- **Be careful with numbers:** ₹21 per patient comes from our own cost calculation. The 3% figure is sourced ([PLOS ONE 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7159187/)). Don't promise a number of hours saved or readmissions avoided; we haven't measured those in a hospital yet.
