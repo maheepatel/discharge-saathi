@@ -24,6 +24,19 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: database clean-up, future features list
+- Deleted 5 older duplicate "Asha K" test patients from Supabase and kept the newest. Their plans, check-ins, flags, reminders and family links went with them (cascade). The other 10 patients are unchanged.
+- `docs/FUTURE_FEATURES.md`: what is built or designed but blocked by cost or accounts:
+  - a real WhatsApp number;
+  - SMS (Twilio or DLT);
+  - the emergency call ladder;
+  - reminder templates;
+  - an IVR for feature phones;
+  - business verification;
+  - the Android SMS gateway;
+  - frequent crons.
+  It also lists small unbuilt items, such as the reusable judge QR.
+
 ## 13 Dec 2026: demo prefill buttons, meal-time reminders
 - **New discharge → Use demo summary:** fills the full Lakshmi Devi dengue discharge (all 8 checklist items), replacing the old C-section sample.
   - Checked in the browser: the draft made 4 medicines, all with reminder times (1-1-1, 1-1-1, 1-0-0, 0-0-1), sulfa allergy, follow-up 16 Dec, check-in days 1, 2, 3, 5, 7.
