@@ -24,6 +24,10 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: business model doc
+- `docs/BUSINESS_MODEL.md`: running cost (≈ ₹21 per patient before GST, ≈ ₹30 all-in; ≈ ₹0 fixed today, ≈ ₹4–5k a month once Vercel Pro and Supabase Pro are needed), pricing (₹600 a bed a month or ₹120 a discharge, ≈ 50–60% gross margin), India market (≈ ₹850 crore ceiling), competitors and how they charge, savings for hospitals and families, best-fit sectors.
+- Listed removable files for the owner to approve (not deleted yet).
+
 ## 13 Dec 2026: real doctor's feedback (4 changes)
 Feedback from a practising doctor after using the live app, and what changed:
 1. **Day-by-day nurse chart.** Patient page → "Nurse chart" tab: a ward observation (TPR) chart, parameters down the side in the standard order (vital signs, intake/output, blood tests, code-worked scores, assessments) and each visit a column under its date, nurse initials at the foot. ▲/▼ mark out-of-range values. Prints on landscape A4 (14 visits per page, header rows repeat, patient particulars box, charge nurse / doctor sign lines) and exports a CSV that opens in Excel. `lib/nursing/flowsheet.ts` (pure, tested). Layout checked against TPR, I/O (shift totals) and MAR chart conventions before building.
