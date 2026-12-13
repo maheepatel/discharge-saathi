@@ -22,6 +22,10 @@ export function ReadBack({ lines, doseWarnings }: { lines: string[]; doseWarning
   const [count, setCount] = useState(3);
   const rec = useRef<Rec | null>(null);
   const live = useRef(true);
+  // Each read-back gets a run number. Stop (or a new read) bumps it, so a line
+  // that finishes late, or a guard timer that fires seconds after Stop, sees a
+  // stale number and goes no further. A flag reset on a timer let it carry on.
+  const runId = useRef(0);
 
   useEffect(() => {
     live.current = true; // React runs effects twice in development: re-arm after the first cleanup.
@@ -68,22 +72,23 @@ export function ReadBack({ lines, doseWarnings }: { lines: string[]; doseWarning
 
   async function read() {
     if (!("speechSynthesis" in window)) return setPhase("stopped");
+    const id = ++runId.current;
+    const current = () => live.current && id === runId.current;
     rec.current?.stop();
     window.speechSynthesis.cancel();
     setHeard("");
     setPhase("reading");
     for (let i = 0; i < lines.length; i++) {
-      if (!live.current) return;
+      if (!current()) return;
       setAt(i);
       await speak(lines[i]!);
-      if (!live.current || stopped.current) return;
     }
+    if (!current()) return;
     setAt(-1);
-    listen();
+    listen(id);
   }
-  const stopped = useRef(false);
 
-  function listen() {
+  function listen(id: number) {
     const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
     const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!Ctor) return setPhase("stopped");
@@ -92,6 +97,7 @@ export function ReadBack({ lines, doseWarnings }: { lines: string[]; doseWarning
     r.continuous = false;
     r.interimResults = false;
     r.onresult = (e) => {
+      if (id !== runId.current) return;
       const said = e.results[e.results.length - 1]![0].transcript.trim();
       setHeard(said);
       const cmd = readBackCommand(said);
@@ -111,20 +117,24 @@ export function ReadBack({ lines, doseWarnings }: { lines: string[]; doseWarning
         setPhase("countdown");
       }
     };
-    r.onend = () => setPhase((p) => (p === "listening" ? "stopped" : p));
-    r.onerror = () => setPhase("stopped");
+    r.onend = () => {
+      if (id === runId.current) setPhase((p) => (p === "listening" ? "stopped" : p));
+    };
+    r.onerror = () => {
+      if (id === runId.current) setPhase("stopped");
+    };
     rec.current = r;
     setPhase("listening");
     r.start();
   }
 
   function stop() {
-    stopped.current = true;
+    runId.current++;
     window.speechSynthesis?.cancel();
     rec.current?.stop();
+    rec.current = null;
     setAt(-1);
     setPhase("stopped");
-    setTimeout(() => (stopped.current = false), 0);
   }
 
   return (
@@ -137,7 +147,7 @@ export function ReadBack({ lines, doseWarnings }: { lines: string[]; doseWarning
         {phase === "reading" || phase === "listening" ? (
           <Button kind="danger" onClick={stop}>Stop</Button>
         ) : phase === "countdown" ? (
-          <Button kind="danger" onClick={() => setPhase("stopped")}>Cancel ({count})</Button>
+          <Button kind="danger" onClick={stop}>Cancel ({count})</Button>
         ) : (
           <Button disabled={busy !== null} onClick={() => void read()}>
             <Icon.Mic size={18} /> {phase === "stopped" ? "Read again" : "Read back"}

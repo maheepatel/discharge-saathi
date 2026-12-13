@@ -24,6 +24,12 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: read-back Stop button now stops
+
+- Bug: pressing Stop during the read-back kept reading the next lines. Stop set a flag and cleared it again 0 ms later, but Chrome reports the cancelled line late (or never, so the 2-8 s guard timer fires), and by then the flag was already off.
+- Fix (`app/(staff)/confirm/[patientId]/read-back.tsx`): every read-back gets a run number. Stop, Cancel and a new read bump it, so a late line end, a guard timer or a stale speech-recognition result from an old run does nothing. Cancel during the countdown now also stops the microphone.
+- Checked in the browser with speech stubbed so the cut-off line never ends: 3 lines spoken at Stop, still 3 after 12 s; Read again restarts from the top and stops again. vitest 531 passed, tsc and eslint clean.
+
 ## 13 Dec 2026: read-back agent on the draft page, USP pitch
 - **Read back to me** on the draft review page (`read-back.tsx`, `lib/text/read-back.ts`):
   - The browser reads the draft aloud to the doctor: diagnosis, each medicine with dose, times and days, allergy, warning signs, follow-up.
