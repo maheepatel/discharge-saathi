@@ -24,13 +24,17 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: business model doc & deck alignment
+- `docs/BUSINESS_MODEL.md`: running cost (≈ ₹21 per patient before GST, ≈ ₹30 all-in; ≈ ₹0 fixed today, ≈ ₹4–5k a month once Vercel Pro and Supabase Pro are needed), pricing (₹600 a bed a month or ₹120 a discharge, ≈ 50–60% gross margin), India market (≈ ₹850 crore ceiling), competitors and how they charge, savings for hospitals and families, best-fit sectors.
+- Aligned `deck/finale-interactive.html` and `deck/learn-and-pitch-guide.html` (ROI calculator, TAM ₹850 Cr / ₹600 per bed / ₹120 per discharge, ₹21→₹30 cost, 50–60% margin, Indian competitors, and nurse-hours/IRDAI/NABH pilot metrics instead of claiming 30-day readmission cuts).
+
 ## 13 Dec 2026 (finale-upgrades): Senior Doctor QA skill, Clinical Med-Rec Guard, Kannada parity & updated finale decks
-- **Merged latest `origin/main` (`0919a44`):** Nurse visits (31 formats + TPR/NEWS2 flowsheet), `/handover` I-PASS shift handover, `diet` + live 8-item intake checklist, WhatsApp tablet photo matching, 11 condition rulebooks (diabetes, gastro, heart), `QUESTIONS` / `REMINDER` / `answer-rules.ts` / "What we heard" recap, `/settings`, and outcome close.
+- **Merged latest `origin/main` (`627c5a9`):** Includes `docs/BUSINESS_MODEL.md`, nurse visits (31 formats + TPR/NEWS2 flowsheet), `/handover` I-PASS shift handover, `diet` + live 8-item intake checklist, WhatsApp tablet photo matching, 11 condition rulebooks (diabetes, gastro, heart), `QUESTIONS` / `REMINDER` / `answer-rules.ts` / "What we heard" recap, `/settings`, and outcome close.
 - **Senior Doctor QA skill:** Added `.agents/skills/senior-doctor-qa/SKILL.md` and verified in `DEMO_MODE=true`.
 - **Fixed P0 Edit Plan 500 bug:** Made `PlanEditSchema` (`lib/db/edit-plan.ts`) and its nested medicine schema `.strict()` (including `conditions`, `allergies`, `diet`).
 - **Clinical Med-Rec Guard & Brand Fallback:** Extended `doseWarnings()` (`lib/text/dose-guard.ts`), `planWarnings()` (`lib/db/approve.ts`), and `/confirm/[patientId]` alongside `allergyWarnings()` to catch duplicate brands (*Dolo 650 + Paracetamol*), dual NSAIDs/PPIs, allergy/renal/dengue-NSAID conflicts, and missing antibiotic/steroid durations. Updated `demoExtractPlan()` for Indian brands & spoken `1-0-1`.
 - **4-language emergency parity & fewer false ambers:** Added Kannada (`kn-IN`) emergency phrases to `lib/triage/emergency.ts` and multi-question re-ask via `askMissingMessage()`.
-- **Updated Interactive Decks:** Updated `deck/finale-interactive.html` and `deck/learn-and-pitch-guide.html` with the Dec 13 hospital features and a Judge/Mentor failure-mode lens.
+- **Updated Interactive Decks:** Updated `deck/finale-interactive.html` and `deck/learn-and-pitch-guide.html` with the Dec 13 hospital features, official business model economics, and a Judge/Mentor failure-mode lens.
 
 ## 13 Dec 2026: real doctor's feedback (4 changes)
 Feedback from a practising doctor after using the live app, and what changed:

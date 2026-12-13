@@ -243,38 +243,38 @@
   </section>
 
   <!-- SLIDE 2: PROBLEM, MARKET & INTERACTIVE ROI CALCULATOR -->
-  <section class="slide" data-note="Highlight two hard facts: 34% medication transition error burden in India and 61% of postpartum infection deaths occurring on days 8–42 at home. Move the sliders to prove ₹1,300 Cr TAM and sub-₹26 patient economics.">
+  <section class="slide" data-note="Highlight two hard facts: ~34% transition medication error burden and 61% of postpartum infection deaths at home (days 8-42). Never claim phone follow-up cuts 30-day readmissions (RCTs disprove it); claim measurable nurse minutes saved, ₹30 vs ₹50+ cost, and IRDAI 3-hour cashless / NABH compliance.">
     <div class="kicker">Problem &amp; Market Opportunity · Jury Criterion 25%</div>
-    <h2>6.5 crore families go home every year with an English PDF nobody explains.</h2>
+    <h2>~2.3–4 Cr private discharges a year go home with English sheets nobody explains.</h2>
     <p class="sub">
-      In Indian hospitals, median transition medication errors hit <strong>~34%</strong>, while <strong>61%</strong> of postpartum infection deaths happen at home on days 8–42. Standalone apps fail elderly patients; nurses lack time to phone everyone.
+      Indian transition medication errors hit <strong>~34%</strong>, while <strong>61%</strong> of postpartum infection deaths happen at home on days 8–42. Hospitals lose <strong>7–15 nurse-hours/day</strong> per 100 beds chasing paperwork and phone calls that cost <strong>₹50+ per patient</strong>.
     </p>
     <div class="grid-2">
       <div class="card">
-        <h3>Bottom-Up Indian TAM</h3>
+        <h3>Bottom-Up India Market (<code>BUSINESS_MODEL.md</code>)</h3>
         <div class="grid-2" style="margin-top:12px;">
-          <div><div class="stat-num">~4.0 Cr</div><p>Hospital stays/yr (NSS 75th: 28/1,000)</p></div>
-          <div><div class="stat-num">2.54 Cr</div><p>Births/yr (CRS 2024)</p></div>
+          <div><div class="stat-num">~20,000</div><p>30+ bed private hospitals (~11.9–14L beds)</p></div>
+          <div><div class="stat-num">38,466</div><p>PM-JAY hospitals (~40,000 admissions/day)</p></div>
         </div>
         <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);">
-          <div class="stat-num">₹1,300 Cr / yr</div>
-          <p>At ₹199 per discharged patient (~$2.25/episode) across private &amp; trust hospitals.</p>
+          <div class="stat-num">≈ ₹850 Cr / yr (~$95M)</div>
+          <p>Ceiling @ <strong>₹600/bed/mo</strong> (or <strong>₹120/discharge</strong> for PM-JAY). Target 5-yr (1–2%): <strong>₹10–17 Cr ARR</strong>.</p>
         </div>
       </div>
       <div class="card">
-        <h3>Interactive Hospital ROI &amp; Unit Economics</h3>
+        <h3>Interactive Hospital Economics &amp; Nurse Time Saved</h3>
         <label style="display:block;font-size:13px;font-weight:600;margin-top:8px;">
           Hospitals onboarded: <span id="roiHospVal" style="color:var(--brand)">5</span>
           <input type="range" id="roiHosp" min="1" max="100" value="5" />
         </label>
         <label style="display:block;font-size:13px;font-weight:600;margin-top:12px;">
-          Discharges / hospital / month: <span id="roiPatVal" style="color:var(--brand)">300</span>
-          <input type="range" id="roiPat" min="50" max="1000" step="50" value="300" />
+          Beds / hospital (@ ₹600/bed/mo): <span id="roiBedsVal" style="color:var(--brand)">100</span>
+          <input type="range" id="roiBeds" min="20" max="300" step="10" value="100" />
         </label>
         <div class="grid-3" style="margin-top:16px;">
-          <div><div class="stat-num" id="roiRev" style="font-size:24px;">₹2.99L</div><p>Monthly ARR (@ ₹199)</p></div>
-          <div><div class="stat-num" id="roiCost" style="font-size:24px;">₹15</div><p>Est. COGS / patient (cached TTS)</p></div>
-          <div><div class="stat-num" id="roiHrs" style="font-size:24px;">250 hrs</div><p>Nurse call hours saved/mo</p></div>
+          <div><div class="stat-num" id="roiRev" style="font-size:24px;">₹3.00L</div><p>Monthly Revenue (50–60% GM)</p></div>
+          <div><div class="stat-num" id="roiCost" style="font-size:24px;">₹21→₹30</div><p>Episode cost (vs ₹50+ calls)</p></div>
+          <div><div class="stat-num" id="roiHrs" style="font-size:24px;">1,500 hrs</div><p>Nurse hours saved/mo</p></div>
         </div>
       </div>
     </div>
@@ -397,9 +397,9 @@
         <thead>
           <tr>
             <th>Capability</th>
-            <th>Voice Writers (Healthixio / DischargeX)</th>
-            <th>Recovery Apps (SeamlessMD)</th>
-            <th>Follow-Up Bots (Prodoc / Memora)</th>
+            <th>Scribes (Eka Care / Augnito)</th>
+            <th>US Suites (Memora / Heidi)</th>
+            <th>Bots (Mykare / Yellow / Aakhyan)</th>
             <th style="color:var(--brand);">Discharge-Saathi</th>
           </tr>
         </thead>
@@ -415,7 +415,7 @@
     <div class="grid-3">
       <div class="card"><h3>Moat 1 · Workflow Lock-In</h3><p>Doctors already dictate once; nurses get pre-triaged red cards instead of 74% alert spam.</p></div>
       <div class="card"><h3>Moat 2 · Liability Boundary</h3><p>AI never prescribes or diagnoses; deterministic code + clinician-signed JSON rulebooks make every call auditable.</p></div>
-      <div class="card"><h3>Moat 3 · India-First Cost</h3><p>~₹15–26 per patient full recovery episode (vs expensive US SaaS or manual nurse calling).</p></div>
+      <div class="card"><h3>Moat 3 · India-First Cost</h3><p><strong>≈ ₹21 pre-GST (≈ ₹30 all-in)</strong> for a 14-day recovery episode (~40% cheaper than ₹50+ manual nurse calls; a 20-bed nursing home pays just ₹12k/mo).</p></div>
     </div>
   </section>
 
@@ -439,24 +439,24 @@
   </section>
 
   <!-- SLIDE 9: ROLLOUT & THE ASK -->
-  <section class="slide" data-dark="1" data-note="Close strong and concrete: 1 Bengaluru hospital, 100 patients, 30 days, plus instant live demo readiness.">
+  <section class="slide" data-dark="1" data-note="Be intellectually honest with VCs: phone follow-up alone doesn't prove 30-day readmission drops in RCTs. Our pilots measure nurse minutes saved, completion rates, red-alert response speed, IRDAI 3-hr cashless speed, and cost per patient.">
     <div class="kicker">Rollout &amp; Go-to-Market</div>
-    <h1>One hospital, 100 patients, 30 days.<br /><span style="color:#5eead4">Let us prove readmissions drop.</span></h1>
+    <h1>3 paid pilots, 90 days.<br /><span style="color:#5eead4">Measure minutes, completion &amp; cost — honestly.</span></h1>
     <div class="grid-3" style="margin-top:28px;">
       <div class="card">
-        <div class="kicker">Month 1</div>
-        <h3>1 Bengaluru Hospital (Free)</h3>
-        <p>100 patients across Medicine, Surgery &amp; Maternity. Measure teach-back pass rate, nurse call time, and 15-day readmissions.</p>
-      </div>
-      <div class="card">
-        <div class="kicker">Month 3</div>
-        <h3>5 Private Hospitals · ₹199/discharge</h3>
-        <p>Expand with clinician-signed rulebooks across all 11 care types, I-PASS nursing handover, and WhatsApp utility templates.</p>
+        <div class="kicker">Months 1–3</div>
+        <h3>3 Paid Pilots (Maternity, Surgery, Fever)</h3>
+        <p>Track nurse minutes/report (target 7–15 nurse-hrs saved/day per 100 beds), follow-up completion %, red-alert response time, and physician rulebook sign-off.</p>
       </div>
       <div class="card">
         <div class="kicker">Month 6</div>
-        <h3>Hospital Chains &amp; PM-JAY Desks</h3>
-        <p>NABH discharge compliance + built-in Ayushman Bharat (14555) guidance reduces billing disputes &amp; post-op ER bounce-backs.</p>
+        <h3>50 Private Hospitals · ₹600/bed/mo</h3>
+        <p>Scale across 30+ bed nursing homes &amp; mid-sized hospitals (~₹2.7 Cr ARR @ ₹45k avg/mo, 50–60% GM) helping hit IRDAI 3-hr cashless &amp; NABH indicators.</p>
+      </div>
+      <div class="card">
+        <div class="kicker">Year 1–2</div>
+        <h3>PM-JAY via GeM · ₹120/discharge</h3>
+        <p>Sell to 38,466 PM-JAY hospitals via GeM Startup Runway + ABDM DHIS incentives. Realistic 5-year path (1–2% share): ₹10–17 Cr ARR.</p>
       </div>
     </div>
     <div class="card" style="margin-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
@@ -548,20 +548,19 @@ function setS1(l) {
 document.querySelectorAll("#s1Langs .tab").forEach((b) => (b.onclick = () => setS1(b.dataset.l)));
 setS1("en");
 
-// Slide 2 ROI Calculator
+// Slide 2 ROI Calculator (aligned with docs/BUSINESS_MODEL.md)
 function updateRoi() {
   const h = Number(document.getElementById("roiHosp").value);
-  const p = Number(document.getElementById("roiPat").value);
+  const beds = Number(document.getElementById("roiBeds").value);
   document.getElementById("roiHospVal").textContent = h;
-  document.getElementById("roiPatVal").textContent = p;
-  const total = h * p;
-  const revL = (total * 199) / 100000;
+  document.getElementById("roiBedsVal").textContent = beds;
+  const revL = (h * beds * 600) / 100000;
   document.getElementById("roiRev").textContent = revL >= 100 ? `₹${(revL / 100).toFixed(2)} Cr` : `₹${revL.toFixed(2)}L`;
-  document.getElementById("roiCost").textContent = total > 2000 ? "₹13" : "₹15";
-  document.getElementById("roiHrs").textContent = `${Math.round(total * (10 / 60))} hrs`;
+  document.getElementById("roiCost").textContent = "₹21→₹30";
+  document.getElementById("roiHrs").textContent = `${Math.round(h * beds * 3).toLocaleString()} hrs`;
 }
 document.getElementById("roiHosp").oninput = updateRoi;
-document.getElementById("roiPat").oninput = updateRoi;
+document.getElementById("roiBeds").oninput = updateRoi;
 updateRoi();
 
 // Slide 3 Voice Compare

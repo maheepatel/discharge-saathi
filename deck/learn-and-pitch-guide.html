@@ -216,7 +216,7 @@
       <div class="hero-pills">
         <span class="pill">1 · How it works (for beginners)</span>
         <span class="pill">2 · Interactive offline app representation</span>
-        <span class="pill">3 · Audience &amp; ₹1,300 Cr market math</span>
+        <span class="pill">3 · Audience &amp; ₹850 Cr market ceiling</span>
         <span class="pill">4 · Word-for-word 3-min emotional pitch</span>
         <span class="pill">5 · 14 Mentor &amp; VC Jury Q&amp;As</span>
         <span class="pill">6 · Where judges see cracks (Failure Audit)</span>
@@ -325,49 +325,47 @@
 
       <div class="grid-4">
         <div class="card">
-          <div class="big-stat">~4.0 Cr</div>
-          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">Hospitalisations/year in India (NSS 75th round: 28 per 1,000 people)</p>
+          <div class="big-stat">~20,000</div>
+          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">Private 30+ bed hospitals (of ~43,500 total) — our primary SaaS buyers</p>
         </div>
         <div class="card">
-          <div class="big-stat">2.54 Cr</div>
-          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">Births/year in India (CRS 2024 — every delivery is a discharge)</p>
+          <div class="big-stat">~11.9–14L</div>
+          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">Private hospital beds (~2.3–4 Cr discharges/yr) + 38,466 PM-JAY hospitals</p>
         </div>
         <div class="card">
-          <div class="big-stat">~6.5 Cr</div>
-          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;"><strong>Total discharges/year</strong> = ~13–19 Cr people reached (patient + 1–2 family caregivers!)</p>
+          <div class="big-stat">≈ ₹850 Cr</div>
+          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">Annual India ceiling @ <strong>₹600/bed/mo</strong> (or ₹276 Cr @ ₹120/discharge; 5-yr goal ₹10–17 Cr ARR)</p>
         </div>
         <div class="card">
-          <div class="big-stat">₹1,300 Cr</div>
-          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">Annual India TAM at <strong>₹199/discharge</strong> (~$2.25 per recovery episode)</p>
+          <div class="big-stat">₹21 → ₹30</div>
+          <p style="font-size:13.5px;color:var(--muted);margin-top:6px;">14-day episode cost (pre-GST → all-in) vs <strong>₹50+</strong> manual nurse phone calls</p>
         </div>
       </div>
 
       <div class="grid-2" style="margin-top:18px;">
         <div class="card">
-          <h3>Interactive Impact &amp; Revenue Calculator</h3>
+          <h3>Interactive Impact &amp; Revenue Calculator (Per <code>BUSINESS_MODEL.md</code>)</h3>
           <label style="display:block;font-size:13.5px;font-weight:600;margin-top:10px;">
-            Hospital Size (Monthly Discharges): <span id="mPatVal" style="color:var(--brand);">400 patients / mo</span>
-            <input type="range" id="mPat" min="100" max="2000" step="50" value="400" />
+            Hospital Size (Beds @ ₹600/bed/mo): <span id="mBedsVal" style="color:var(--brand);">100 beds</span>
+            <input type="range" id="mBeds" min="20" max="300" step="10" value="100" />
           </label>
           <label style="display:block;font-size:13.5px;font-weight:600;margin-top:14px;">
             Number of Hospitals: <span id="mHospVal" style="color:var(--brand);">5 hospitals</span>
             <input type="range" id="mHosp" min="1" max="100" step="1" value="5" />
           </label>
           <div class="grid-3" style="margin-top:18px;">
-            <div><div class="big-stat" id="mPeople" style="font-size:24px;">5,000</div><p style="font-size:12px;color:var(--muted);">Patients + caregivers covered / mo</p></div>
-            <div><div class="big-stat" id="mRev" style="font-size:24px;">₹3.98L</div><p style="font-size:12px;color:var(--muted);">Monthly Revenue (@ ₹199)</p></div>
-            <div><div class="big-stat" id="mMargin" style="font-size:24px;">~87%</div><p style="font-size:12px;color:var(--muted);">Gross Margin (COGS ₹15–26)</p></div>
+            <div><div class="big-stat" id="mHrs" style="font-size:24px;">1,500 hrs</div><p style="font-size:12px;color:var(--muted);">Nurse hours saved / mo</p></div>
+            <div><div class="big-stat" id="mRev" style="font-size:24px;">₹3.00L</div><p style="font-size:12px;color:var(--muted);">Monthly Revenue (@ ₹600/bed)</p></div>
+            <div><div class="big-stat" id="mMargin" style="font-size:24px;">50–60%</div><p style="font-size:12px;color:var(--muted);">Gross Margin (₹25–32k/100 beds)</p></div>
           </div>
         </div>
 
         <div class="card">
-          <h3>Who Uses It vs. Who Pays For It</h3>
+          <h3>Who Uses It vs. Who Pays For It (And What We Never Overclaim)</h3>
           <ul style="margin:10px 0 0 18px;font-size:14px;color:var(--muted);display:grid;gap:8px;">
-            <li><strong>End User 1 (Doctor):</strong> Dictates once via Wispr Flow — saves 3–5 mins per discharge.</li>
-            <li><strong>End User 2 (Ward Nurse):</strong> Approves &amp; calls only the ~13% flagged patients instead of calling 100% blindly.</li>
-            <li><strong>End User 3 (Patient + Caregiver):</strong> Zero app install; gets voice reminders, buttons &amp; OPD booking on WhatsApp.</li>
-            <li><strong>The Buyer (Hospital Management / Quality Lead / Chains):</strong> Pays ₹199/discharge for <strong>NABH compliance, higher OPD follow-up revenue, and fewer preventable readmissions / medico-legal complaints</strong>.</li>
-            <li><strong>Beachhead (Start Here):</strong> Mid-sized 50–200 bed private &amp; trust hospitals in Bengaluru/Tier-1+2 (dengue, fever, surgery, maternity).</li>
+            <li><strong>End Users:</strong> Doctor speaks once (Wispr/speech); Nurse uses 31 formats + TPR chart + calls only the ~13% flagged; Family uses QR → WhatsApp voice/photo/buttons.</li>
+            <li><strong>Buyer (Hospital Management):</strong> Pays <strong>₹600/bed/mo</strong> (20-bed nursing home = ₹12k/mo, cheaper than 1 nurse salary) or <strong>₹120/discharge</strong> (PM-JAY). Saves <strong>10–20 min/nurse-shift</strong> (7–15 hrs/day per 100 beds ≈ ₹3–6.6L/yr) &amp; aids <strong>IRDAI 3-hr cashless / NABH</strong>.</li>
+            <li><strong>Intellectual Honesty:</strong> We do <em>not</em> claim phone follow-up cuts 30-day readmissions (Boggan 2025 / Penn RCT). We claim measurable nurse minutes, cost (₹30 vs ₹50+), and catch speed.</li>
           </ul>
         </div>
       </div>
@@ -425,7 +423,7 @@
       <div class="beat">
         <div class="beat-head"><strong>Beat 5 · Market, Economics &amp; The Ask</strong><span class="chip brand">2:30 – 3:00</span></div>
         <div class="beat-say">
-          "6.5 crore discharges at ₹199 per patient is a ₹1,300 crore Indian market, with a full recovery episode costing us only ₹15–26 in Sarvam voice, AI, and WhatsApp — over 85% gross margin. Our rollout: one Bengaluru hospital, 100 patients, 30 days, proving readmissions drop. We are Discharge-Saathi — making every Indian family understand their way back to health."
+          "Across 20,000 30+ bed private hospitals in India, ₹600 per bed per month is an ~₹850 crore annual market — and our full 14-day recovery episode costs ~₹21 pre-GST or ~₹30 all-in versus ₹50+ for manual nurse phone calls, leaving a 50–60% gross margin while saving 7–15 nurse-hours a day per 100 beds. Even a 20-bed nursing home pays ₹12,000/month — less than one nurse's salary. Our next step: 3 paid pilots across maternity, surgery, and fever wards to measure nurse minutes saved, completion rate, and alert speed. We are Discharge-Saathi."
         </div>
       </div>
     </section>
@@ -468,7 +466,7 @@
         <div class="card">
           <h3>Round 2 · Jury Scoring (100 pts)</h3>
           <ul style="margin:10px 0 0 18px;font-size:14px;color:var(--muted);display:grid;gap:8px;">
-            <li><strong>Problem &amp; Market (25%):</strong> 6.5 Cr discharges/yr, ~13–19 Cr people touched, 34% transition error rate, ₹1,300 Cr TAM at ₹199/discharge.</li>
+            <li><strong>Problem &amp; Market (25%):</strong> ~20,000 private 30+ bed hospitals (~11.9–14L beds, ₹850 Cr ceiling @ ₹600/bed/mo) + 38,466 PM-JAY hospitals (₹120/discharge), saving 7–15 nurse-hrs/day per 100 beds + IRDAI 3-hr cashless compliance.</li>
             <li><strong>Competitive Edge &amp; Moat (25%):</strong> Only tool combining Wispr intake + deterministic Med-Rec Guard + WhatsApp dose buttons + OPD voice booking + clinician-code triage.</li>
             <li><strong>Tech Depth &amp; Relevance (25%):</strong> Zero-hallucination clinical safety boundary, Aadhaar stripping, per-hospital RLS, alert-budget engineering (74% → 13%).</li>
             <li><strong>Risks &amp; Challenges (25%):</strong> Honest vendor fallbacks, explicit <code>DRAFT</code> tags on unsigned rulebooks, WhatsApp 24h template + SMS fallback, STOP opt-out, no-PHI logging.</li>
@@ -751,20 +749,19 @@ function setSimStep(n) { simStep = n; renderSim(); }
 document.querySelectorAll("#simSteps .btn").forEach((b) => (b.onclick = () => setSimStep(Number(b.dataset.step))));
 renderSim();
 
-// 3. Audience Calculator
+// 3. Audience & Nurse Time Calculator (aligned with docs/BUSINESS_MODEL.md)
 function calcAudience() {
-  const pat = Number(document.getElementById("mPat").value);
+  const beds = Number(document.getElementById("mBeds").value);
   const hosp = Number(document.getElementById("mHosp").value);
-  document.getElementById("mPatVal").textContent = `${pat} patients / mo`;
+  document.getElementById("mBedsVal").textContent = `${beds} beds`;
   document.getElementById("mHospVal").textContent = `${hosp} hospital${hosp === 1 ? "" : "s"}`;
-  const total = pat * hosp;
-  document.getElementById("mPeople").textContent = (total * 2.5).toLocaleString();
-  const revL = (total * 199) / 100000;
+  const hrs = Math.round(beds * hosp * 3);
+  document.getElementById("mHrs").textContent = `${hrs.toLocaleString()} hrs`;
+  const revL = (beds * hosp * 600) / 100000;
   document.getElementById("mRev").textContent = revL >= 100 ? `₹${(revL / 100).toFixed(2)} Cr` : `₹${revL.toFixed(2)}L`;
-  const cogs = total > 2000 ? 15 : 22;
-  document.getElementById("mMargin").textContent = `${Math.round(((199 - cogs) / 199) * 100)}%`;
+  document.getElementById("mMargin").textContent = "50–60%";
 }
-document.getElementById("mPat").oninput = calcAudience;
+document.getElementById("mBeds").oninput = calcAudience;
 document.getElementById("mHosp").oninput = calcAudience;
 calcAudience();
 
@@ -810,10 +807,10 @@ const QA_DATA = [
     ans: "Because doctors ALREADY speak discharge instructions out loud to residents or nurses. Dictating once into an auto-focused box takes ~15 seconds and ends with 'create draft' — zero clicking, zero dropdowns. And if the doctor refuses to dictate, the nurse simply snaps a phone photo of the printed/handwritten summary (Sarvam Vision OCR) or uploads the ward's daily Excel list.",
     proof: "app/(staff)/intake/intake-form.tsx · lib/ocr/sarvam-vision.ts · /api/intake/excel",
     avoid: "Don't force doctors into one workflow. Emphasize Voice-first + Photo/Excel zero-friction backup." },
-  { cat: "biz", q: "Why won't Practo, Eka Care, or the hospital's existing EMR/HIS copy this?",
-    ans: "EMRs are built for billing and doctors sitting at desktops — they stop at PDF export. Consumer apps fail in follow-up because discharged elderly patients won't download or navigate an app. Our moat is owning the last-mile clinical safety bridge: Wispr 1-shot intake + Med-Rec Guard + WhatsApp 4-language voice/buttons + alert-budgeted nurse triage, deployable beside ANY existing EMR in 1 day with zero HIS integration needed.",
-    proof: "Works alongside existing EMR via Photo/PDF/Excel/Dictation",
-    avoid: "Don't bash EMRs; position as the lightweight last-mile layer EMRs don't build well." },
+  { cat: "biz", q: "Why won't Eka Care, Augnito, Mykare.ai, or hospital EMRs copy this?",
+    ans: "Competitors own only one piece: Eka Care, Augnito, and HealthPlix are doctor-side OPD scribes (₹1,700–3,000/doctor/mo) — nothing reaches the patient. Mykare.ai and Yellow.ai run generic bots without discharge clinical governance. Lupin LYFE and Aakhyan are single-specialty (cardiac/oncology). We close the entire loop: 15-sec doctor dictation -> Med-Rec Guard -> nurse TPR/I-PASS handover -> 4-language WhatsApp voice/photo/buttons -> rule-based escalation beside any EMR on Day 1.",
+    proof: "docs/BUSINESS_MODEL.md §4–5 · Photo/PDF/Excel/Dictation",
+    avoid: "Don't bash EMRs; position as the lightweight last-mile clinical safety bridge EMRs don't build." },
   { cat: "risk", q: "Wait — won't nurses get overwhelmed by alerts (Alert Fatigue)?",
     ans: "Great catch — that's the #1 killer of remote monitoring tools! Initially, simulated check-ins flagged ~74% of replies. We solved that directly by re-tiering our rulebooks with time-aware (`minDay`, e.g., pain ≥4 only flagged after day 7) and trend-aware (`prev: true`, fever two check-ins in a row) rules, cutting alert noise from 74% down to ~13–14% so nurses call only true priorities.",
     proof: "content/rules/c-section.json · lib/triage/rules-engine.ts (minDay & prev)",
@@ -822,10 +819,10 @@ const QA_DATA = [
     ans: "Three layers: First, `stripAadhaar()` strips 12-digit Aadhaar numbers before storage or LLM calls, and logs strictly drop PHI keys. Second, Supabase enforces per-hospital Row-Level Security in Mumbai so Hospital A never sees Hospital B, and QR cards have NO patient name on paper. Third, patients opt in explicitly by scanning the QR (`START <code>`) and can send `STOP` in any of the 4 languages anytime.",
     proof: "lib/intake/sanitize.ts · lib/log.ts · lib/agent/conversation.ts (STOP)",
     avoid: "Don't confuse HIPAA with India's DPDP Act 2023." },
-  { cat: "biz", q: "What are your exact unit economics? Won't voice AI + WhatsApp kill your margins at ₹199?",
-    ans: "We audited every API call across a full multi-week recovery episode: ~₹0.84 OpenAI, ~₹17 Sarvam TTS/STT/Translate, ~₹7.50 WhatsApp = ~₹26 worst-case today, and ~₹13–15 once fixed template audio is cached per language. At ₹199 per discharge, that is an 85%+ gross margin even before enterprise SaaS retainers.",
-    proof: "docs/AUDIT.md §4 (Cost model counted directly from code)",
-    avoid: "Never guess 'a few paise.' Quote ₹26 now → ₹15 cached → ₹199 price." },
+  { cat: "biz", q: "What are your exact unit economics? Won't voice AI + WhatsApp kill your margins?",
+    ans: "We audited every line in docs/BUSINESS_MODEL.md across a 14-day episode: ₹0.81 plan extraction + ₹1.60 translate + ₹10.00 Bulbul TTS + ₹1.25 Saaras STT + ₹0.75 answer read + ₹4.60 WhatsApp utility + ₹0.50 SMS + ₹1.20 nurse drafts = ~₹21 before GST, or ~₹30 all-in (with 18% GST + 20% retry buffer) — 40% cheaper than ₹50+ manual nurse calls. At ₹600/bed/mo (₹60k/mo for 100 beds vs ₹25–32k cost to serve), gross margin is 50–60%.",
+    proof: "docs/BUSINESS_MODEL.md §1–2 (verified against OpenAI, Sarvam & Meta India rates)",
+    avoid: "Never guess margins or claim 87%. Quote ₹21 pre-GST / ₹30 all-in and 50–60% GM." },
   { cat: "biz", q: "What about shared family phones in rural/Tier-2 India?",
     ans: "That's actually why WhatsApp + QR works so well! Multiple caregivers (e.g., son and daughter) can link to the patient via QR, one phone receives at most one reminder per run (no spam), the discharge card has no patient name on paper, and plain-language voice notes mean whoever holds the phone can simply play the audio to the elder.",
     proof: "patient_contacts table · recipients() deduplication",
@@ -838,10 +835,10 @@ const QA_DATA = [
     ans: "Every staff page and API checks authentication and hospital role on the server (deny by default). On WhatsApp, strangers who message our number get a generic message with zero data. Join codes are 8-character cryptographic hashes with expiration, and reprinting a card automatically voids the old code.",
     proof: "lib/http/require-staff.ts · lib/stubs/part-b.ts · proxy.ts",
     avoid: "Don't say 'we hide buttons in the UI.' Mention server-side enforcement + RLS." },
-  { cat: "biz", q: "How do you get your first 10 hospitals to adopt this without months of hospital IT integration?",
-    ans: "Zero IT integration needed on Day 1! Because we take voice dictation, phone photos of existing paper summaries, or a daily CSV/Excel export, a hospital ward can go live in 30 minutes with just a browser and a WhatsApp number. Our Month 1 wedge is 1 Bengaluru hospital, 100 patients free for 30 days, proving lower readmissions and nurse hours saved — then converting at ₹199/discharge.",
-    proof: "Zero-EMR onboarding via Dictation / Photo / Excel",
-    avoid: "Don't promise HL7/FHIR/ABDM integrations as required for Day 1 launch." },
+  { cat: "biz", q: "How do you get your first hospitals and what ROI do you prove (since RCTs question readmission claims)?",
+    ans: "Zero HIS integration needed on Day 1: wards onboard in 30 minutes via voice dictation, photo OCR, or Excel. And we never overclaim '30-day readmission drops' — Boggan 2025 & Penn RCTs show phone/text alone doesn't prove that. Instead we count hard operational ROI: 10–20 min saved per nurse shift (7–15 nurse-hrs/day per 100 beds ≈ ₹3–6.6L/yr), ~₹30 follow-ups vs ₹50+ calls, and faster discharge summaries for IRDAI 3-hr cashless & NABH audits. Our GTM: 3 paid 3-month pilots (maternity, surgery, fever), then GeM Startup Runway for PM-JAY.",
+    proof: "docs/BUSINESS_MODEL.md §6–8 · GeM Startup Runway & ABDM DHIS",
+    avoid: "Never promise 'we cut 30-day readmissions by X%.' Quote nurse minutes, IRDAI 3-hr speed, and ₹30 vs ₹50+ cost!" },
 ];
 
 let qaCat = "all";
