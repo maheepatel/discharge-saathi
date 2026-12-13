@@ -24,6 +24,46 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: Dr. Nair's clinical QA fixes + emergency calls
+Reviewed against today's code first. Already fixed before this review: the async webhook with deduplication, reminders at three times of day, the 5-minute escalate endpoint, and the penicillin-allergy check.
+1. **Check-in days by illness** (`lib/checkins/plan-schedule.ts`):
+
+   | Illness | Days |
+   |---|---|
+   | Dengue | 1, 2, 3, 5, 7 |
+   | Fracture | 1, 2, 3, 6, 9, 14 |
+   | Surgery and C-section | 1, 3, 6, 9, 12, 15 |
+   | Pregnancy | 1, 3, 7, 14 |
+   | Heart and diabetes | 2, 5, 9, 14 |
+   | Gastro | 1, 2, 4 |
+   | Short fevers | Course end + 1 and + 4 |
+
+   README, PRD and screens now agree.
+2. **Follow-up plan tab** on the patient page:
+   - every check-in day with its date and the questions in the family's language and in English;
+   - status (sent, answered with its level, due today, not sent);
+   - **Send day N** buttons;
+   - the daily tablet reminder times (8 am, 1 pm, 8 pm).
+3. **Emergency calls** (`lib/channels/voice-call.ts`, `lib/flags/call-ladder.ts`, `/api/voice/ack`):
+   - On a red flag the family gets WhatsApp + SMS in their language (nurse will call; 108 for breathing trouble, fainting or heavy bleeding).
+   - A Twilio phone call rings the on-call nurse at 10 min and the doctor at 20 min.
+   - Pressing 1 acknowledges the alert (signed flag token) and stops further calls.
+   - Dashboard chips show "Nurse rung", "Doctor rung" and "Answered alert call".
+   - Migration 0013. Setup in `docs/ALERTS_SETUP.md`.
+4. **Emergency words:** Kannada in both scripts (ede novu, tumba rakta, usiru kattu, prajne tappi…). Negation handling: "behosh nahi hua", "no chest pain" and "ede novu illa" are no longer red, while "behosh ho gayi, nahi uth rahi" stays red.
+5. **Indian formulary** (`lib/text/formulary.ts`, about 60 brands to salts):
+   - same salt twice (Dolo + Combiflam);
+   - two NSAIDs together;
+   - an NSAID or aspirin with dengue, kidney disease or pregnancy;
+   - an antibiotic, steroid or antimalarial with no days;
+   - thyroxine in mg instead of mcg;
+   - allergy checks now see salts (Moxikind-CV → amoxicillin).
+
+   All of these must be confirmed before approval. A pharmacist must review the table.
+6. **Silent patient:** a dengue, surgery, C-section, pregnancy or fracture patient who doesn't answer an early (day 1-3) check-in for 24 h gets an amber card on the dashboard.
+7. **Voice end-words:** "done", "bas" and "ho gaya" submit only as a sentence of their own. Every voice submit waits 2 s with a Cancel.
+- Tests: 510 passing (formulary, negation, call ladder, silent patient, end-words, TwiML).
+
 ## 13 Dec 2026: business model doc
 - `docs/BUSINESS_MODEL.md`: running cost (≈ ₹21 per patient before GST, ≈ ₹30 all-in; ≈ ₹0 fixed today, ≈ ₹4–5k a month once Vercel Pro and Supabase Pro are needed), pricing (₹600 a bed a month or ₹120 a discharge, ≈ 50–60% gross margin), India market (≈ ₹850 crore ceiling), competitors and how they charge, savings for hospitals and families, best-fit sectors.
 - Listed removable files for the owner to approve (not deleted yet).

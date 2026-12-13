@@ -16,7 +16,7 @@ const FIELDS: { key: keyof Form; label: string; hint?: string }[] = [
   { key: "name", label: "Hospital or clinic name" },
   { key: "city", label: "City" },
   { key: "address", label: "Address" },
-  { key: "wardPhoneE164", label: "Ward phone (gets red alerts by SMS)", hint: "+91 and 10 digits, no spaces" },
+  { key: "wardPhoneE164", label: "Ward phone (gets red alerts by SMS and a phone call)", hint: "+91 and 10 digits, no spaces" },
   { key: "whatsappE164", label: "WhatsApp number on QR cards", hint: "The number families message. +91 and 10 digits" },
 ];
 

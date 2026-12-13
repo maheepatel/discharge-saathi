@@ -31,6 +31,9 @@ export const FlagRowSchema = z.object({
   called_at: z.string().nullable(),
   escalated_at: z.string().nullable(),
   called_by: z.string().nullable().optional(),
+  call_stage: z.number().int().optional(),
+  acknowledged_at: z.string().nullable().optional(),
+  acknowledged_via: z.string().nullable().optional(),
   evidence: z
     .object({ transcriptExcerpt: z.string().max(200).optional(), reasons: z.array(z.string()).optional(), photoPath: z.string().optional() })
     .catch({})

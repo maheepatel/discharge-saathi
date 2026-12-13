@@ -10,7 +10,7 @@ import { CARE_LABEL, careQuestionsEn, careTypeOf, RULEBOOKS } from "@/lib/agent/
 import { getHospital } from "@/lib/db/hospital";
 import { doseCode } from "@/lib/text/dose-code";
 import { doseSlots } from "@/lib/text/patient-dose";
-import { allergyWarnings, doseWarnings } from "@/lib/text/dose-guard";
+import { planSafetyWarnings } from "@/lib/text/formulary";
 import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { maskPhone } from "@/lib/text/normalize";
 import { PlanEditor } from "./plan-editor";
@@ -37,7 +37,7 @@ export default async function ConfirmPage({ params }: { params: Promise<{ patien
   const unsure = new Set(fields.uncertain);
   const checkAll = unsure.has("all");
   // Dose-guard: code checks each dose against usual adult ranges (10x slips, mg/g mix-ups).
-  const doseIssues = draft.approved ? [] : [...allergyWarnings(fields.medicines, fields.allergies), ...doseWarnings(fields.medicines)];
+  const doseIssues = draft.approved ? [] : planSafetyWarnings(fields, rawText);
   const noReminder = fields.medicines.filter((m) => !doseSlots(m.frequency) && doseCode(m.frequency).code !== "SOS").map((m) => m.name);
   const doseRows = new Set(doseIssues.map((w) => `medicines.${w.index}`));
   const flagged = (key: string) => checkAll || doseRows.has(key) || [...unsure].some((u) => u === key || u.startsWith(`${key}.`));

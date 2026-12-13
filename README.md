@@ -114,7 +114,7 @@ sequenceDiagram
   Fam->>App: Scans QR → "START code" → taps Send
   App-->>Fam: Welcome + medicine table + voice check-in
   loop Every day at 09:00
-    App-->>Fam: Medicines today · check-in on day 3, 6, 9, 12, 15 · doctor-visit reminder
+    App-->>Fam: Medicines today · check-ins on the illness's days · doctor-visit reminder
   end
   Fam->>App: Replies by voice ("fever since yesterday…")
   App->>App: Speech-to-text → answers → signed rules decide red / amber / green
@@ -198,7 +198,7 @@ Real-mode setup (database, Google sign-in, staff logins, WhatsApp): see [docs/GO
 2. **AI fills a strict schema**, and code re-checks it: real dates, bounded lengths, Aadhaar numbers removed.
 3. **The nurse checks** a hospital-style summary (℞ table with 1-0-1 dosing) next to the original, then approves.
 4. **The family** gets voice notes in Hindi, Tamil, Kannada or English, and a printable card with a QR code to join on WhatsApp.
-5. **Check-ins on days 3, 6, 9, 12 and 15**, plus daily medicine reminders and a reminder the day before the doctor visit. Clinician-signed rules in code, never the AI, decide red, amber or green. The first signed rulebook covers post-surgery wound warning signs; dengue, fever and other rulebooks are next.
+5. **Check-ins on days set by the illness** (dengue days 1, 2, 3, 5, 7; fracture 1, 2, 3, 6, 9, 14; surgery and C-section 1, 3, 6, 9, 12, 15; short fevers the day after the course ends and 3 days later), plus daily medicine reminders and a reminder the day before the doctor visit. Clinician rules in code, never the AI, decide red, amber or green. All rulebooks are drafts until a doctor signs them.
 6. **The nurse dashboard** shows red first. A red case not called in 2 hours escalates.
 
 ## Safety model

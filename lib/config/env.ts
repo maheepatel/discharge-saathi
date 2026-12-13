@@ -54,6 +54,15 @@ const EnvSchema = z
     TWILIO_ACCOUNT_SID: optional,
     TWILIO_AUTH_TOKEN: optional,
     TWILIO_FROM_NUMBER: optional,
+    // Emergency phone calls (Twilio Voice). Caller ID for calls; defaults to TWILIO_FROM_NUMBER.
+    TWILIO_VOICE_FROM: optional,
+    // Red flag nobody acted on: call the on-call nurse after this many minutes, the doctor after the second.
+    ALERT_CALL_NURSE_AFTER_MIN: z.coerce.number().int().min(1).max(240).default(10),
+    ALERT_CALL_DOCTOR_AFTER_MIN: z.coerce.number().int().min(1).max(480).default(20),
+    // Demo mode only: a real phone that gets the ward SMS and calls (your own, for testing).
+    DEMO_ALERT_PHONE: optional,
+    // Public address of this app, for the "press 1" callback on alert calls. Vercel's own URL is used when unset.
+    APP_URL: optional,
     WHATSAPP_PHONE_NUMBER_ID: optional,
     WHATSAPP_APP_SECRET: optional,
     WHATSAPP_VERIFY_TOKEN: optional,

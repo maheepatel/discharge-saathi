@@ -26,7 +26,7 @@ Then **Deployments → Redeploy** so the values take effect.
 ## 4. Check
 - `https://<your-project>.vercel.app/api/health` returns `{"ok":true}`.
 - Sign in, then send "Hi" from a test phone.
-- The daily job (09:00 IST, `vercel.json`) sends due check-ins (day 3, 6, 9, 12, 15), today's medicines and the doctor-visit reminder. Run it once by hand:
+- The daily job (09:00 IST, `vercel.json`) sends due check-ins (each patient's own days), today's medicines and the doctor-visit reminder. Run it once by hand:
   ```powershell
   Invoke-RestMethod -Uri "https://<your-project>.vercel.app/api/cron/checkins" -Headers @{ Authorization = "Bearer <CRON_SECRET>" }
   ```

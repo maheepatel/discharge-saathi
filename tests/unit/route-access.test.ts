@@ -14,7 +14,7 @@ describe("routeAccess (login before anything)", () => {
     "%s is a staff-only API",
     (p) => expect(routeAccess(p)).toBe("staff-api"),
   );
-  it.each(["/api/whatsapp/webhook", "/api/family/abc/message", "/family/abc"])(
+  it.each(["/api/whatsapp/webhook", "/api/family/abc/message", "/family/abc", "/api/voice/ack"])(
     "%s checks its own signature or token",
     (p) => expect(routeAccess(p)).toBe("self-auth-api"),
   );

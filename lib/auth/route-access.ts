@@ -10,7 +10,7 @@ const PUBLIC_PREFIXES = ["/auth/", "/start/", "/_next/"]; // Google sign-in, fam
 // media/: the public demo video for the README (GitHub cannot play large repo videos).
 const PUBLIC_FILES = /^\/(icon\.svg|favicon\.ico|robots\.txt|sitemap\.xml|api\/health|media\/[a-z0-9-]+\.(mp4|jpg|png))$/;
 // APIs that prove identity themselves: Meta's signature (webhook), family link token, cron secret.
-const SELF_AUTH_API = ["/api/whatsapp/", "/api/family/", "/api/cron/"]; // cron: CRON_SECRET header
+const SELF_AUTH_API = ["/api/whatsapp/", "/api/family/", "/api/cron/", "/api/voice/"]; // cron: CRON_SECRET header; voice: signed flag token
 
 export function routeAccess(pathname: string): Access {
   const path = pathname.replace(/\/+$/, "") || "/";

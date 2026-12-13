@@ -14,7 +14,7 @@
 
 **One line:** a voice-first follow-up assistant that walks families through post-discharge recovery in Hindi and Tamil and alerts the ward nurse the moment something looks wrong.
 
-Discharge-Saathi turns a hospital discharge summary into a nurse-approved care plan. The family hears it as WhatsApp voice notes in Hindi, Tamil, Kannada or English, answers voice check-ins on days 3, 6, 9, 12 and 15, and gets warning signs flagged red, amber or green by rules the surgeon signed. Nurses see red cases first.
+Discharge-Saathi turns a hospital discharge summary into a nurse-approved care plan. The family hears it as WhatsApp voice notes in Hindi, Tamil, Kannada or English, answers voice check-ins on days set by the illness (dengue days 1, 2, 3, 5, 7; surgery days 1, 3, 6, 9, 12, 15), and gets warning signs flagged red, amber or green by rules the surgeon signed. Nurses see red cases first.
 
 We start with one procedure, the C-section, because it is common, has clear warning signs (fever, wound discharge, bleeding, pain) and a defined follow-up window.
 
@@ -152,7 +152,7 @@ flowchart LR
   B --> C{Nurse reviews<br/>side by side}
   C -- edits + Approve --> D[Home plan in<br/>Hindi / Tamil]
   D --> E[Voice note +<br/>teach-back]
-  E --> F[Check-ins<br/>day 3, 6, 9, 12, 15]
+  E --> F[Check-ins<br/>days set by illness]
   F --> G[Rules engine<br/>red / amber / green]
   G -- red --> H[Dashboard top row<br/>nurse calls]
   H -- no call in 2 h --> I[Escalate to<br/>ward phone]

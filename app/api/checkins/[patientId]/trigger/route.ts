@@ -9,7 +9,7 @@ import { startCheckin } from "@/lib/stubs/part-b";
 import { sendCheckinPrompt } from "@/lib/agent/whatsapp-agent";
 import { getHospital } from "@/lib/db/hospital";
 
-// Must match TIMING.checkinDays.
+// Any day 1-30; the patient's own days come from lib/checkins/plan-schedule.ts.
 const Body = z
   .object({
     day: z.number().int().min(1).max(MAX_CHECKIN_DAY),

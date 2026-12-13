@@ -9,6 +9,7 @@ import { overdueForEscalation, sortFlags } from "@/lib/flags/core";
 import { stripAadhaar } from "@/lib/intake/sanitize";
 import { log } from "@/lib/log";
 import { sendStaffAlert } from "@/lib/stubs/part-b";
+import { runCallLadder } from "@/lib/flags/call-ladder";
 
 // Flags: created from a triaged check-in, listed red-first on the dashboard,
 // marked Called by a nurse, escalated when a red one waits too long (T14).
@@ -28,12 +29,42 @@ export function redAlertText(patient: Pick<PatientRow, "display_name" | "dischar
   return `RED ALERT - ${first}, day ${day} after discharge: ${why}. Call the family now. Open the dashboard and press Mark called.`;
 }
 
+/** What the family gets on a red answer, by WhatsApp and SMS (SMS works with mobile data off). */
+export function familyRedText(lang: PatientRow["language"], wardPhone: string | null): string {
+  const ward = wardPhone ? ` ${wardPhone}` : "";
+  const t: Record<PatientRow["language"], string> = {
+    "hi-IN": `Discharge-Saathi: आपके जवाब में खतरे का संकेत है। नर्स कुछ मिनट में फ़ोन करेंगी।${ward ? ` वार्ड:${ward}।` : ""} साँस की तकलीफ़, बेहोशी या ज़्यादा खून हो तो अभी 108 पर फ़ोन करें या इमरजेंसी आएँ।`,
+    "ta-IN": `Discharge-Saathi: உங்கள் பதிலில் அபாய அறிகுறி உள்ளது. செவிலியர் சில நிமிடங்களில் அழைப்பார்.${ward ? ` வார்டு:${ward}.` : ""} மூச்சுத் திணறல், மயக்கம் அல்லது அதிக ரத்தம் இருந்தால் உடனே 108 அழைக்கவும் அல்லது அவசர சிகிச்சைக்கு வாருங்கள்.`,
+    "kn-IN": `Discharge-Saathi: ನಿಮ್ಮ ಉತ್ತರದಲ್ಲಿ ಅಪಾಯದ ಸೂಚನೆ ಇದೆ. ನರ್ಸ್ ಕೆಲವು ನಿಮಿಷಗಳಲ್ಲಿ ಕರೆ ಮಾಡುತ್ತಾರೆ.${ward ? ` ವಾರ್ಡ್:${ward}.` : ""} ಉಸಿರಾಟದ ತೊಂದರೆ, ಮೂರ್ಛೆ ಅಥವಾ ಹೆಚ್ಚು ರಕ್ತಸ್ರಾವವಿದ್ದರೆ ಈಗಲೇ 108ಕ್ಕೆ ಕರೆ ಮಾಡಿ ಅಥವಾ ತುರ್ತು ವಿಭಾಗಕ್ಕೆ ಬನ್ನಿ.`,
+    "en-IN": `Discharge-Saathi: your answer shows a danger sign. A nurse will call you in a few minutes.${ward ? ` Ward:${ward}.` : ""} If there is trouble breathing, fainting or heavy bleeding, call 108 now or come to emergency.`,
+  };
+  return t[lang];
+}
+
 async function alertNewRed(staff: StaffContext, patient: PatientRow, reasons: string[]): Promise<void> {
   const requestId = crypto.randomUUID();
   try {
     await sendStaffAlert(staff, redAlertText(patient, reasons), requestId);
   } catch (err) {
     log.error("red_alert_failed", { requestId, error: err instanceof Error ? err.name : "unknown" });
+  }
+  // The family too: what to do while they wait, in their language.
+  try {
+    const [{ recipients }, { sendText }, { sendSms }, { wardPhoneFor }] = await Promise.all([
+      import("@/lib/agent/whatsapp-agent"),
+      import("@/lib/channels/whatsapp"),
+      import("@/lib/channels/sms"),
+      import("@/lib/db/hospital"),
+    ]);
+    const text = familyRedText(patient.language, await wardPhoneFor(staff));
+    let sms = 0;
+    for (const phone of await recipients(patient)) {
+      await sendText(phone, `🔴 ${text}`, requestId);
+      if (await sendSms(phone, text, requestId)) sms += 1;
+    }
+    log.warn("family_red_alert", { requestId, sms });
+  } catch (err) {
+    log.error("family_red_alert_failed", { requestId, error: err instanceof Error ? err.name : "unknown" });
   }
 }
 
@@ -87,7 +118,7 @@ export async function listOpenFlagViews(staff: StaffContext): Promise<FlagView[]
   if (!supabase) throw new Error("Supabase is not configured");
   const { data, error } = await supabase
     .from("flags")
-    .select("id, patient_id, level, rule_ids, created_at, called_at, escalated_at, called_by, evidence, patients(display_name)")
+    .select("*, patients(display_name)")
     .is("called_at", null)
     .order("created_at", { ascending: true })
     .limit(200);
@@ -130,6 +161,7 @@ export async function markFlagCalled(staff: StaffContext, flagId: string): Promi
 
 /** Escalates overdue red flags for this hospital and alerts the ward. */
 export async function escalateOverdue(staff: StaffContext, requestId: string, now = Date.now()): Promise<number> {
+  await runCallLadder(requestId, now);
   const afterMs = env.DEMO_MODE ? TIMING.escalateAfterMsDemo : TIMING.escalateAfterMs;
   const open = await listOpenFlagViews(staff);
   const due = overdueForEscalation(open, now, afterMs);
@@ -169,6 +201,7 @@ const EscalationRow = z.object({
  * needs no browser. Uses the server-only admin client (no signed-in user).
  */
 export async function escalateAllOverdue(requestId: string, now = Date.now()): Promise<number> {
+  await runCallLadder(requestId, now);
   const afterMs = env.DEMO_MODE ? TIMING.escalateAfterMsDemo : TIMING.escalateAfterMs;
   if (env.DEMO_MODE) {
     const store = demoStore();

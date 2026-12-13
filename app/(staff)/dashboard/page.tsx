@@ -18,7 +18,10 @@ import { dueCheckinDay, type CheckinDay } from "@/lib/checkins/schedule";
 import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { sentCheckinDays } from "@/lib/db/checkins";
 import { approvedFieldsByPatient, listPatients } from "@/lib/db/queries";
-import { latestLevels } from "@/lib/db/history";
+import { latestLevels, sentCheckins } from "@/lib/db/history";
+import { careTypeOf } from "@/lib/agent/care";
+import { env } from "@/lib/config/env";
+import { SILENT_AFTER_MS, silentDay } from "@/lib/checkins/silent";
 import { listAppointments } from "@/lib/appointments/store";
 import { slotLabel } from "@/lib/appointments/slots";
 import { conditionLabel, dayAfterDischarge } from "@/lib/text/condition";
@@ -59,11 +62,12 @@ export default async function DashboardPage() {
   const [patients, flags] = await Promise.all([listPatients(staff), listOpenFlagViews(staff)]);
   const now = requestTime();
   const ids = patients.map((p) => p.id);
-  const [sent, planFields, levels, appointments] = await Promise.all([
+  const [sent, planFields, levels, appointments, sentRows] = await Promise.all([
     sentCheckinDays(staff, ids),
     approvedFieldsByPatient(staff, ids),
     latestLevels(staff, ids),
     listAppointments(staff.hospitalId, { fromIso: new Date(now - 2 * 3600_000).toISOString(), limit: 30 }),
+    sentCheckins(staff, ids),
   ]);
   const names = new Map(patients.map((p) => [p.id, p.display_name]));
   const upcoming = appointments.filter((a) => a.status === "booked" || a.status === "confirmed");
@@ -73,6 +77,13 @@ export default async function DashboardPage() {
   const healthOf = (id: string): Level | null => openLevel.get(id) ?? levels.get(id) ?? null;
   // Each patient's own check-in days, from their approved plan.
   const scheduleOf = (p: PatientRow) => scheduleFor(p.procedure, planFields.get(p.id) ?? null);
+  // High-risk families who didn't answer an early check-in for 24 h (2 min in demo).
+  const silentAfter = env.DEMO_MODE ? 2 * 60_000 : SILENT_AFTER_MS;
+  const flagged = new Set(flags.map((f) => f.patient_id));
+  const silent = patients
+    .filter((p) => (p.status === "approved" || p.status === "onboarded") && !flagged.has(p.id))
+    .map((p) => ({ p, day: silentDay(careTypeOf(p.procedure, planFields.get(p.id) ?? null), dayAfterDischarge(p.discharge_date, now), sentRows.get(p.id) ?? [], now, silentAfter) }))
+    .filter((x): x is { p: PatientRow; day: number } => x.day !== null);
   const red = flags.filter((f) => f.level === "red");
   const amber = flags.filter((f) => f.level === "amber");
   const drafts = patients.filter((p) => p.status === "draft");
@@ -110,6 +121,18 @@ export default async function DashboardPage() {
         }
       />
 
+
+      {silent.length ? (
+        <section aria-label="No reply" className="space-y-2">
+          {silent.map(({ p, day: d }) => (
+            <Link key={p.id} href={`/patients/${p.id}?tab=followup`} className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-flag/40 bg-amber-50 px-4 py-3 text-sm transition hover:-translate-y-px">
+              <Icon.Alert size={18} className="text-amber-flag" />
+              <span className="font-semibold">{p.display_name}: no reply to the day {d} check-in for {env.DEMO_MODE ? "2 minutes (demo)" : "24 hours"}.</span>
+              <span className="text-muted">{conditionLabel(p.procedure, planFields.get(p.id))} · high-risk days. Call the family.</span>
+            </Link>
+          ))}
+        </section>
+      ) : null}
 
       {flags.length ? (
         <section aria-labelledby="needs-you" className="space-y-3">
@@ -282,6 +305,7 @@ function FlagCard({ f, now }: { f: FlagView; now: number }) {
       <div className="flex flex-wrap items-center gap-2">
         <Chip tone={red ? "red" : "amber"}>{red ? "Red · call now" : "Amber · check"}</Chip>
         {f.escalated_at ? <Chip tone="red">Escalated</Chip> : null}
+        {f.acknowledged_at ? <Chip tone="amber">Answered alert call</Chip> : f.call_stage === 2 ? <Chip tone="red">Doctor rung</Chip> : f.call_stage === 1 ? <Chip tone="red">Nurse rung</Chip> : null}
         <span className="ml-auto text-xs text-muted tabular-nums">waiting {waited}</span>
       </div>
       <Link href={`/patients/${f.patient_id}`} className="mt-2 block text-lg font-bold hover:text-brand">

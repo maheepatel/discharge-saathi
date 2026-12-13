@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { voiceSubmitAt } from "@/lib/intake/voice-submit";
 import { WisprMic } from "./wispr-mic";
 import { checklistStatus } from "@/lib/intake/summary-checklist";
 import { Icon } from "@/app/components/icons";
@@ -26,7 +27,7 @@ const PHOTO_MAX_SIDE = 2000;
 
 type Method = "dictate" | "upload" | "excel";
 // Saying one of these at the end of the dictation submits it (hands-free).
-const VOICE_SUBMIT = /[\s,.]*(create (the )?draft|submit( it)?|save (it|the draft)|that'?s all|done|bas|ho gaya)[.!]?\s*$/i;
+const SUBMIT_DELAY_S = 2;
 type Patient = { displayName: string; phone: string; language: Language; dischargeDate: string };
 const autoRing = "border-brand/60 bg-teal-50/40";
 type ApiError = { error?: string; details?: { path: string; message: string }[]; missing?: string[] };
@@ -75,6 +76,18 @@ export function IntakeForm({ today, wispr }: { today: string; wispr: boolean }) 
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [voiceSeen, setVoiceSeen] = useState(false);
+  // Voice "create draft" waits 2 s with a Cancel, so a stray word never sends half a plan.
+  const [submitIn, setSubmitIn] = useState<number | null>(null);
+  useEffect(() => {
+    if (submitIn === null) return;
+    const t = setTimeout(() => {
+      if (submitIn <= 1) {
+        setSubmitIn(null);
+        formRef.current?.requestSubmit();
+      } else setSubmitIn(submitIn - 1);
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [submitIn]);
   const fileInput = useRef<HTMLInputElement>(null);
   const touched = useRef<Set<keyof Patient>>(new Set()); // edited by hand: never auto-filled again
   const ids = { text: useId(), file: useId() };
@@ -119,12 +132,13 @@ export function IntakeForm({ today, wispr }: { today: string; wispr: boolean }) 
   // Ending with "create draft" / "submit" / "done" / "bas" submits by itself.
   function acceptText(v: string) {
     if (v.length - text.length > 25) setVoiceSeen(true);
-    const cmd = VOICE_SUBMIT.exec(v);
-    if (cmd && v.length > 40) {
-      setText(v.slice(0, cmd.index).trimEnd());
-      setTimeout(() => formRef.current?.requestSubmit(), 50);
+    const at = voiceSubmitAt(v);
+    if (at !== null && v.length > 40) {
+      setText(v.slice(0, at).trimEnd());
+      setSubmitIn(SUBMIT_DELAY_S);
       return;
     }
+    if (submitIn !== null) setSubmitIn(null); // more speech: the doctor wasn't done
     setText(v);
   }
 
@@ -251,7 +265,7 @@ export function IntakeForm({ today, wispr }: { today: string; wispr: boolean }) 
             ) : null}
             <p className="rounded-xl bg-teal-50 px-4 py-3 text-sm text-ink ring-1 ring-inset ring-brand/20">
               🎙️ <b>{wispr ? "Speak with Wispr, or use the Wispr Flow app." : "Using Wispr Flow?"}</b> Say everything in one go: name, phone, language, discharge date, diagnosis, medicines, <b>long-term illnesses, allergies, food preference</b>, wound care, warning signs and follow-up. The checklist below ticks as you speak.
-              Then end with <b>“create draft”</b>, <b>“submit”</b>, <b>“done”</b> or <b>“bas”</b>: the form fills and submits by itself, no clicking.
+              Then end with <b>“create draft”</b> or <b>“submit”</b> (or a separate “Done.” / “Bas.”): it creates the draft after 2 seconds, with a Cancel.
             </p>
             <textarea
               ref={voiceBox}
@@ -275,6 +289,14 @@ export function IntakeForm({ today, wispr }: { today: string; wispr: boolean }) 
               )}
               placeholder="“Patient Asha K, WhatsApp 98765 43210, Hindi, discharged today. LSCS. Paracetamol 500 TDS five days…”"
             />
+            {submitIn !== null ? (
+              <div role="status" className="flex items-center justify-between gap-3 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white">
+                <span>Creating the draft in {submitIn} s…</span>
+                <button type="button" onClick={() => setSubmitIn(null)} className="rounded-lg bg-white/20 px-3 py-1 hover:bg-white/30">
+                  Cancel, keep speaking
+                </button>
+              </div>
+            ) : null}
             <SummaryChecklist text={text} />
             <HeardStrip patient={patient} heard={autoFilled} meds={meds} missing={missing} labels={LANGUAGE_INFO} />
             <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">

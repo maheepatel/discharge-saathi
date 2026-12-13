@@ -468,7 +468,7 @@ async function handleAppointmentTap(phone: string, startsAt: string, requestId: 
   log.info("appt_booked", { requestId, source: "whatsapp" });
 }
 
-/** Scheduled follow-up (day 3, 6, 9, 12, 15): voice + text check-in to the patient and linked family. Returns how many got it. */
+/** Scheduled follow-up (days from lib/checkins/plan-schedule.ts): voice + text check-in to the patient and linked family. Returns how many got it. */
 export async function sendCheckinPrompt(patient: PatientRow, day: number, hospitalName: string, requestId: string, skip?: Set<string>): Promise<number> {
   const lang = patient.language;
   const to = await recipients(patient, skip);

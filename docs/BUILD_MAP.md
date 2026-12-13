@@ -7,7 +7,7 @@ How Discharge-Saathi is put together: the parts, the files, the data, the order 
 1. Staff bring in a discharge plan in one of three ways: upload a PDF, Word file or photo; import the day's discharge list from Excel or CSV; or dictate it through Wispr Flow.
 2. Claude turns it into fixed fields. A nurse checks them next to the original and taps Approve.
 3. The family gets a voice note in Hindi or Tamil, then a teach-back question.
-4. Check-ins on days 3, 6, 9, 12 and 15 run from a button in the demo. The family replies by voice and photo.
+4. Check-ins on the illness's own days run from a button in the demo. The family replies by voice and photo.
 5. Plain code applies the surgeon's signed rules and marks the patient red, amber or green.
 6. The family can ask questions. Care questions are answered from the plan; money questions from the cited benefits table.
 7. The nurse dashboard lists red cases first. A red case nobody handles within 2 hours escalates.

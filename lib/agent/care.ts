@@ -167,3 +167,8 @@ export function askMessage(lang: Language, field: AnswerField): string {
 export function careQuestionsEn(care: CareType): string[] {
   return RULEBOOKS[care].required.map((f) => Q[f]["en-IN"].replace(/\*/g, ""));
 }
+
+/** For the staff timeline: this care type's questions in the family's language (plain, no WhatsApp stars). */
+export function careQuestions(care: CareType, lang: Language): string[] {
+  return RULEBOOKS[care].required.slice(0, 4).map((f) => question(lang, f).replace(/\*/g, ""));
+}

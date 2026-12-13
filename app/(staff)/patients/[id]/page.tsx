@@ -9,6 +9,7 @@ import { features } from "@/lib/config/env";
 import { LANGUAGE_INFO as LANGUAGE } from "@/lib/config/constants";
 import { scheduleFor } from "@/lib/checkins/plan-schedule";
 import { patientHistory, type PatientHistory } from "@/lib/db/history";
+import { saltsOf } from "@/lib/text/formulary";
 import { allergyWarnings } from "@/lib/text/dose-guard";
 import { conditionLabel, dayAfterDischarge } from "@/lib/text/condition";
 import { courseEndIso, friendlyDate, SLOTS } from "@/lib/text/medicine-chart";
@@ -26,6 +27,7 @@ import { listPatientFiles } from "@/lib/db/files";
 import { OutcomeCard } from "./outcome-card";
 import { buildFlowsheet } from "@/lib/nursing/flowsheet";
 import { FlowsheetView } from "../../nursing/flowsheet-view";
+import { FollowUpPlan } from "./followup-plan";
 
 export const metadata = { title: "Patient" };
 
@@ -40,6 +42,7 @@ const LEVEL_WORD: Record<string, string> = { green: "Doing well", amber: "Watch"
 
 const TABS = [
   { id: "overview", label: "Overview" },
+  { id: "followup", label: "Follow-up plan" },
   { id: "chart", label: "Nurse chart" },
   { id: "care", label: "Medicines and visits" },
   { id: "notes", label: "Notes and timeline" },
@@ -65,7 +68,7 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
   const lastDay = Math.max(14, schedule.at(-1) ?? 0, ...meds.map((m) => m.days ?? 0).filter((d) => d <= 60));
   const openRed = h.flags.some((f) => !f.called_at && f.level === "red");
   const stage = openRed ? { label: "Needs a call", index: Math.min(recoveryStage(day, lastDay).index, 3) } : recoveryStage(day, lastDay);
-  const clashes = fields ? allergyWarnings(fields.medicines, fields.allergies) : [];
+  const clashes = fields ? allergyWarnings(fields.medicines.map((m) => ({ ...m, name: `${m.name} ${saltsOf(m.name).join(" ")}` })), fields.allergies).map((c) => ({ ...c, name: fields.medicines[c.index]?.name ?? c.name })) : [];
   const openFlags = h.flags.filter((f) => !f.called_at);
   const sheet = buildFlowsheet(reports.map((r) => ({ id: r.id, templateId: r.template_id, author: r.author_name, fields: r.fields, scores: r.scores, warnings: r.warnings, createdAt: r.created_at })));
   const lastCol = sheet.columns.length - 1;
@@ -179,6 +182,20 @@ export default async function PatientPage({ params, searchParams }: { params: Pr
             outcome={outcome ? { label: OUTCOMES.find((o) => o.id === outcome.outcome)?.label ?? outcome.outcome, note: outcome.note, closedAt: outcome.closedAt } : null}
           />
         </div>
+      ) : null}
+
+      {tab === "followup" ? (
+        <FollowUpPlan
+          patientId={p.id}
+          procedure={p.procedure}
+          status={p.status}
+          language={p.language}
+          dischargeIso={p.discharge_date}
+          today={day}
+          schedule={schedule}
+          fields={fields}
+          checkins={h.checkins}
+        />
       ) : null}
 
       {tab === "chart" ? (
@@ -480,6 +497,7 @@ function timeline(h: PatientHistory): Event[] {
   for (const f of h.flags) {
     ev.push({ at: f.created_at, title: f.level === "red" ? "Red alert raised" : "Amber alert raised", detail: f.evidence?.reasons?.join("; "), tone: f.level });
     if (f.escalated_at) ev.push({ at: f.escalated_at, title: "Escalated: no call in time", tone: "red" });
+    if (f.acknowledged_at) ev.push({ at: f.acknowledged_at, title: "Alert call answered (pressed 1)", tone: "amber" });
     if (f.called_at) ev.push({ at: f.called_at, title: "Family called by staff", tone: "green" });
   }
   for (const d of h.doses) {

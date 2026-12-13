@@ -77,7 +77,7 @@ export async function patientHistory(staff: StaffContext, patientId: string): Pr
   const [plans, checkins, flags, doses, earlier] = await Promise.all([
     supabase.from("plans").select("fields, created_at, approved_at, source").eq("patient_id", patientId).order("created_at").limit(20),
     supabase.from("checkins").select("day, level, answers, created_at, completed_at").eq("patient_id", patientId).limit(20),
-    supabase.from("flags").select("id, patient_id, level, rule_ids, created_at, called_at, escalated_at, called_by, evidence").eq("patient_id", patientId).order("created_at").limit(50),
+    supabase.from("flags").select("*").eq("patient_id", patientId).order("created_at").limit(50),
     supabase.from("dose_reminders").select("*").eq("patient_id", patientId).order("dose_date", { ascending: false }).limit(300),
     supabase
       .from("patients")
@@ -117,6 +117,29 @@ export async function latestLevels(staff: StaffContext, patientIds: string[]): P
   }
   for (const r of [...rows].sort((a, b) => a.day - b.day)) {
     if (r.completed_at && (r.level === "green" || r.level === "amber" || r.level === "red")) out.set(r.patient_id, r.level);
+  }
+  return out;
+}
+
+/** Sent check-ins per patient with send and answer times (silent-patient card). */
+export async function sentCheckins(staff: StaffContext, patientIds: string[]): Promise<Map<string, { day: number; sentAt: string; completedAt: string | null }[]>> {
+  const out = new Map<string, { day: number; sentAt: string; completedAt: string | null }[]>();
+  if (!patientIds.length) return out;
+  let rows: Array<{ patient_id: string; day: number; created_at: string; completed_at?: string | null }>;
+  if (staff.mode === "demo") {
+    const ids = new Set(patientIds);
+    rows = demoStore().checkins.filter((c) => ids.has(c.patient_id));
+  } else {
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return out;
+    const { data, error } = await supabase.from("checkins").select("patient_id, day, created_at, completed_at").in("patient_id", patientIds.slice(0, 200)).lte("day", 4).limit(1000);
+    if (error) return out;
+    rows = data ?? [];
+  }
+  for (const r of rows) {
+    const list = out.get(r.patient_id) ?? [];
+    list.push({ day: r.day, sentAt: r.created_at, completedAt: r.completed_at ?? null });
+    out.set(r.patient_id, list);
   }
   return out;
 }

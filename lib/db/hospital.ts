@@ -34,7 +34,7 @@ const Row = z.object({
  * hospital id always comes from our own patient or staff row, never the caller.
  */
 export async function wardPhoneFor(staff: StaffContext): Promise<string | null> {
-  if (staff.mode === "demo") return "+919000000099";
+  if (staff.mode === "demo") return env.DEMO_ALERT_PHONE ?? "+919000000099";
   const admin = createSupabaseAdminClient();
   if (!admin) return null;
   const { data, error } = await admin.from("hospitals").select("ward_phone_e164").eq("id", staff.hospitalId).maybeSingle();

@@ -4,13 +4,13 @@ import { createSupabaseServerClient } from "@/lib/db/supabase-server";
 import type { StaffContext } from "@/lib/db/types";
 import { demoStore } from "@/lib/demo/store";
 import { PlanFieldsSchema } from "@/lib/ai/schemas";
-import { allergyWarnings, doseWarnings } from "@/lib/text/dose-guard";
+import { planSafetyWarnings } from "@/lib/text/formulary";
 
 /** Dose and allergy warnings on a stored plan (server-side copy of the review-page check). */
 export function planWarnings(fields: unknown): number {
   const f = PlanFieldsSchema.safeParse(fields);
   if (!f.success) return 0;
-  return allergyWarnings(f.data.medicines, f.data.allergies).length + doseWarnings(f.data.medicines).length;
+  return planSafetyWarnings(f.data).length;
 }
 
 // Approving locks the latest plan: approved_by + approved_at, patient → approved.

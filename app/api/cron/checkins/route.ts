@@ -13,7 +13,7 @@ import { withRoute } from "@/lib/http/errors";
 import { log } from "@/lib/log";
 
 // Daily follow-up job (run once a day, 09:00 IST via vercel.json):
-//  1) the check-in due today (day 3, 6, 9, 12, 15 after discharge), if not sent;
+//  1) the check-in due today (the patient's own days, lib/checkins/plan-schedule.ts), if not sent;
 //  2) the doctor-visit reminder, the day before and on the day.
 // Medicine reminders go at each dose time instead: /api/cron/reminders.
 // Auth: header "Authorization: Bearer <CRON_SECRET>" (Vercel Cron sends it).

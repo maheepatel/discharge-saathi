@@ -12,7 +12,7 @@ const STEPS = [
   { icon: Icon.Mic, title: "New discharge", text: "Speak the plan with Wispr Flow (or upload a PDF, photo or Excel). End with “create draft”." },
   { icon: Icon.CheckCircle, title: "Review & approve", text: "Check the ℞ table with 1-0-1 doses, edit if needed. Nothing reaches the family before this." },
   { icon: Icon.File, title: "Approve & print", text: "One click approves and prints the report with the WhatsApp QR on it. The family scans it and WhatsApp opens." },
-  { icon: Icon.Phone, title: "Follow-up", text: "Voice check-ins on days 3, 6, 9, 12, 15. Red answers appear here first: call, then Mark called." },
+  { icon: Icon.Phone, title: "Follow-up", text: "Voice check-ins on days set by the illness (daily early for dengue and fractures). Red answers appear here first: call, then Mark called." },
 ];
 
 const noop = () => () => {};
