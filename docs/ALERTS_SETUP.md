@@ -14,6 +14,22 @@ The minutes are `ALERT_CALL_NURSE_AFTER_MIN` and `ALERT_CALL_DOCTOR_AFTER_MIN`. 
 
 ---
 
+## Free SMS: your own Android phone (recommended, no payment)
+
+The app sends SMS through **SMS Gateway for Android**, a free open-source app (Apache-2.0, docs.sms-gate.app). It uses an Android phone with an Indian SIM. The SMS goes out from that SIM, so the SIM plan's free daily SMS is the only cost. Use a spare phone or your own.
+
+1. On the Android phone (Android 5+), open **github.com/capcom6/android-sms-gateway/releases** and download the latest `.apk` from the official repo only. Install it, allowing "install unknown apps" for your browser. If Play Protect warns you, read the warning before going on.
+2. Open the app. Allow SMS permission. Turn on **Cloud Server**, then tap **Start Service**. On the dialog, keep **Sign Up** and confirm.
+3. Once it says connected, the **Cloud Server** section shows a **username** and **password**. Put them in `.env.local` and in Vercel (Settings → Environment Variables), then redeploy:
+   ```
+   SMSGATE_USERNAME=...
+   SMSGATE_PASSWORD=...
+   ```
+4. Keep the phone on, with mobile data or Wi-Fi, and with battery optimisation off for the app (Android Settings → Apps → SMS Gateway → Battery → Unrestricted).
+5. `/status` shows "SMS fallback: Android phone gateway (free)".
+
+When these are set, the gateway is used instead of Twilio. Messages carry only a first name and the ward number, never the diagnosis, because they pass through the gateway's cloud. For production, the same app can point to a private server the hospital runs.
+
 ## 1. Twilio account (10 minutes)
 
 1. Sign up at **twilio.com/try-twilio**. Verify your email and your own phone. The trial comes with free credit.

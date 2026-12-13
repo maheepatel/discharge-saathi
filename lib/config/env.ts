@@ -50,7 +50,10 @@ const EnvSchema = z
     SUPABASE_SECRET_KEY: optional,
 
     WHATSAPP_ACCESS_TOKEN: optional,
-    // SMS fallback for emergencies (Twilio). Optional.
+    // Free SMS: SMS Gateway for Android (sms-gate.app) on the hospital's own phone. Preferred when set.
+    SMSGATE_USERNAME: optional,
+    SMSGATE_PASSWORD: optional,
+    // SMS fallback via Twilio (paid account). Optional.
     TWILIO_ACCOUNT_SID: optional,
     TWILIO_AUTH_TOKEN: optional,
     TWILIO_FROM_NUMBER: optional,

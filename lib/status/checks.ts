@@ -1,4 +1,5 @@
 import "server-only";
+import { smsProvider } from "@/lib/channels/sms";
 import { env } from "@/lib/config/env";
 import { SARVAM } from "@/lib/config/constants";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-server";
@@ -139,10 +140,10 @@ export async function runChecks(siteOrigin: string): Promise<Check[]> {
   }
 
   out.push({
-    name: "SMS fallback (Twilio)",
+    name: "SMS fallback",
     role: "Emergency alerts when WhatsApp fails",
-    ok: env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM_NUMBER ? true : null,
-    detail: env.TWILIO_ACCOUNT_SID ? "Configured" : "Not configured (optional)",
+    ok: smsProvider() ? true : null,
+    detail: smsProvider() === "smsgate" ? "Android phone gateway (free)" : smsProvider() === "twilio" ? "Twilio" : "Not configured (optional)",
   });
   out.push({
     name: "Daily reminders (cron)",

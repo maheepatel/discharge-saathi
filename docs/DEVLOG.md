@@ -24,6 +24,15 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: free SMS gateway, demo dictation
+- Twilio's Dec 2026 trial gives no number of its own and locks custom message text, so it can't send our alerts without payment.
+- Added a second SMS provider: **SMS Gateway for Android** (free, Apache-2.0). It sends from the hospital's own Android SIM through its cloud API (`/3rdparty/v1/messages`, Basic auth).
+  - It is picked when `SMSGATE_USERNAME` and `SMSGATE_PASSWORD` are set; Twilio is still supported.
+  - `/status` shows which provider is in use.
+  - Setup steps are in `docs/ALERTS_SETUP.md`.
+- Calls are still Twilio only and wait for a paid account.
+- `docs/DEMO_DICTATION.md`: one patient (Lakshmi Devi, dengue) with the doctor's dictation, a normal and a worrying nurse round, and the family WhatsApp script. A unit test checks that the nurse round fills the dengue form.
+
 ## 13 Dec 2026: free questions, nurse hand-off, reply in the family's language
 - **Reply in the language the family uses** (`lib/agent/reply-language.ts`):
   - Voice notes go to Sarvam with `language_code: "unknown"`, which detects the spoken language and returns `language_code` (`speechToTextDetect`, falling back to the saved language). Before this, Kannada spoken in a Hindi chat was transcribed and answered as Hindi.
