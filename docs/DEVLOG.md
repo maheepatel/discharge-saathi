@@ -24,6 +24,12 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: patient name now picked up from any dictation
+
+- Bug: on New discharge the Name field stayed empty unless the doctor said exactly "Patient name Xyz" with capital letters. Browser speech and Wispr often give lowercase text, and doctors say "Patient Ramesh Kumar, 45 year old…", "Discharge summary for Ramesh Kumar" or "patient name is lakshmi devi".
+- Fix (`lib/intake/patient-details.ts`, `findName`): names are found by the words around them, in any case: "name / patient name / name of patient", a title (Mrs, Smt, Shri, Kumari…), then softer cues ("patient", "summary for", "this is"), then a name opening the dictation before a phone number or age. The name stops at the next detail word (WhatsApp, age, years, male, discharged, diagnosis…) or a number, and is title-cased. Words like "was admitted", "medicines" or "family" are never taken as a name, and every cue match is tried, not just the first.
+- Tests: `tests/unit/dictated-name.test.ts` (15 phrasings plus 2 with no name). vitest 548 passed, tsc and eslint clean. Checked in the browser: a lowercase dictation filled "Ramesh Kumar" and the phone.
+
 ## 13 Dec 2026: read-back Stop button now stops
 
 - Bug: pressing Stop during the read-back kept reading the next lines. Stop set a flag and cleared it again 0 ms later, but Chrome reports the cancelled line late (or never, so the 2-8 s guard timer fires), and by then the flag was already off.

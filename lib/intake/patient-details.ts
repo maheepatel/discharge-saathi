@@ -51,13 +51,51 @@ const DATE_PHRASE =
   String.raw`(today|tomorrow|yesterday|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\.?(?:,?\s+\d{4})?)`;
 const DISCHARGE_DATE = new RegExp(String.raw`\bdischarg(?:e|ed|ing)\b(?:\s+(?:date|on|is|was|will be))*\s*[:\-]?\s*` + DATE_PHRASE, "i");
 
-const NAME_LABEL = /\b(?:patient(?:'s)?\s+name|name)\s*(?:is|:|-)?\s+([A-Z][A-Za-z.]*(?:\s+[A-Z][A-Za-z.]*){0,3})/;
-const NAME_TITLE = /\b(?:Mrs|Ms|Smt|Shrimati|Kumari|Mr)\.?\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]*\.?){0,2})/;
+// Dictation comes out in any case ("patient name lakshmi devi") and in many
+// phrasings, so names are found by the words around them, not by capitals.
+const W = String.raw`[\p{L}][\p{L}.'-]*`;
+const NAME_WORDS = String.raw`(${W}(?:\s+${W}){0,3})`;
+// Strongest first: an explicit "name", then a title, then softer cues.
+const NAME_CUES: RegExp[] = [
+  new RegExp(String.raw`\b(?:patient(?:'s)?\s+name|name\s+of\s+(?:the\s+)?patient|patient\s+is\s+named|name)\b\s*(?:is|was|:|-|,)?\s*` + NAME_WORDS, "giu"),
+  new RegExp(String.raw`\b(?:mrs|ms|smt|shrimati|kumari|mr|shri|baby\s+of)\b\.?\s+` + NAME_WORDS, "giu"),
+  new RegExp(String.raw`\b(?:summary|discharging|discharge\s+of|this\s+is|patient)\b\s*(?:for|of|is|:|-|,)?\s*` + NAME_WORDS, "giu"),
+];
+// Spoken the natural way: "Priya Sharma, 98765 43210" or "Ramesh Kumar, 45 year old".
+const NAME_LEAD = new RegExp(String.raw`^\s*${NAME_WORDS}\s*,(?=[^.]{0,40}?(?:\+91|\b[6-9]\d{4}|\b\d{1,3}\s*(?:years?|yrs?|year-old)|\b(?:male|female)\b))`, "u");
+// A name ends where the sentence moves on: a number, a detail or a clinical word.
+const NAME_END = /^(whatsapp|phone|mobile|number|contact|no|age|aged|years?|yrs?|old|year-old|male|female|man|woman|boy|girl|family|discharged?|discharging|admitted|diagnosis|diagnosed|with|from|for|after|and|speaks?|language|lscs|tab|tablet|was|is|has|had|on|today|in|at|who|the)$/i;
+// Words that can follow a cue but are never a name ("patient was admitted").
+const NOT_A_NAME = /^(a|an|the|is|was|has|had|came|presented|admitted|discharged?|summary|patient|doctor|post|tab|tablet|caesarean|cesarean|mother|baby|female|male|with|for|of|being|going|stable|fine|dengue|fever|malaria|now|here|my|our|your|his|her|their|this|that|name|details|number|whatsapp|medicines?|medications?|meds|drugs?|discharge|diagnosis|care|plan|treatment|advice|instructions|report|case|history|investigations?|condition|vitals)$/i;
 
-// Spoken the natural way: "Priya Sharma, 98765 43210, Hindi, …". Two to four
-// capitalised words opening the dictation, then a comma, with a phone soon after.
-const NAME_LEAD = /^\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,3})\s*,(?=[^.]{0,40}?(?:\+91|\b[6-9]\d{4}))/;
-const NOT_A_NAME = /\b(Post|Patient|Doctor|Discharge|Tab|Tablet|Caesarean|Cesarean|Mother|Baby)\b/;
+function titleCase(word: string): string {
+  return word.length <= 2 && word.endsWith(".") ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+}
+
+/** Cuts a candidate at the first word that ends a name; undefined if nothing name-like is left. */
+function cleanName(candidate: string | undefined): string | undefined {
+  if (!candidate) return undefined;
+  const words: string[] = [];
+  for (const raw of candidate.split(/\s+/)) {
+    const bare = raw.replace(/^[.'-]+|[.'-]+$/g, "");
+    if (!bare || NAME_END.test(bare) || /\d/.test(bare)) break;
+    words.push(bare.length === 1 && raw.endsWith(".") ? `${bare}.` : bare); // keep the dot of an initial: "Asha K."
+    if (/[.]$/.test(raw) && raw.length > 2) break; // "Kumar." ends the sentence
+  }
+  if (words.length === 0 || NOT_A_NAME.test(words[0]!)) return undefined;
+  const name = words.map(titleCase).join(" ");
+  return name.length >= 2 && name.length <= 80 ? name : undefined;
+}
+
+export function findName(text: string): string | undefined {
+  for (const cue of NAME_CUES) {
+    for (const m of text.matchAll(cue)) {
+      const name = cleanName(m[1]);
+      if (name) return name;
+    }
+  }
+  return cleanName(NAME_LEAD.exec(text)?.[1]);
+}
 
 const PHONE = /(?<![\d+])(?:\+91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/g;
 
@@ -68,15 +106,8 @@ export function extractPatientDetails(raw: string, today: string): PatientDetail
   const text = stripAadhaar(raw);
   const out: PatientDetails = {};
 
-  const lead = NAME_LEAD.exec(text)?.[1];
-  const name = NAME_LABEL.exec(text)?.[1] ?? NAME_TITLE.exec(text)?.[1] ?? (lead && !NOT_A_NAME.test(lead) ? lead : undefined);
-  if (name) {
-    const clean = name.replace(/[,\s]+$/, "").trim();
-    // A trailing word that is part of the sentence, not the name ("Asha K WhatsApp").
-    const stop = /\s+(WhatsApp|Phone|Mobile|Contact|Age|Aged|Family|Discharged?|LSCS|Tab)\b.*$/;
-    const finalName = clean.replace(stop, "").trim();
-    if (finalName.length >= 2 && finalName.length <= 80) out.displayName = finalName;
-  }
+  const name = findName(text);
+  if (name) out.displayName = name;
 
   for (const m of text.matchAll(PHONE)) {
     const phone = normalizeIndianPhone(m[0]);
