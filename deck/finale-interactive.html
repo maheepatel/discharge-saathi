@@ -438,7 +438,38 @@
     </div>
   </section>
 
-  <!-- SLIDE 9: ROLLOUT & THE ASK -->
+  <!-- SLIDE 9: LIVE CLINICIAN VALIDATION REEL -->
+  <section class="slide" data-dark="1" data-note="Play this 28s muted B-roll while narrating: 'Last night we walked a practising physician, Dr. G. Jayavardan, live through intake, QR cards, and nursing screens. He asked for a day-by-day TPR chart, diet/allergies, and illness questions — we shipped all 4 overnight.'">
+    <div class="kicker">Clinician Validation · Dec 12 Review → Dec 13 Overnight Iteration</div>
+    <h2>Reviewed live with a practising physician — <span style="color:#5eead4">all 4 requests shipped by morning.</span></h2>
+    <div class="grid-2" style="grid-template-columns:1.45fr 1fr;align-items:start;margin-top:16px;">
+      <div class="card" style="padding:12px;">
+        <video id="doctorReel" src="../public/media/doctor-feedback-reel.mp4" controls muted loop playsinline preload="metadata" style="width:100%;border-radius:10px;display:block;background:#020617;"></video>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;">
+          <span style="font-family:var(--mono);font-size:12px;color:#94a3b8;">28s · 1280×720 · Muted B-roll (narrate live)</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn" id="reelRestart" type="button">↺ Replay 0:00</button>
+            <button class="btn" id="reelSpeed" type="button">1× Speed</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <span class="badge brand">Dr. G. Jayavardan · Live Meet Review</span>
+        <h3 style="margin-top:10px;">What to say while it plays (15s)</h3>
+        <p style="margin-top:8px;font-size:14px;">
+          "Last night we walked a practising physician, Dr. G. Jayavardan, live through voice intake, our printed QR card, and 31 nursing formats."
+        </p>
+        <ul style="margin:10px 0 0 18px;font-size:13.5px;color:#cbd5e1;display:grid;gap:6px;">
+          <li><strong>Built Day-by-Day TPR Chart</strong> (vitals, I/O, NEWS2 + A4 landscape print)</li>
+          <li><strong>Added Diet + 8-Item Dictation Check</strong></li>
+          <li><strong>Added <code>QUESTIONS</code> / <code>REMINDER</code></strong> + Heart, Diabetes &amp; Gastro paths</li>
+          <li><strong>Calmer Ward UX</strong> verified across 474 tests</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 10: ROLLOUT & THE ASK -->
   <section class="slide" data-dark="1" data-note="Be intellectually honest with VCs: phone follow-up alone doesn't prove 30-day readmission drops in RCTs. Our pilots measure nurse minutes saved, completion rates, red-alert response speed, IRDAI 3-hr cashless speed, and cost per patient.">
     <div class="kicker">Rollout &amp; Go-to-Market</div>
     <h1>3 paid pilots, 90 days.<br /><span style="color:#5eead4">Measure minutes, completion &amp; cost — honestly.</span></h1>
@@ -475,7 +506,7 @@
 <footer class="bottombar">
   <div class="dots" id="dots"></div>
   <div style="display:flex;align-items:center;gap:8px;">
-    <span id="counter" style="font-family:var(--mono);font-size:12px;color:var(--muted);">1 / 9</span>
+    <span id="counter" style="font-family:var(--mono);font-size:12px;color:var(--muted);">1 / 10</span>
     <button class="btn" id="prevBtn">← Prev</button>
     <button class="btn primary" id="nextBtn">Next →</button>
   </div>
@@ -483,7 +514,7 @@
 
 <script>
 const SLIDES = [...document.querySelectorAll(".slide")];
-const TITLES = ["Cold Open", "Problem & TAM", "Voice Fit", "Build Depth", "Med-Rec Guard", "WhatsApp Sim", "Moat", "Risks", "GTM & Ask"];
+const TITLES = ["Cold Open", "Problem & TAM", "Voice Fit", "Build Depth", "Med-Rec Guard", "WhatsApp Sim", "Moat", "Risks", "Doctor Proof", "GTM & Ask"];
 let idx = 0;
 
 const dotsEl = document.getElementById("dots");
@@ -495,6 +526,7 @@ TITLES.forEach((t, i) => {
   dotsEl.appendChild(b);
 });
 
+const doctorReel = document.getElementById("doctorReel");
 function go(n) {
   idx = (n + SLIDES.length) % SLIDES.length;
   SLIDES.forEach((s, i) => s.classList.toggle("active", i === idx));
@@ -503,7 +535,21 @@ function go(n) {
   document.getElementById("counter").textContent = `${idx + 1} / ${SLIDES.length}`;
   document.getElementById("progress").style.width = `${((idx + 1) / SLIDES.length) * 100}%`;
   document.getElementById("notesBox").textContent = "Speaker Note: " + (SLIDES[idx].dataset.note || "");
+  if (doctorReel) {
+    if (SLIDES[idx].contains(doctorReel)) { doctorReel.play().catch(() => {}); }
+    else { doctorReel.pause(); }
+  }
 }
+document.getElementById("reelRestart")?.addEventListener("click", () => {
+  if (!doctorReel) return;
+  doctorReel.currentTime = 0;
+  doctorReel.play().catch(() => {});
+});
+document.getElementById("reelSpeed")?.addEventListener("click", (e) => {
+  if (!doctorReel) return;
+  doctorReel.playbackRate = doctorReel.playbackRate === 1 ? 1.5 : 1;
+  e.target.textContent = `${doctorReel.playbackRate}× Speed`;
+});
 document.getElementById("prevBtn").onclick = () => go(idx - 1);
 document.getElementById("nextBtn").onclick = () => go(idx + 1);
 document.getElementById("notesBtn").onclick = () => document.body.classList.toggle("show-notes");
