@@ -7,7 +7,26 @@ import { log } from "@/lib/log";
 // text-to-speech. Both return null on any failure so the agent falls back to
 // text, never silence.
 
+/**
+ * Speech to text that also says which language was spoken, so the agent can
+ * answer in it (a Hindi chat where the family switches to Kannada). Asks
+ * Sarvam to detect the language ("unknown"); if that fails, falls back to the
+ * patient's saved language.
+ */
+export async function speechToTextDetect(audio: Uint8Array, mime: string, fallback: Language, requestId: string): Promise<{ text: string; lang: Language | null } | null> {
+  const auto = await sttCall(audio, mime, "unknown", requestId);
+  if (auto) return auto;
+  const forced = await sttCall(audio, mime, fallback, requestId);
+  return forced ? { text: forced.text, lang: null } : null;
+}
+
 export async function speechToText(audio: Uint8Array, mime: string, lang: Language, requestId: string): Promise<string | null> {
+  return (await sttCall(audio, mime, lang, requestId))?.text ?? null;
+}
+
+const OURS: readonly string[] = ["hi-IN", "ta-IN", "kn-IN", "en-IN"];
+
+async function sttCall(audio: Uint8Array, mime: string, lang: Language | "unknown", requestId: string): Promise<{ text: string; lang: Language | null } | null> {
   if (!env.SARVAM_API_KEY) return null;
   const form = new FormData();
   const ext = mime.includes("ogg") ? "ogg" : mime.includes("mpeg") ? "mp3" : mime.includes("wav") ? "wav" : "audio";
@@ -22,12 +41,15 @@ export async function speechToText(audio: Uint8Array, mime: string, lang: Langua
       body: form,
       signal: AbortSignal.timeout(30_000),
     });
-    const json = (await res.json().catch(() => null)) as { transcript?: string; error?: { message?: string } } | null;
+    const json = (await res.json().catch(() => null)) as { transcript?: string; language_code?: string | null; error?: { message?: string } } | null;
     if (!res.ok || !json?.transcript) {
       log.warn("stt_failed", { requestId, status: res.status, error: json?.error?.message?.slice(0, 120) ?? "" });
       return null;
     }
-    return json.transcript.trim() || null;
+    const text = json.transcript.trim();
+    if (!text) return null;
+    const detected = json.language_code && OURS.includes(json.language_code) ? (json.language_code as Language) : null;
+    return { text, lang: detected };
   } catch {
     log.warn("stt_failed", { requestId, status: 0 });
     return null;
@@ -91,8 +113,8 @@ export function sentenceChunks(text: string, max: number): string[] {
  * English -> the family's language with Sarvam Translate (good with medical words).
  * Returns null on failure so the caller can fall back to the English text.
  */
-export async function translateText(text: string, lang: Language, requestId: string): Promise<string | null> {
-  if (lang === "en-IN") return text;
+export async function translateText(text: string, lang: Language, requestId: string, source: "en-IN" | "auto" = "en-IN"): Promise<string | null> {
+  if (lang === "en-IN" && source === "en-IN") return text;
   if (!env.SARVAM_API_KEY) return null;
   const out: string[] = [];
   for (const chunk of sentenceChunks(text, 900)) {
@@ -100,7 +122,7 @@ export async function translateText(text: string, lang: Language, requestId: str
       const res = await fetch(`${SARVAM.baseUrl}/translate`, {
         method: "POST",
         headers: { "api-subscription-key": env.SARVAM_API_KEY, "content-type": "application/json" },
-        body: JSON.stringify({ input: chunk, source_language_code: "en-IN", target_language_code: lang, model: "sarvam-translate:v1" }),
+        body: JSON.stringify({ input: chunk, source_language_code: source, target_language_code: lang, model: "sarvam-translate:v1" }),
         signal: AbortSignal.timeout(30_000),
       });
       const json = (await res.json().catch(() => null)) as { translated_text?: string } | null;

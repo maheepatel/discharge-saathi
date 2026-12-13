@@ -30,7 +30,7 @@ import { AppointmentActions } from "./appointment-actions";
 import { minutesWaiting } from "@/lib/flags/core";
 import { listOpenFlagViews } from "@/lib/flags/flags";
 import type { FlagView } from "@/lib/db/types";
-import { AutoRefresh, CalledButton, DemoTools } from "./live";
+import { AutoRefresh, CalledButton, DemoTools, ReplyBox } from "./live";
 import { DEMO_SCENARIOS } from "@/lib/demo/canned";
 import { Walkthrough } from "./walkthrough";
 import { CheckinButton } from "./checkin-button";
@@ -303,7 +303,7 @@ function FlagCard({ f, now }: { f: FlagView; now: number }) {
   return (
     <article className={`rounded-2xl border-l-4 bg-white p-4 shadow-xs ring-1 ring-line ${red ? "border-l-red-flag" : "border-l-amber-flag"}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <Chip tone={red ? "red" : "amber"}>{red ? "Red · call now" : "Amber · check"}</Chip>
+        <Chip tone={red ? "red" : "amber"}>{red ? "Red · call now" : f.rule_ids.includes("QUESTION") ? "Question for you" : "Amber · check"}</Chip>
         {f.escalated_at ? <Chip tone="red">Escalated</Chip> : null}
         {f.acknowledged_at ? <Chip tone="amber">Answered alert call</Chip> : f.call_stage === 2 ? <Chip tone="red">Doctor rung</Chip> : f.call_stage === 1 ? <Chip tone="red">Nurse rung</Chip> : null}
         <span className="ml-auto text-xs text-muted tabular-nums">waiting {waited}</span>
@@ -324,9 +324,12 @@ function FlagCard({ f, now }: { f: FlagView; now: number }) {
       {f.evidence?.transcriptExcerpt ? (
         <p className="mt-2 rounded-lg bg-paper px-3 py-2 text-sm text-muted italic">“{f.evidence.transcriptExcerpt}”</p>
       ) : null}
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-xs text-muted">{f.rule_ids.join(" · ")}</span>
-        <CalledButton flagId={f.id} />
+        <span className="flex flex-wrap items-center gap-2">
+          <ReplyBox flagId={f.id} />
+          <CalledButton flagId={f.id} />
+        </span>
       </div>
     </article>
   );

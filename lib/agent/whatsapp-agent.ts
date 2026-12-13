@@ -18,7 +18,7 @@ import { planMessage } from "@/lib/agent/plan-message";
 import { medicineAnswer, medicineQuestion, slotMedicines, spokenPlan, type Slot } from "@/lib/text/medicine-chart";
 import { PlanFieldsSchema, type PlanFields } from "@/lib/ai/schemas";
 import { sendSms } from "@/lib/channels/sms";
-import { redeemJoinCode } from "@/lib/stubs/part-b";
+import { redeemJoinCode, sendStaffAlert } from "@/lib/stubs/part-b";
 import { downloadMedia, sendAudio, sendButtonsTracked, sendListTracked, sendTemplateTracked, sendText, sendTextTracked } from "@/lib/channels/whatsapp";
 import { doseButtons, doseReminderSms, doseReminderText, doseReply, doseTemplateParams, parseDoseTap } from "@/lib/agent/dose-reminders";
 import { answerDoseReminder, claimDoseReminder, getDoseReminder, releaseDoseReminder, setDoseMessageId } from "@/lib/agent/dose-store";
@@ -32,7 +32,10 @@ import { photoAnswer } from "@/lib/vision/medicine-photo";
 import { createFlag } from "@/lib/flags/flags";
 import { stripAadhaar } from "@/lib/intake/sanitize";
 import { log } from "@/lib/log";
-import { SARVAM_TTS_MAX, sentenceChunks, speechToText, textToSpeech, translateText } from "@/lib/speech/sarvam";
+import { SARVAM_TTS_MAX, sentenceChunks, speechToTextDetect, textToSpeech, translateText } from "@/lib/speech/sarvam";
+import { replyLanguage, switchedNote } from "@/lib/agent/reply-language";
+import { answerFreeQuestion, isGreeting, looksLikeQuestion, wantsNurse } from "@/lib/agent/qa-agent";
+import { conditionLabel } from "@/lib/text/condition";
 import { detectEmergency } from "@/lib/triage/emergency";
 import { daysSinceDischarge } from "@/lib/checkins/schedule";
 import { wardPhoneFor } from "@/lib/db/hospital";
@@ -576,7 +579,7 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
     return;
   }
   const { patient, hospitalName } = found;
-  const lang = patient.language;
+  let lang = patient.language;
 
   // LANGUAGE (typed): switch before anything else, even before approval.
   const typed = (msg.text ?? "").trim();
@@ -610,9 +613,14 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
 
   // Words in: text as is, or the voice note through Sarvam speech-to-text.
   let transcript = msg.text ?? "";
+  let heard: Language | null = null;
   if (msg.audioId) {
     const media = await downloadMedia(msg.audioId);
-    transcript = media ? ((await speechToText(media.bytes, media.mime, lang, requestId)) ?? "") : "";
+    // Sarvam detects the spoken language, so a Kannada note in a Hindi chat is
+    // transcribed as Kannada (not forced into Hindi) and answered in Kannada.
+    const stt = media ? await speechToTextDetect(media.bytes, media.mime, lang, requestId) : null;
+    transcript = stt?.text ?? "";
+    heard = stt?.lang ?? null;
     // Sarvam or Meta's media server may be down: try again later, and only
     // on the last try ask the family to repeat the voice note.
     if (!transcript && !ctx.final) throw new RetryLater(media ? "stt" : "media_download");
@@ -623,6 +631,16 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
     }
   }
   transcript = stripAadhaar(transcript).slice(0, 2000);
+
+  // Reply in the language the family used this time; it becomes their language.
+  const turnLang = replyLanguage(transcript, lang, heard);
+  if (turnLang !== lang && !languageIntent(transcript, false)) {
+    await setLanguage(patient, turnLang);
+    patient.language = turnLang;
+    lang = turnLang;
+    await sendText(msg.fromE164, switchedNote(turnLang), requestId);
+    log.info("wa_language_followed", { requestId, lang: turnLang, by: heard ? "speech" : "text" });
+  }
 
   // LANGUAGE (spoken, e.g. "Tamil") and SUMMARY ("what did my summary say?") work any time.
   const spokenLang = msg.audioId ? languageIntent(transcript, menuOpen) : null;
@@ -695,6 +713,17 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
     log.info("wa_benefit_answered", { requestId, intent: benefit });
     return;
   }
+  // "I want to talk to the nurse": straight to a person.
+  if (wantsNurse(transcript) && !detectEmergency(transcript).emergency) {
+    ctx.commit();
+    await handToNurse(msg.fromE164, found, lang, transcript, "Family asked to talk to a nurse or doctor", requestId);
+    return;
+  }
+  // A free question ("can she eat rice?"): the fenced model answers from the
+  // plan, or the nurse gets it. Symptom reports fall through to the rules.
+  if (looksLikeQuestion(transcript) && !detectEmergency(transcript).emergency) {
+    if ((await handleFreeQuestion(msg.fromE164, found, lang, transcript, ctx, requestId)) === "done") return;
+  }
   const care = careOf(found);
   const book = RULEBOOKS[care];
 
@@ -712,6 +741,10 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   const answers = { ...ruled, ...(extracted ?? {}) };
   ctx.commit();
   if (stale && !emergency && Object.keys(answers).length === 0) {
+    // Not a greeting and nothing to read as an answer: treat it as a question.
+    if (!isGreeting(transcript) && transcript.trim().split(/\s+/).length >= 3) {
+      if ((await handleFreeQuestion(msg.fromE164, found, lang, transcript, { ...ctx, final: true }, requestId)) === "done") return;
+    }
     await saveConvo(patient.id, freshConvo());
     await say(msg.fromE164, lang, startMessage(lang, hospitalName, care), requestId, "start");
     return;
@@ -743,6 +776,100 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   log.info("wa_checkin_done", { requestId, level: turn.level, rules: turn.rules.join(","), care });
   await reply(msg.fromE164, lang, turn.level, hospitalName, requestId);
   await sendText(msg.fromE164, heardRecap(lang, turn.answers, book.required, turn.level), requestId);
+}
+
+
+// ---- Free questions and the nurse hand-off ---------------------------------
+
+const OFF_TOPIC: Record<Language, string> = {
+  "hi-IN": "माफ़ कीजिए, मैं सिर्फ़ इस बीमारी से ठीक होने में मदद करता हूँ: दवाइयाँ, खाना, घाव की देखभाल, खतरे के संकेत और डॉक्टर से मिलना। बाकी बातों के लिए किसी भरोसेमंद व्यक्ति से पूछें।",
+  "ta-IN": "மன்னிக்கவும், இந்த நோயிலிருந்து குணமடைய மட்டுமே உதவுகிறேன்: மருந்துகள், உணவு, காயப் பராமரிப்பு, அபாய அறிகுறிகள், மருத்துவர் சந்திப்பு. மற்றவற்றுக்கு நம்பிக்கையான ஒருவரிடம் கேளுங்கள்.",
+  "kn-IN": "ಕ್ಷಮಿಸಿ, ನಾನು ಈ ಕಾಯಿಲೆಯಿಂದ ಗುಣಮುಖರಾಗಲು ಮಾತ್ರ ಸಹಾಯ ಮಾಡುತ್ತೇನೆ: ಔಷಧಿ, ಊಟ, ಗಾಯದ ಆರೈಕೆ, ಅಪಾಯದ ಸೂಚನೆಗಳು ಮತ್ತು ವೈದ್ಯರ ಭೇಟಿ. ಬೇರೆ ವಿಷಯಗಳಿಗೆ ನಂಬಿಕೆಯ ವ್ಯಕ್ತಿಯನ್ನು ಕೇಳಿ.",
+  "en-IN": "Sorry, I can only help with recovery from this illness: medicines, food, wound care, warning signs and doctor visits. For anything else, please ask someone you trust.",
+};
+
+function sentToNurseText(lang: Language, ward: string | null): string {
+  const w = ward ?? "";
+  const t: Record<Language, string> = {
+    "hi-IN": `आपका सवाल नर्स/डॉक्टर को भेज दिया है। वे जल्द फ़ोन या मैसेज करेंगे।${w ? ` जल्दी हो तो वार्ड: ${w}।` : ""} इमरजेंसी में 108 पर फ़ोन करें।`,
+    "ta-IN": `உங்கள் கேள்வியை செவிலியர்/மருத்துவருக்கு அனுப்பியுள்ளோம். விரைவில் அழைப்பார்கள் அல்லது செய்தி அனுப்புவார்கள்.${w ? ` அவசரமெனில் வார்டு: ${w}.` : ""} அவசர நிலையில் 108 அழைக்கவும்.`,
+    "kn-IN": `ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ನರ್ಸ್/ವೈದ್ಯರಿಗೆ ಕಳುಹಿಸಿದ್ದೇವೆ. ಅವರು ಬೇಗ ಕರೆ ಅಥವಾ ಮೆಸೇಜ್ ಮಾಡುತ್ತಾರೆ.${w ? ` ತುರ್ತಾಗಿದ್ದರೆ ವಾರ್ಡ್: ${w}.` : ""} ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ 108ಕ್ಕೆ ಕರೆ ಮಾಡಿ.`,
+    "en-IN": `I have sent your question to the nurse/doctor. They will call or message you soon.${w ? ` If it can't wait, ward: ${w}.` : ""} In an emergency, call 108.`,
+  };
+  return t[lang];
+}
+
+const ALSO_ANSWER: Record<Language, string> = {
+  "hi-IN": "जब तैयार हों, यह भी बताइए:",
+  "ta-IN": "தயாரானதும், இதற்கும் பதில் சொல்லுங்கள்:",
+  "kn-IN": "ಸಿದ್ಧರಾದಾಗ, ಇದಕ್ಕೂ ಉತ್ತರಿಸಿ:",
+  "en-IN": "When you're ready, please also answer:",
+};
+
+/** A question the agent can't or shouldn't answer: amber card + SMS to the ward, and tell the family. */
+async function handToNurse(to: string, found: Found, lang: Language, question: string, summary: string, requestId: string): Promise<void> {
+  const { patient } = found;
+  const staff = systemStaff(patient);
+  const line = (summary || question).replace(/\s+/g, " ").slice(0, 160);
+  await createFlag(staff, patient, { level: "amber", ruleIds: ["QUESTION"], reasons: [`Family question: ${line}`], transcript: question, checkinId: null });
+  const first = patient.display_name.trim().split(/\s+/)[0] ?? "Patient";
+  const day = daysSinceDischarge(patient.discharge_date, Date.now());
+  await sendStaffAlert(staff, `Question from ${first}'s family (day ${day}): "${line.slice(0, 120)}". Reply from the dashboard.`, requestId).catch(() => 0);
+  await say(to, lang, sentToNurseText(lang, await wardPhoneFor(staff)), requestId, "sent_to_nurse");
+  log.info("wa_question_to_nurse", { requestId });
+}
+
+/**
+ * A free question: answered by the fenced model from the approved plan, sent
+ * to the nurse, or politely declined. Returns "symptom" when the message is
+ * really a symptom report, so the check-in rules handle it instead.
+ */
+async function handleFreeQuestion(to: string, found: Found, lang: Language, question: string, ctx: HandleCtx, requestId: string): Promise<"done" | "symptom"> {
+  const plan = fieldsOf(found.plan);
+  const { patient, hospitalName } = found;
+  if (!plan) {
+    ctx.commit();
+    await sendText(to, noPlanText(lang), requestId);
+    return "done";
+  }
+  const day = daysSinceDischarge(patient.discharge_date, Date.now());
+  const r = await answerFreeQuestion(question, { illness: conditionLabel(patient.procedure, plan), dayAtHome: day, plan, hospital: hospitalName }, requestId);
+  if (!r && !ctx.final) throw new RetryLater("openai");
+  if (r?.kind === "symptom_report") return "symptom";
+  ctx.commit();
+  if (!r || r.kind === "needs_clinician") {
+    await handToNurse(to, found, lang, question, r?.summary ?? "", requestId);
+  } else if (r.kind === "off_topic") {
+    await say(to, lang, OFF_TOPIC[lang], requestId, "off_topic");
+  } else {
+    const text = lang === "en-IN" ? r.answer : ((await translateText(r.answer, lang, requestId)) ?? r.answer);
+    await voiceThenText(to, lang, text, text, requestId, "free_answer");
+  }
+  // A check-in still open: remind the one question it was waiting for.
+  const convo = await getConvo(patient.id);
+  if (convo && !convo.done && Date.now() - convo.startedAt < CONVO_TTL_MS) {
+    const pending = RULEBOOKS[careOf(found)].required.find((f) => convo.answers[f] === undefined || convo.answers[f] === null);
+    if (pending) await sendText(to, `${ALSO_ANSWER[lang]}\n${askMessage(lang, pending)}`, requestId);
+  }
+  return "done";
+}
+
+/**
+ * The nurse's typed reply from the dashboard, to the patient and linked family:
+ * translated into their language, as a voice note and text; SMS if WhatsApp
+ * can't deliver (outside the 24 h window). Returns how many phones got it.
+ */
+export async function sendStaffReply(patient: PatientRow, from: string, hospital: string, text: string, requestId: string): Promise<number> {
+  const lang = patient.language;
+  const translated = (await translateText(text, lang, requestId, "auto")) ?? text;
+  const body = `👩‍⚕️ *${from}, ${hospital}:*\n${translated}`;
+  let got = 0;
+  for (const phone of await recipients(patient)) {
+    const voiced = await voiceThenText(phone, lang, translated, body, requestId, "staff_reply");
+    if (voiced || (await sendSms(phone, `${hospital}: ${translated}`.slice(0, 600), requestId))) got += 1;
+  }
+  log.info("wa_staff_reply", { requestId, delivered: got });
+  return got;
 }
 
 // Meta's webhook payload: only the fields we use (everything else ignored).

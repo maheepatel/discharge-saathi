@@ -104,3 +104,57 @@ export function DemoTools({ patients, scenarios }: { patients: { id: string; nam
     </div>
   );
 }
+
+/** Answer a family's question from the card: sent in their language, then the card is handled. */
+export function ReplyBox({ flagId }: { flagId: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "error">("idle");
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-brand/30 bg-teal-50 px-4 text-sm font-semibold text-brand">
+        <Icon.Note size={16} /> Reply to family
+      </button>
+    );
+  return (
+    <form
+      className="mt-2 w-full space-y-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setState("sending");
+        setMsg(null);
+        const res = await fetch(`/api/flags/${flagId}/reply`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }).catch(() => null);
+        if (goToLoginIfSignedOut(res)) return;
+        if (!res?.ok) {
+          const d = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+          setState("error");
+          setMsg(d?.error ?? "Could not send.");
+          return;
+        }
+        router.refresh();
+      }}
+    >
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        maxLength={600}
+        required
+        minLength={2}
+        placeholder="Type in English or Hindi. It is sent in the family's language as a voice note and text."
+        className="w-full rounded-xl border border-line p-3 text-sm"
+      />
+      <div className="flex items-center justify-end gap-2">
+        {msg ? <span className="text-xs text-red-flag">{msg}</span> : null}
+        <button type="button" onClick={() => setOpen(false)} className="h-9 rounded-lg px-3 text-sm text-muted">
+          Cancel
+        </button>
+        <button type="submit" disabled={state === "sending"} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white disabled:opacity-60">
+          {state === "sending" ? <Spinner /> : null} Send to family
+        </button>
+      </div>
+    </form>
+  );
+}

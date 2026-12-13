@@ -241,3 +241,14 @@ export async function escalateAllOverdue(requestId: string, now = Date.now()): P
   log.warn("flags_escalated_sweep", { requestId, count: mine.size });
   return mine.size;
 }
+
+/** The patient a flag belongs to, within this staff member's hospital (null if not found here). */
+export async function flagPatientId(staff: StaffContext, flagId: string): Promise<string | null> {
+  if (!z.uuid().safeParse(flagId).success) return null;
+  if (staff.mode === "demo") return demoStore().flags.find((f) => f.id === flagId)?.patient_id ?? null;
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+  // RLS keeps this to the caller's hospital.
+  const { data } = await supabase.from("flags").select("patient_id").eq("id", flagId).maybeSingle();
+  return (data?.patient_id as string | undefined) ?? null;
+}

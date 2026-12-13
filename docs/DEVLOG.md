@@ -24,6 +24,29 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: free questions, nurse hand-off, reply in the family's language
+- **Reply in the language the family uses** (`lib/agent/reply-language.ts`):
+  - Voice notes go to Sarvam with `language_code: "unknown"`, which detects the spoken language and returns `language_code` (`speechToTextDetect`, falling back to the saved language). Before this, Kannada spoken in a Hindi chat was transcribed and answered as Hindi.
+  - Typed text is read from its script (Devanagari, Tamil, Kannada), then from common Latin-letter words. Short replies such as "no fever, pain 2" keep the chat language.
+  - The reply follows the family, the switch is saved for scheduled messages, and a one-line note says "send LANGUAGE to change".
+- **Free questions** (`lib/agent/qa-agent.ts`): "can she eat rice?", "when can I bathe?" and "missed a dose?" no longer restart the check-in.
+  - A fenced model (OpenAI, low reasoning effort) answers from the nurse-approved plan and this illness only. It sorts each question as answer, needs_clinician, off_topic or symptom_report.
+  - **Code check after the model:** any dose number, or a medicine or brand not in the plan, turns the answer into "ask the nurse".
+  - Symptom reports still go to the check-in rules, and emergencies are caught before any of this.
+  - If a check-in is still open, the pending question is asked again after the answer.
+- **Nurse hand-off:**
+  - Questions the model must not answer, and "talk to nurse/doctor" in 4 languages, create an amber "Question for you" card and send an SMS to the ward.
+  - The family is told the question went to the nurse, with the ward number and 108.
+  - The new **Reply to family** box on dashboard cards (`/api/flags/[id]/reply`) translates the nurse's words into the family's language and sends a voice note plus text (SMS if WhatsApp fails), then marks the card handled.
+- Help text now lists "ask any question", "talk to nurse" and "speak in any language".
+- Checked locally with signed simulated webhooks:
+  - a Kannada question in a Tamil chat was answered in Kannada;
+  - "Can I take Brufen?" was blocked by code and sent to the nurse;
+  - a cricket question was declined;
+  - the nurse reply was sent and the card closed.
+- **Not yet checked:** language detection on a real voice note.
+- Tests: 519 passing.
+
 ## 13 Dec 2026: Dr. Nair's clinical QA fixes + emergency calls
 Reviewed against today's code first. Already fixed before this review: the async webhook with deduplication, reminders at three times of day, the 5-minute escalate endpoint, and the penicillin-allergy check.
 1. **Check-in days by illness** (`lib/checkins/plan-schedule.ts`):
