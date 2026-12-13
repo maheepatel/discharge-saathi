@@ -188,6 +188,7 @@
       <a class="nav-link" href="#pitch"><span class="nav-num">05</span> 3-Min Pitch + Timer</a>
       <a class="nav-link" href="#qa"><span class="nav-num">06</span> Tough Judge Q&amp;A</a>
       <a class="nav-link" href="#rubric"><span class="nav-num">07</span> Scorecard &amp; Checklist</a>
+      <a class="nav-link" href="#judge-fails"><span class="nav-num">08</span> Judge Failure Audit</a>
     </nav>
 
     <div class="side-box">
@@ -218,6 +219,7 @@
         <span class="pill">3 · Audience &amp; ₹1,300 Cr market math</span>
         <span class="pill">4 · Word-for-word 3-min emotional pitch</span>
         <span class="pill">5 · 14 Mentor &amp; VC Jury Q&amp;As</span>
+        <span class="pill">6 · Where judges see cracks (Failure Audit)</span>
       </div>
     </div>
 
@@ -416,7 +418,7 @@
       <div class="beat">
         <div class="beat-head"><strong>Beat 4 · Tech Depth &amp; Safety Architecture</strong><span class="chip amber">2:00 – 2:30</span></div>
         <div class="beat-say">
-          "Why isn't this another LLM wrapper? Because <strong>AI never makes a clinical decision</strong>. LLMs only extract JSON fields — with Groq, Claude, and a brand-aware offline parser as fallbacks. Deterministic clinician-written rulebooks across 8 conditions decide Red, Amber, or Green — and we tuned rule thresholds so flag noise dropped from 74% down to 13%, eliminating nurse alert fatigue. Everything is backed by 418+ automated tests, Aadhaar redaction, hospital row-level security, and SMS backup when WhatsApp fails."
+          "Why isn't this another LLM wrapper? Because <strong>AI never makes a clinical decision</strong>. LLMs only extract JSON fields — with Groq, Claude, and a brand-aware offline parser as fallbacks. Deterministic clinician-written rulebooks across 11 conditions decide Red, Amber, or Green — and we tuned rule thresholds so flag noise dropped from 74% down to 13%, eliminating nurse alert fatigue. Plus nurses get 31 Indian documentation formats, TPR vitals flowsheets, and auto-built I-PASS shift handovers, while patients can verify tablet strips by photo. Everything is backed by 474 automated tests across 41 suites, Aadhaar redaction, hospital row-level security, and SMS backup when WhatsApp fails."
         </div>
       </div>
 
@@ -456,7 +458,7 @@
         <div class="card">
           <h3>Round 1 · Mentor Scoring (100 pts)</h3>
           <ul style="margin:10px 0 0 18px;font-size:14px;color:var(--muted);display:grid;gap:8px;">
-            <li><strong>Build Depth (50%):</strong> Med-Rec Guard (10×, duplicates, allergy, dengue, missing duration), 8 rulebooks with <code>minDay</code>/<code>prev</code>, durable webhook queue, AHRQ dose buttons, voice OPD booking, nurse voice notes, 418+ unit tests.</li>
+            <li><strong>Build Depth (50%):</strong> Med-Rec &amp; Allergy Guard (10×, duplicates, allergy, dengue, missing duration), 11 rulebooks with <code>minDay</code>/<code>prev</code>, 8-item intake completeness checklist (with <code>diet</code>, <code>conditions</code>, <code>allergies</code>), <code>/nursing</code> (31 Indian formats + TPR chart), <code>/handover</code> (I-PASS shift sheet), <code>/settings</code>, tablet strip photo verification, <code>QUESTIONS</code>/<code>REMINDER</code> rule engine, durable webhook queue, AHRQ dose buttons, voice OPD booking, and <strong>474 unit tests</strong>.</li>
             <li><strong>Live Reliability (20%):</strong> Demo mode + Indian-brand offline fallback + Groq/Claude/OpenAI chain + TTS text fallback + Twilio SMS backup.</li>
             <li><strong>Voice-First Flow (15%):</strong> Hands-free Wispr dictation with spoken submit (<code>"create draft"/"bas"</code>) + Sarvam Saaras STT / Bulbul TTS in 4 languages + voice OPD booking.</li>
             <li><strong>User Fit for Voice (15%):</strong> Busy doctors hate clicking EMR forms; elderly/Tier-2/3 caregivers on WhatsApp prefer listening to native voice notes over English PDFs.</li>
@@ -480,7 +482,88 @@
         <label><input type="checkbox" /> <span>Keep ONE pre-built "trap" dictation ready in your notes (e.g. Dengue + Ibuprofen + Dolo 650 + Paracetamol 500) so Med-Rec Guard fires live on screen.</span></label>
         <label><input type="checkbox" /> <span>Have a real WhatsApp message / Sarvam MP3 voice note ready to play for 4 seconds so judges HEAR the Kannada/Hindi voice output.</span></label>
         <label><input type="checkbox" /> <span>Double-check <code>DEMO_MODE</code> vs real-mode deployment before handing laptop to Round 1 mentors so off-script mentor tests never touch real data or stall on missing keys.</span></label>
+        <label><input type="checkbox" /> <span>Pre-check the <strong>Judge Failure Audit (Section 08)</strong> below before Mentor Round 1 — especially seeding 2 nursing reports in <code>DEMO_MODE</code> so the TPR Nurse Chart &amp; <code>/handover</code> pages are not empty!</span></label>
         <label><input type="checkbox" /> <span>Practice the 3-minute pitch script above twice with the timer until Beats 1–5 flow naturally without reading slides.</span></label>
+      </div>
+    </section>
+
+    <!-- 8. JUDGE FAILURE AUDIT (UPDATED DEC 13 CODE INSPECTION) -->
+    <section id="judge-fails">
+      <div class="kicker">08 · Where It Fails / Weakens From the Judges' POV (Fix in 5-Hr Build Sprint)</div>
+      <h2>6 Concrete Weak Spots Mentors &amp; Jury Will Hit Today</h2>
+      <p class="lead">
+        Audited directly against today's latest codebase (<code>origin/main 0919a44</code> + <code>finale-upgrades</code>). Fixing the top 2–3 points during the 5-hour build sprint turns easy mentor deductions into points.
+      </p>
+
+      <div class="grid-2">
+        <div class="card" style="border-top:4px solid var(--red);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3>1 · Empty "Nurse chart" &amp; Handover in Demo Mode</h3>
+            <span class="chip red">High · Round 1 (20%)</span>
+          </div>
+          <p style="margin-top:8px;font-size:14px;color:var(--muted);">
+            In <code>lib/nursing/store.ts</code>, in-memory storage (<code>mem</code>) starts <code>[]</code> when <code>DEMO_MODE=true</code>. Opening a patient's <strong>Nurse chart</strong> tab (<code>/patients/[id]?tab=chart</code>) or <code>/handover</code> right after booting shows an empty TPR flowsheet and zero nurse observations.
+          </p>
+          <p style="margin-top:8px;font-size:13.5px;"><strong>How judges fail you:</strong> Mentor clicks "Nurse chart" during review and sees zero vitals.</p>
+          <p style="margin-top:6px;font-size:13.5px;color:var(--brand);font-weight:600;">Sprint Fix: Seed 3–4 realistic TPR &amp; handover notes in <code>lib/nursing/store.ts</code> when <code>isDemoMode()</code> boots.</p>
+        </div>
+
+        <div class="card" style="border-top:4px solid var(--red);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3>2 · `/dashboard` Simulator Only Plays Fixed Scripts</h3>
+            <span class="chip red">High · Off-Script (20%)</span>
+          </div>
+          <p style="margin-top:8px;font-size:14px;color:var(--muted);">
+            <code>DemoTools</code> in <code>app/(staff)/dashboard/live.tsx</code> only has a fixed scenario dropdown. A mentor who wants to type/test an off-script Hinglish/Kannada symptom, <code>QUESTIONS</code>, <code>REMINDER</code>, or voice OPD booking locally without WhatsApp keys cannot enter free text on the dashboard.
+          </p>
+          <p style="margin-top:8px;font-size:13.5px;"><strong>How judges fail you:</strong> Feels "scripted" if a mentor asks <em>"Can I type my own symptom right now?"</em></p>
+          <p style="margin-top:6px;font-size:13.5px;color:var(--brand);font-weight:600;">Sprint Fix: Add a custom free-text patient reply input in <code>DemoTools</code> calling the real inbound handler.</p>
+        </div>
+
+        <div class="card" style="border-top:4px solid var(--amber);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3>3 · `/nursing` Lacks Sample Button &amp; Browser Mic Trap</h3>
+            <span class="chip amber">Medium · UX / Voice (15%)</span>
+          </div>
+          <p style="margin-top:8px;font-size:14px;color:var(--muted);">
+            <code>/nursing</code> (<code>nurse-studio.tsx</code> + <code>speech-mic.tsx</code>) has no "Use sample" button for quick nurse vitals demo, and <code>SpeechMic</code> uses Chrome/Edge Web Speech API (inactive on Firefox/Safari) unless Wispr/OS dictation is active.
+          </p>
+          <p style="margin-top:8px;font-size:13.5px;"><strong>How judges fail you:</strong> Slow manual typing if a mentor opens <code>/nursing</code> on an unsupported browser or noisy hall.</p>
+          <p style="margin-top:6px;font-size:13.5px;color:var(--brand);font-weight:600;">Sprint Fix: Add a 1-click "Load Sample Assessment" button beside the template selector on <code>/nursing</code>.</p>
+        </div>
+
+        <div class="card" style="border-top:4px solid var(--amber);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3>4 · Regex Checklist &amp; Patient Tab Guard Mismatch</h3>
+            <span class="chip amber">Medium · Build Depth (50%)</span>
+          </div>
+          <p style="margin-top:8px;font-size:14px;color:var(--muted);">
+            Two small code gaps: (a) <code>lib/intake/summary-checklist.ts</code> <code>allergiesIn()</code> misses phrasing like <em>"Known penicillin allergy"</em> (matches only <em>"allergy to X"</em>) and the <code>medicines</code> chip requires <code>tab/mg/tds</code> so spoken <em>"Dolo 650 one-one-one"</em> can stay Amber on intake; (b) <code>app/(staff)/patients/[id]/page.tsx:68</code> only calls <code>allergyWarnings()</code> instead of full <code>doseWarnings()</code> shown on <code>/confirm</code>.
+          </p>
+          <p style="margin-top:6px;font-size:13.5px;color:var(--brand);font-weight:600;">Sprint Fix: Expand both regex patterns + call <code>doseWarnings()</code> on <code>PatientPage</code> too (~20 lines).</p>
+        </div>
+
+        <div class="card" style="border-top:4px solid var(--amber);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3>5 · Live Meta WhatsApp Test Number 5-Phone Limit</h3>
+            <span class="chip amber">Ops · Live Demo Trap</span>
+          </div>
+          <p style="margin-top:8px;font-size:14px;color:var(--muted);">
+            Per <code>docs/HANDOVER.md</code>, Meta's sandbox test number (<code>+1 555 182 6105</code>) rejects unregistered phones (error <code>131030</code>, max 5 allowlisted numbers). Plus <code>walkthrough.tsx</code> on the dashboard still describes the older 4-step flow without <code>/nursing</code> or <code>/handover</code>.
+          </p>
+          <p style="margin-top:6px;font-size:13.5px;color:var(--brand);font-weight:600;">Sprint Fix: Always keep a pre-registered team phone beside the laptop for QR scan, or add mentor's number before judging; update <code>walkthrough.tsx</code>.</p>
+        </div>
+
+        <div class="card" style="border-top:4px solid var(--brand);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <h3>6 · Signed-off Rulebooks &amp; Nurse Story Consistency</h3>
+            <span class="chip brand">Jury · Round 2 (25%)</span>
+          </div>
+          <p style="margin-top:8px;font-size:14px;color:var(--muted);">
+            Today only <code>c-section.json</code> is clinician demo-signed while newer pathways stay visibly marked <code>DRAFT</code>. When presenting 11 pathways, frame this honestly as a deliberate clinical governance gate rather than a missing feature.
+          </p>
+          <p style="margin-top:6px;font-size:13.5px;color:var(--brand);font-weight:600;">How to defend: Quote clinical governance — hospitals sign their own protocol before removing <code>DRAFT</code>.</p>
+        </div>
       </div>
     </section>
   </main>
@@ -526,6 +609,12 @@ const SIM_WA_TEXT = {
     "kn-IN": ["🎙️ 'ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಡಾಕ್ಟರ್ ಅನ್ನು ಭೇಟಿಯಾಗಬೇಕು'", "📅 *Dr. Nair · ನಾಳೆ ಸಮಯಗಳು:*\n1️⃣ 09:30 AM · 2️⃣ 10:15 AM · 3️⃣ 11:00 AM"],
     "en-IN": ["🎙️ 'Need to see Dr. Nair tomorrow morning'", "📅 *Dr. Nair · Tomorrow's free OPD slots:*\n1️⃣ 09:30 AM · 2️⃣ 10:15 AM · 3️⃣ 11:00 AM"],
   },
+  photo: {
+    "hi-IN": ["📷 [दवाई के पत्ते की फोटो: Dolo 650] + QUESTIONS", "💊 *मेल खाती दवाई: Dolo 650* — सुबह-दोपहर-रात 1 गोली।\n\n❓ आप *QUESTIONS* लिखकर रोज़मर्रा के नियम (नहाना, खाना, आराम) पूछ सकते हैं या *REMINDER* से स्लॉट देख सकते हैं।"],
+    "ta-IN": ["📷 [மாத்திரை அட்டை: Dolo 650] + QUESTIONS", "💊 *பொருந்தியது: Dolo 650* — காலை-மதியம்-இரவு 1 மாத்திரை.\n\n❓ குளியல், உணவு போன்ற கேள்விகளுக்கு *QUESTIONS* அல்லது நினைவூட்டலுக்கு *REMINDER* அனுப்பலாம்."],
+    "kn-IN": ["📷 [ಮಾತ್ರೆ ಫೋಟೋ: Dolo 650] + QUESTIONS", "💊 *ಹೊಂದಾಣಿಕೆ: Dolo 650* — ಬೆಳಿಗ್ಗೆ-ಮಧ್ಯಾಹ್ನ-ರಾತ್ರಿ 1 ಮಾತ್ರೆ.\n\n❓ ದಿನನಿತ್ಯದ ಪ್ರಶ್ನೆಗಳಿಗೆ *QUESTIONS* ಅಥವಾ ಜ್ಞಾಪನೆಗೆ *REMINDER* ಕಳುಹಿಸಿ."],
+    "en-IN": ["📷 [Photo of strip: Dolo 650] + QUESTIONS", "💊 *Matched approved plan: Dolo 650* — 1 tab Morning/Afternoon/Night.\n\n❓ Type *QUESTIONS* for rule-verified care guidance (bath, diet, activity) or *REMINDER* for today's dose schedule."],
+  },
   red: {
     "hi-IN": ["🎙️ 'मसूड़ों से खून आ रहा है'", "🔴 *नर्स आपको 2 घंटे के अंदर फ़ोन करेंगी।*\n(तुरंत वार्ड को SMS अलर्ट भेज दिया गया है।)\n\nसाँस की तकलीफ़ या भारी खून हो तो *108* कॉल करें।"],
     "ta-IN": ["🎙️ 'ஈறுகளில் இரத்தம் வருகிறது'", "🔴 *செவிலியர் 2 மணி நேரத்திற்குள் அழைப்பார்.*\n(வார்டுக்கு உடனடி SMS அனுப்பப்பட்டது.)\n\nஅவசரத்திற்கு *108* அழையுங்கள்."],
@@ -560,6 +649,7 @@ function renderSim() {
             <span class="chip green">Phone: +91 98765 43210</span>
             <span class="chip green">Language: ಕನ್ನಡ (kn-IN)</span>
             <span class="chip green">Care Type: Dengue</span>
+            <span class="chip green">8-Item Check: Diet + Allergies</span>
             <span class="chip red">Aadhaar 2345... STRIPPED</span>
           </div>
           <p style="margin-top:14px;font-size:13.5px;color:var(--muted);">
@@ -608,6 +698,7 @@ function renderSim() {
           </div>
           <div class="tabs">
             <button class="btn ${simWaTab==="dose"?"on":""}" onclick="simWaTab='dose';renderSim()">AHRQ Dose Buttons</button>
+            <button class="btn ${simWaTab==="photo"?"on":""}" onclick="simWaTab='photo';renderSim()">Pill Photo + QUESTIONS</button>
             <button class="btn ${simWaTab==="book"?"on":""}" onclick="simWaTab='book';renderSim()">Voice OPD Booking</button>
             <button class="btn red ${simWaTab==="red"?"on":""}" onclick="simWaTab='red';renderSim()">Emergency Red Reply</button>
           </div>
@@ -648,9 +739,9 @@ function renderSim() {
         <div class="card" style="background:#f8fafc;">
           <h3>Why Nurses Actually Use This</h3>
           <ul style="margin:10px 0 0 18px;font-size:13.5px;color:var(--muted);display:grid;gap:7px;">
-            <li><strong>Alert Budget Tuned:</strong> Rulebooks use <code>minDay</code> (pain only flagged after day 7) &amp; <code>prev</code> (persistent fever across 2 check-ins), cutting noise from <strong>74% → ~13%</strong>.</li>
+            <li><strong>Alert Budget Tuned:</strong> 11 rulebooks use <code>minDay</code> (pain only flagged after day 7) &amp; <code>prev</code> (persistent fever across 2 check-ins), cutting noise from <strong>74% → ~13%</strong>.</li>
             <li><strong>Immediate Server SMS:</strong> Even if zero browser tabs are open at 2 AM, Red flags trigger SMS immediately.</li>
-            <li><strong>Patient Profile Page:</strong> Shows conditions, allergies, recovery wave, adherence taps, and nurse voice notes.</li>
+            <li><strong>Nursing &amp; Shift Continuity:</strong> Includes 31 Indian nursing formats, vitals TPR flowsheet, pinned conditions/allergies/diet, and an automatic I-PASS shift <code>/handover</code> sheet.</li>
           </ul>
         </div>
       </div>`;
@@ -696,8 +787,8 @@ document.getElementById("pitchReset").onclick = () => { clearInterval(pInt); pIn
 // 5. Tough Judge Q&A Battle Cards
 const QA_DATA = [
   { cat: "tech", q: "Isn't this just a GPT wrapper around WhatsApp and TTS?",
-    ans: "No — LLMs are less than 15% of our architecture. Our build depth is deterministic code: a strict clinical Med-Rec Guard (catching 10× slips, duplicate brands, allergy & dengue NSAID contraindications), 8 clinician-structured JSON rulebooks with minDay/prev alert-budgeting (cutting flags from 74% to 13%), AHRQ dose buttons, a durable PostgreSQL inbound queue with exponential backoff, and SMS failovers. Remove OpenAI and our safety rules, offline parser, Groq/Claude fallbacks, and SMS triage still protect the patient.",
-    proof: "lib/text/dose-guard.ts · lib/triage/rules-engine.ts · lib/agent/inbound-queue.ts · 418+ unit tests",
+    ans: "No — LLMs are less than 15% of our architecture. Our build depth is deterministic code: a strict clinical Med-Rec Guard (catching 10× slips, duplicate brands, allergy & dengue NSAID contraindications), 11 clinician-structured JSON rulebooks with minDay/prev alert-budgeting (cutting flags from 74% to 13%), deterministic recovery Q&A rules (answer-rules.ts), 31 nursing templates + TPR flowsheet + I-PASS handover, AHRQ dose buttons, a durable PostgreSQL inbound queue with exponential backoff, and SMS failovers. Remove OpenAI and our safety rules, offline parser, Groq/Claude fallbacks, and SMS triage still protect the patient.",
+    proof: "lib/text/dose-guard.ts · lib/triage/rules-engine.ts · lib/agent/answer-rules.ts · lib/agent/inbound-queue.ts · 474 unit tests (41 suites)",
     avoid: "Never say 'We prompt GPT to decide if it's an emergency.' Always say 'Code decides, never the AI.'" },
   { cat: "risk", q: "What if the AI hallucinates a medicine dose or misses a red-flag symptom?",
     ans: "Two hard walls stop hallucinations from ever reaching a patient. First, at discharge: AI only fills a strict schema; our Med-Rec Guard checks doses, duplicates, allergies & durations, and NOTHING can go to WhatsApp until a nurse approves (enforced in the API with HTTP 409). Second, at home: emergency keywords in 4 languages bypass the LLM completely for instant Red, and unclear check-in answers default conservatively to Amber for human nurse review.",

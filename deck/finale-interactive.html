@@ -220,7 +220,7 @@
     <div class="kicker">Team #12627 · Post-Discharge Voice Safety Net</div>
     <h1>The doctor speaks <span style="color:#5eead4">once</span>.<br />The family hears it in their language.<br />The nurse sees only who needs a call.</h1>
     <p class="sub">
-      A voice-first discharge &amp; recovery assistant for every patient going home in India — dengue, malaria, surgery, C-section, fracture, respiratory, pregnancy.
+      A voice-first discharge &amp; recovery assistant for every patient going home in India — across 11 care pathways including dengue, surgery, C-section, fracture, heart, diabetes, gastro &amp; pregnancy.
     </p>
     <div class="card" style="margin-top:24px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
@@ -237,7 +237,7 @@
     <div class="grid-4">
       <div class="card"><div class="stat-num">~6.5 Cr</div><p>Discharges/year in India</p></div>
       <div class="card"><div class="stat-num">4</div><p>Voice languages (Hi/Ta/Kn/En)</p></div>
-      <div class="card"><div class="stat-num">418+</div><p>Automated safety unit tests</p></div>
+      <div class="card"><div class="stat-num">474</div><p>Automated safety tests (41 suites)</p></div>
       <div class="card"><div class="stat-num">₹0</div><p>App installs for the family</p></div>
     </div>
   </section>
@@ -311,12 +311,12 @@
     <div class="kicker">Build Depth (50% Round 1) · Click Any Stage to Inspect Code</div>
     <h2>AI translates &amp; structures. Code makes every safety decision.</h2>
     <div class="pipe" id="pipeNodes">
-      <button class="node on" data-p="0"><div class="step">01 · INTAKE</div><div class="title">Wispr / Upload / Excel</div><div class="mini">Regex + LLM + OCR</div></button>
+      <button class="node on" data-p="0"><div class="step">01 · INTAKE</div><div class="title">Wispr / Nurse / Excel</div><div class="mini">8-item check + 31 nurse formats</div></button>
       <button class="node" data-p="1"><div class="step">02 · MED-REC GUARD</div><div class="title">Clinical Safety Check</div><div class="mini">10×, duplicates, allergy</div></button>
-      <button class="node" data-p="2"><div class="step">03 · NURSE GATE</div><div class="title">Edit + Approve + QR</div><div class="mini">409 if unconfirmed</div></button>
-      <button class="node" data-p="3"><div class="step">04 · FAMILY CARE</div><div class="title">Dose Buttons + Booking</div><div class="mini">AHRQ chart + OPD slots</div></button>
-      <button class="node" data-p="4"><div class="step">05 · RULES ENGINE</div><div class="title">8 Condition Rulebooks</div><div class="mini">minDay + prev + 13% budget</div></button>
-      <button class="node" data-p="5"><div class="step">06 · ESCALATE</div><div class="title">Red Dashboard + SMS</div><div class="mini">Immediate + 2h sweep</div></button>
+      <button class="node" data-p="2"><div class="step">03 · NURSE GATE</div><div class="title">Approve + QR + I-PASS</div><div class="mini">409 gate + shift handover</div></button>
+      <button class="node" data-p="3"><div class="step">04 · FAMILY CARE</div><div class="title">Dose, Pill ID &amp; OPD</div><div class="mini">AHRQ + photo + safe Q&amp;A</div></button>
+      <button class="node" data-p="4"><div class="step">05 · RULES ENGINE</div><div class="title">11 Condition Rulebooks</div><div class="mini">minDay + prev + 13% budget</div></button>
+      <button class="node" data-p="5"><div class="step">06 · ESCALATE</div><div class="title">Red Dashboard + SMS</div><div class="mini">Immediate + TPR + handover</div></button>
     </div>
     <div class="card" id="pipeDetail" style="margin-top:16px;"></div>
   </section>
@@ -364,6 +364,7 @@
           <h3 style="margin-top:18px;">2 · Trigger Patient Action</h3>
           <div class="tabs" id="waActions">
             <button class="tab on" data-wa="card">QR Scan → AHRQ Dose Reminder</button>
+            <button class="tab" data-wa="photo">Tablet Photo + Safe Q&amp;A</button>
             <button class="tab" data-wa="book">Voice OPD Doctor Booking</button>
             <button class="tab" data-wa="red">Dengue / Emergency Reply</button>
             <button class="tab" data-wa="pmjay">PM-JAY Extra Charge Q&amp;A</button>
@@ -403,11 +404,11 @@
           </tr>
         </thead>
         <tbody>
-          <tr><td><strong>Doctor &amp; nurse voice notes</strong></td><td>Doctor only</td><td>No</td><td>No</td><td><strong>Yes (Wispr + Photo/Excel + Nurse Notes)</strong></td></tr>
+          <tr><td><strong>Doctor &amp; nurse voice notes</strong></td><td>Doctor only</td><td>No</td><td>No</td><td><strong>Yes (Wispr + Photo/Excel + 31 Nurse Formats)</strong></td></tr>
           <tr><td><strong>Deterministic Med-Rec Guard</strong></td><td>No</td><td>No</td><td>No</td><td><strong>Yes (10×, duplicates, allergy, dengue)</strong></td></tr>
-          <tr><td><strong>Zero-app vernacular voice + buttons</strong></td><td>No</td><td>App required</td><td>Mostly text / IVR</td><td><strong>QR → WhatsApp + Sarvam MP3 + Dose Taps</strong></td></tr>
+          <tr><td><strong>Zero-app vernacular voice + buttons</strong></td><td>No</td><td>App required</td><td>Mostly text / IVR</td><td><strong>QR → WhatsApp + Sarvam MP3 + Pill ID + Dose Taps</strong></td></tr>
           <tr><td><strong>Voice OPD booking &amp; PM-JAY 14555</strong></td><td>No</td><td>Portal scheduling</td><td>Rare</td><td><strong>Yes (free slots in WhatsApp + cited rules)</strong></td></tr>
-          <tr><td><strong>Clinician-code triage (no LLM risk)</strong></td><td>N/A</td><td>Pathways</td><td>LLM / rigid bots</td><td><strong>8 rulebooks + 13% alert budget</strong></td></tr>
+          <tr><td><strong>Clinician-code triage (no LLM risk)</strong></td><td>N/A</td><td>Pathways</td><td>LLM / rigid bots</td><td><strong>11 rulebooks + 13% alert budget + I-PASS handover</strong></td></tr>
         </tbody>
       </table>
     </div>
@@ -450,7 +451,7 @@
       <div class="card">
         <div class="kicker">Month 3</div>
         <h3>5 Private Hospitals · ₹199/discharge</h3>
-        <p>Expand with clinician-signed rulebooks across all 8 care types and WhatsApp utility templates.</p>
+        <p>Expand with clinician-signed rulebooks across all 11 care types, I-PASS nursing handover, and WhatsApp utility templates.</p>
       </div>
       <div class="card">
         <div class="kicker">Month 6</div>
@@ -461,7 +462,7 @@
     <div class="card" style="margin-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
       <div>
         <h3>Ready for Live Off-Script Evaluation</h3>
-        <p>Voice dictation (Wispr Flow) · Med-Rec Guard · 4-Language Sarvam Voice · Deterministic Rules · SMS Backup · 418+ Passing Tests</p>
+        <p>Wispr Flow Intake · Med-Rec Guard · 31 Nursing Formats &amp; TPR Chart · 4-Language Sarvam Voice · 11 Rulebooks · I-PASS Handover · 474 Passing Tests</p>
       </div>
       <a class="btn primary" href="http://localhost:3000" target="_blank" rel="noreferrer" style="padding:10px 18px;font-size:15px;">Launch Live Ward Demo ↗</a>
     </div>
@@ -578,12 +579,12 @@ setVoiceCompare("saathi");
 
 // Slide 4 Architecture Explorer
 const PIPE = [
-  { t: "01 · Voice-First Intake (Wispr Flow + Vision OCR + Excel)", d: "Doctor dictates once into auto-focused box (says 'create draft'/'bas' to auto-submit), or uploads PDF/DOCX/phone photo (Sarvam Vision OCR), or imports ward Excel/CSV. <code>stripAadhaar()</code> scrubs 12-digit IDs before storage; <code>resolvePatient()</code> prioritizes typed > regex > AI." },
-  { t: "02 · Clinical Med-Rec Guard (<code>lib/text/dose-guard.ts</code>)", d: "Pure TypeScript validates every medicine BEFORE approval: catches 10× slips ('6500 mg -> Did the doctor say 650 mg?'), mg/g mix-ups, daily maximums, duplicate brands/NSAIDs, allergy/CKD/dengue contraindications, and missing antibiotic durations." },
-  { t: "03 · Nurse Review, Edit & Single-Sheet QR (<code>report-print.tsx</code>)", d: "Hospital ℞ table (<code>1-0-1</code>) shown beside raw text. Nurses edit any field inline (<code>PUT /api/plans/[id]</code>), then click Approve &amp; Print once. Approve API blocks (409) until dose/allergy warnings are confirmed, then issues a salted-hash 8-char QR." },
-  { t: "04 · AHRQ Dose Reminders &amp; Voice OPD Booking (<code>dose-reminders.ts</code>, <code>appointments/</code>)", d: "Families get AHRQ 'My Medicines List' ('Morning: 1 tablet · till 17 Dec'), 08:00/13:00/20:00 IST reminders with Taken / Not taken buttons, plus voice OPD booking ('doctor se milna hai kal subah')." },
-  { t: "05 · Deterministic Rulebooks & Plan-Aware Schedules", d: "8 condition modules (<code>c-section</code>, <code>surgery</code>, <code>fracture</code>, <code>dengue</code>, <code>respiratory</code>, <code>fever</code>, <code>pregnancy</code>, <code>general</code>). Re-tiered rules with <code>minDay</code> and <code>prev</code> cut alert spam from 74% down to ~13–14%." },
-  { t: "06 · Red-First Dashboard, Immediate SMS & Durable Queue", d: "Inbound messages persist in <code>inbound_messages</code> (6-try exponential backoff). Red flags trigger instant SMS to ward + on-call phones (<code>alertPhonesFor</code>), re-escalate at 2h, and fall back to Twilio SMS whenever WhatsApp fails." },
+  { t: "01 · Voice-First Intake &amp; 31 Nursing Formats (Wispr + Vision OCR + Excel)", d: "Doctor dictates once with live 8-item completeness chips (covering conditions, allergies, and diet) or uploads PDF/DOCX/photo/Excel. Nurses also get <code>/nursing</code> with 31 Indian documentation formats + vitals TPR flowsheet. <code>stripAadhaar()</code> scrubs 12-digit IDs before storage." },
+  { t: "02 · Clinical Med-Rec &amp; Allergy Guard (<code>dose-guard.ts</code>)", d: "Pure TypeScript validates every medicine BEFORE approval: catches 10× slips ('6500 mg -> Did the doctor say 650 mg?'), mg/g mix-ups, daily maximums, duplicate brands/NSAIDs/PPIs, structured <code>allergies</code>/CKD/dengue contraindications, and missing antibiotic durations." },
+  { t: "03 · Nurse Review, Single-Sheet QR &amp; I-PASS Handover", d: "Hospital ℞ table shown beside raw text with pinned allergy/condition/diet strips. Nurses edit inline (<code>PUT /api/plans/[id]</code>), Approve &amp; Print once (409 guard until warnings confirmed), while <code>/handover</code> auto-builds an I-PASS shift handover sheet and <code>/settings</code> manages OPD hours." },
+  { t: "04 · AHRQ Dose Buttons, Pill Photo Check &amp; Voice OPD Booking", d: "Families get AHRQ 'My Medicines List' with Taken / Not taken buttons, snap a photo of a tablet strip to match against their approved plan (<code>medicine-photo.ts</code>), type/say <code>QUESTIONS</code> or <code>REMINDER</code>, or book OPD slots by voice." },
+  { t: "05 · Deterministic Rulebooks & Plan-Aware Schedules", d: "11 condition modules (<code>c-section</code>, <code>surgery</code>, <code>fracture</code>, <code>dengue</code>, <code>respiratory</code>, <code>fever</code>, <code>pregnancy</code>, <code>heart</code>, <code>diabetes</code>, <code>gastro</code>, <code>general</code>). Re-tiered rules with <code>minDay</code> and <code>prev</code> cut alert spam from 74% down to ~13–14%." },
+  { t: "06 · Red-First Dashboard, Immediate SMS & Durable Queue", d: "Inbound messages persist in <code>inbound_messages</code> (6-try exponential backoff). Red flags trigger instant SMS to ward + on-call phones, auto-populate the 24h I-PASS shift handover, and fall back to Twilio SMS whenever WhatsApp fails." },
 ];
 function setPipe(i) {
   document.querySelectorAll("#pipeNodes .node").forEach((n, j) => n.classList.toggle("on", j === i));
@@ -645,6 +646,25 @@ const WA_DATA = {
       ["in", "🎙️ 0:38 Voice summary (Sarvam Bulbul)", "✅ *You're connected!* Sunrise Hospital.\n\n*Your medicines*\n*Paracetamol*\nMorning: 1 tablet · Afternoon: 1 tablet · Night: 1 tablet\nAfter food · till 17 December\n\n[ ✓ Taken ]  [ ✕ Not taken ]"],
     ],
     nurse: `<span class="badge green">Approved &amp; Linked</span><p style="margin-top:6px;">AHRQ "My Medicines List" format + 08:00/13:00/20:00 IST dose buttons log adherence live on <code>/patients/[id]</code>.</p>`,
+  },
+  photo: {
+    "hi-IN": [
+      ["out", "📷 [दवाई के पत्ते की फोटो: Dolo-650] + 'नहा सकते हैं क्या?'"],
+      ["in", "🎙️ 0:18 Verified Match + Care Answer", "💊 *पहचान हुई: Dolo 650 (Paracetamol)* — आपकी मन्ज़ूर सूची से मेल खाती है: सुबह-दोपहर-रात 1 गोली (5 दिन)।\n\n🚿 *सवाल का जवाब:* पट्टी को सूखा रखकर सादे पानी से नहा सकते हैं; टांकों को रगड़ें नहीं।"],
+    ],
+    "ta-IN": [
+      ["out", "📷 [மாத்திரை அட்டை புகைப்படம்: Dolo-650] + 'குளிக்கலாமா?'"],
+      ["in", "🎙️ 0:18 Verified Match + Care Answer", "💊 *பொருந்தியது: Dolo 650* — உங்கள் திட்டத்தில் உள்ளது: காலை-மதியம்-இரவு 1 மாத்திரை.\n\n🚿 *பதில்:* காயத்தை உலர்ந்ததாக வைத்து மென்மையாகக் குளிக்கலாம்; தையலைத் தேய்க்க வேண்டாம்."],
+    ],
+    "kn-IN": [
+      ["out", "📷 [ಮಾತ್ರೆ ಸ್ಟ್ರಿಪ್ ಫೋಟೋ: Dolo-650] + 'ಸ್ನಾನ ಮಾಡಬಹುದಾ?'"],
+      ["in", "🎙️ 0:18 Verified Match + Care Answer", "💊 *ಹೊಂದಾಣಿಕೆ: Dolo 650* — ನಿಮ್ಮ ಪಟ್ಟಿಯಲ್ಲಿದೆ: ಬೆಳಿಗ್ಗೆ-ಮಧ್ಯಾಹ್ನ-ರಾತ್ರಿ 1 ಮಾತ್ರೆ.\n\n🚿 *ಉತ್ತರ:* ಗಾಯವನ್ನು ಒಣಗಿಸಿಟ್ಟು ನಿಧಾನವಾಗಿ ಸ್ನಾನ ಮಾಡಬಹುದು; ಹೊಲಿಗೆಯನ್ನು ಉಜ್ಜಬೇಡಿ."],
+    ],
+    "en-IN": [
+      ["out", "📷 [Photo of tablet strip: Dolo 650] + 'Can I take a bath?'"],
+      ["in", "🎙️ 0:16 Verified Match + Care Answer", "💊 *Matched: Dolo 650 (Paracetamol)* — Confirmed on your approved chart: 1 tablet Morning/Afternoon/Night.\n\n🚿 *From care rulebook:* Gentle bath is okay once dressing stays dry; do not scrub stitches."],
+    ],
+    nurse: `<span class="badge green">Pill Matched + Safe Rule Reply</span><p style="margin-top:6px;">Vision reader checks strips strictly against the patient's own approved plan (<code>medicine-photo.ts</code>). Routine questions answer from deterministic care rules (<code>answer-rules.ts</code>); <code>QUESTIONS</code>/<code>REMINDER</code> triggers work anytime.</p>`,
   },
   book: {
     "hi-IN": [

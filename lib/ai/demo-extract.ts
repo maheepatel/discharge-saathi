@@ -1,4 +1,5 @@
 import { emptyPlanFields, type PlanFields } from "@/lib/ai/schemas";
+import { allergiesIn, conditionsIn, dietIn } from "@/lib/intake/summary-checklist";
 
 // DEMO_MODE stand-in for AI: reads common Indian generic & brand medicines,
 // spoken dose codes ("one-zero-one", "1-1-1") and durations without needing an API key.
@@ -86,6 +87,9 @@ export function demoExtractPlan(text: string): PlanFields {
   fields.woundCare = sentences
     .filter((s) => !isWarning(s) && /\b(dressing|suture|stitch|wound|tanke)\b/i.test(s))
     .map((s) => s.trim());
+  fields.conditions = conditionsIn(text);
+  fields.allergies = allergiesIn(text);
+  fields.diet = dietIn(text);
   fields.notes = "Demo extraction (no AI key). Check every field against the original.";
   fields.uncertain = ["all"];
   return fields;

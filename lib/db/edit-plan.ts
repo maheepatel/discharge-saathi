@@ -21,6 +21,7 @@ export const PlanEditSchema = PlanFieldsSchema.extend({
   activity: z.array(z.string().max(300)).max(20),
   conditions: z.array(z.string().max(300)).max(10).optional(),
   allergies: z.array(z.string().max(300)).max(10).optional(),
+  diet: z.array(z.string().max(300)).max(10).optional(),
 }).strict();
 
 export function cleanEdit(input: PlanFields): PlanFields {

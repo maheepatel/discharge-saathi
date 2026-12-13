@@ -5,7 +5,7 @@ import { env } from "@/lib/config/env";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-server";
 import { PatientRowSchema, type PatientRow } from "@/lib/db/types";
 import { demoStore } from "@/lib/demo/store";
-import { DEMO_HOSPITAL } from "@/lib/demo/fixtures";
+import { demoHospitalName } from "@/lib/db/hospital";
 import { HttpError } from "@/lib/http/errors";
 
 // Shared by the scheduled jobs: who is in follow-up, and the CRON_SECRET check.
@@ -31,7 +31,7 @@ export async function activePatients(): Promise<Active[]> {
       .filter((p) => p.status === "approved" || p.status === "onboarded")
       .map((p) => ({
         patient: p,
-        hospitalName: DEMO_HOSPITAL.name,
+        hospitalName: demoHospitalName(),
         sent: s.checkins.filter((c) => c.patient_id === p.id).map((c) => c.day),
         plan: approvedFields(s.plans.filter((x) => x.patient_id === p.id)),
       }));

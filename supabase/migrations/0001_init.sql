@@ -9,14 +9,14 @@ create extension if not exists pgcrypto;
 
 -- Hospitals and staff ---------------------------------------------------------
 
-create table public.hospitals (
+create table if not exists public.hospitals (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   ward_phone_e164 text,
   created_at timestamptz not null default now()
 );
 
-create table public.staff (
+create table if not exists public.staff (
   user_id uuid primary key references auth.users (id) on delete cascade,
   hospital_id uuid not null references public.hospitals (id) on delete restrict,
   role text not null check (role in ('doctor', 'nurse', 'admin')),
@@ -41,7 +41,7 @@ grant execute on function public.current_hospital_id() to authenticated;
 
 -- Patients and plans ----------------------------------------------------------
 
-create table public.patients (
+create table if not exists public.patients (
   id uuid primary key default gen_random_uuid(),
   hospital_id uuid not null references public.hospitals (id) on delete restrict,
   display_name text not null,
@@ -53,16 +53,16 @@ create table public.patients (
     check (status in ('draft', 'approved', 'onboarded', 'needs_explaining', 'closed')),
   created_at timestamptz not null default now()
 );
-create index patients_hospital_idx on public.patients (hospital_id, discharge_date desc);
+create index if not exists patients_hospital_idx on public.patients (hospital_id, discharge_date desc);
 
-create table public.consents (
+create table if not exists public.consents (
   patient_id uuid primary key references public.patients (id) on delete cascade,
   method text not null check (method in ('verbal_at_discharge', 'written', 'whatsapp_optin')),
   recorded_by uuid not null references public.staff (user_id),
   given_at timestamptz not null default now()
 );
 
-create table public.plans (
+create table if not exists public.plans (
   id uuid primary key default gen_random_uuid(),
   patient_id uuid not null references public.patients (id) on delete cascade,
   source text not null check (source in ('upload', 'excel', 'dictation')),
@@ -76,11 +76,11 @@ create table public.plans (
   -- An approval must name who approved.
   constraint plans_approval_complete check ((approved_at is null) = (approved_by is null))
 );
-create index plans_patient_idx on public.plans (patient_id, created_at desc);
+create index if not exists plans_patient_idx on public.plans (patient_id, created_at desc);
 
 -- Conversation ----------------------------------------------------------------
 
-create table public.messages (
+create table if not exists public.messages (
   id uuid primary key default gen_random_uuid(),
   patient_id uuid not null references public.patients (id) on delete cascade,
   direction text not null check (direction in ('in', 'out')),
@@ -94,9 +94,9 @@ create table public.messages (
   stt_confidence real check (stt_confidence between 0 and 1),
   created_at timestamptz not null default now()
 );
-create index messages_patient_idx on public.messages (patient_id, created_at);
+create index if not exists messages_patient_idx on public.messages (patient_id, created_at);
 
-create table public.checkins (
+create table if not exists public.checkins (
   id uuid primary key default gen_random_uuid(),
   patient_id uuid not null references public.patients (id) on delete cascade,
   day int not null check (day in (1, 3, 7, 14)),
@@ -108,7 +108,7 @@ create table public.checkins (
   unique (patient_id, day)
 );
 
-create table public.flags (
+create table if not exists public.flags (
   id uuid primary key default gen_random_uuid(),
   patient_id uuid not null references public.patients (id) on delete cascade,
   checkin_id uuid references public.checkins (id) on delete set null,
@@ -120,10 +120,10 @@ create table public.flags (
   escalated_at timestamptz,
   created_at timestamptz not null default now()
 );
-create index flags_open_idx on public.flags (level, created_at) where called_at is null;
+create index if not exists flags_open_idx on public.flags (level, created_at) where called_at is null;
 
 -- Audit trail: who did what, never what the patient said.
-create table public.audit_log (
+create table if not exists public.audit_log (
   id bigint generated always as identity primary key,
   hospital_id uuid not null references public.hospitals (id),
   actor uuid references auth.users (id),
@@ -145,40 +145,50 @@ alter table public.checkins  enable row level security;
 alter table public.flags     enable row level security;
 alter table public.audit_log enable row level security;
 
+drop policy if exists hospitals_read on public.hospitals;
 create policy hospitals_read on public.hospitals
   for select to authenticated using (id = public.current_hospital_id());
 
+drop policy if exists staff_read_same_hospital on public.staff;
 create policy staff_read_same_hospital on public.staff
   for select to authenticated using (hospital_id = public.current_hospital_id());
 
+drop policy if exists patients_rw on public.patients;
 create policy patients_rw on public.patients
   for all to authenticated
   using (hospital_id = public.current_hospital_id())
   with check (hospital_id = public.current_hospital_id());
 
 -- Child tables follow their patient's hospital.
+drop policy if exists consents_rw on public.consents;
 create policy consents_rw on public.consents for all to authenticated
   using (exists (select 1 from public.patients p where p.id = patient_id and p.hospital_id = public.current_hospital_id()))
   with check (exists (select 1 from public.patients p where p.id = patient_id and p.hospital_id = public.current_hospital_id()));
 
+drop policy if exists plans_rw on public.plans;
 create policy plans_rw on public.plans for all to authenticated
   using (exists (select 1 from public.patients p where p.id = patient_id and p.hospital_id = public.current_hospital_id()))
   with check (exists (select 1 from public.patients p where p.id = patient_id and p.hospital_id = public.current_hospital_id()));
 
+drop policy if exists messages_read on public.messages;
 create policy messages_read on public.messages for select to authenticated
   using (exists (select 1 from public.patients p where p.id = patient_id and p.hospital_id = public.current_hospital_id()));
 
+drop policy if exists checkins_read on public.checkins;
 create policy checkins_read on public.checkins for select to authenticated
   using (exists (select 1 from public.patients p where p.id = patient_id and p.hospital_id = public.current_hospital_id()));
 
+drop policy if exists flags_read on public.flags;
 create policy flags_read on public.flags for select to authenticated
   using (exists (select 1 from public.patients p where p.id = patient_id and p.hospital_id = public.current_hospital_id()));
 
 -- Nurses may only mark a flag as called; everything else is server-side.
+drop policy if exists flags_mark_called on public.flags;
 create policy flags_mark_called on public.flags for update to authenticated
   using (exists (select 1 from public.patients p where p.id = patient_id and p.hospital_id = public.current_hospital_id()))
   with check (called_by = auth.uid());
 
+drop policy if exists audit_read on public.audit_log;
 create policy audit_read on public.audit_log for select to authenticated
   using (hospital_id = public.current_hospital_id());
 

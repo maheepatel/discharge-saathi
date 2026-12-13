@@ -3,6 +3,7 @@ import { LIMITS } from "@/lib/config/constants";
 import { extractPlan } from "@/lib/ai/extract-plan";
 import { IntakeUploadFieldsSchema } from "@/lib/ai/schemas";
 import { createDraft } from "@/lib/db/plans";
+import { storePatientFile } from "@/lib/db/files";
 import { HttpError, withRoute } from "@/lib/http/errors";
 import { rateLimit } from "@/lib/http/rate-limit";
 import { requireStaff } from "@/lib/http/require-staff";
@@ -78,6 +79,8 @@ export const POST = withRoute(async (req, _ctx: unknown, { requestId }) => {
     rawText,
     fields: fieldsForDraft(result),
   });
+  // Keep the original document in the patient's record (private bucket).
+  await storePatientFile(staff, patientId, upload.bytes, upload.mediaType, "discharge").catch(() => false);
 
   log.info("draft_created", { requestId, source: "upload", kind: upload.kind, path, ok: result.ok, reason: result.ok ? "" : result.reason });
   return Response.json(

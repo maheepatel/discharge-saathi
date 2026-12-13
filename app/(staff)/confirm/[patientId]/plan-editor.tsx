@@ -11,16 +11,17 @@ import type { PlanFields } from "@/lib/ai/schemas";
 // Shown to signed-in clinical staff only, and only while the plan is a draft.
 
 type Med = PlanFields["medicines"][number];
-type ListKey = "woundCare" | "warningSigns" | "activity" | "conditions" | "allergies";
+type ListKey = "woundCare" | "warningSigns" | "activity" | "conditions" | "allergies" | "diet";
 
 const field = "mt-1 h-10 w-full rounded-lg border border-line bg-white px-3 text-sm transition focus:border-brand";
 const area = "mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm leading-relaxed transition focus:border-brand";
 const LISTS: Array<{ key: ListKey; label: string }> = [
   { key: "woundCare", label: "Wound care" },
   { key: "warningSigns", label: "Return to hospital if" },
-  { key: "activity", label: "Activity & diet" },
+  { key: "activity", label: "Activity and rest" },
   { key: "conditions", label: "Long-term conditions (one per line)" },
   { key: "allergies", label: "Allergies and drug reactions" },
+  { key: "diet", label: "Food preference and diet (one per line)" },
 ];
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 
@@ -38,6 +39,7 @@ export function PlanEditor({ patientId, fields }: { patientId: string; fields: P
     activity: fields.activity.join("\n"),
     conditions: (fields.conditions ?? []).join("\n"),
     allergies: (fields.allergies ?? []).join("\n"),
+    diet: (fields.diet ?? []).join("\n"),
   });
   const [notes, setNotes] = useState(fields.notes ?? "");
   const [saving, setSaving] = useState(false);
@@ -74,6 +76,7 @@ export function PlanEditor({ patientId, fields }: { patientId: string; fields: P
       activity: lines(lists.activity),
       conditions: lines(lists.conditions),
       allergies: lines(lists.allergies),
+      diet: lines(lists.diet),
       notes: notes || null,
     };
     const res = await fetch(`/api/plans/${patientId}`, {

@@ -1,0 +1,85 @@
+{
+  "procedure": "gastro",
+  "version": "1.0.0-draft",
+  "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
+  "signedOn": "2026-12-13",
+  "required": [
+    "looseMotions",
+    "lessUrine",
+    "vomiting"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        {
+          "field": "lessUrine",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Passing very little urine or very dry mouth (dehydration)"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [
+        {
+          "field": "drowsy",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Very drowsy or confused"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [
+        {
+          "field": "bleeding",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Blood in stool or vomit"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [
+        {
+          "field": "looseMotions",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Loose motions still frequent"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [
+        {
+          "field": "vomiting",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Vomiting, may not keep fluids down"
+    },
+    {
+      "id": "A3",
+      "level": "amber",
+      "all": [
+        {
+          "field": "fever",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Fever"
+    }
+  ]
+}

@@ -18,7 +18,7 @@ Last updated 10 Dec 2026. This file alone should be enough to continue in a fres
 - **Real Supabase data:** hospital "Sunrise Multi-Speciality Hospital". 9 test patients: 6 `closed` (were linked to the owner's phone), 1 approved, 2 drafts.
 - **Daily jobs are ON** (`vercel.json`): check-ins 03:30 UTC (09:00 IST); medicine reminders `/api/cron/reminders?slot=morning|afternoon|night` at 02:30, 07:30, 14:30 UTC (≈08:00, 13:00, 20:00 IST). Vercel Hobby allows 100 daily crons with ±59 min timing. To stop: `MESSAGING_PAUSED=true` or empty the crons list.
 - **Owner to do (12 Dec):**
-  1. Run migrations `0006` to `0010` in Supabase → SQL Editor (or paste `supabase/setup-all.sql`; every file is safe to re-run). **0008 and 0010 matter most:** without 0008, check-ins on the new days fail the old `day in (1,3,7,14)` check; without 0010 (dose log, appointments, nurse notes) these fall back to server memory and are lost on redeploy.
+  1. Paste `supabase/upgrade.sql` (migrations 0006–0012) in Supabase → SQL Editor. Every migration is safe to re-run; `setup-all.sql` is for a new project. Full owner steps: `docs/GO_LIVE_STEPS.md`. **0008 and 0010 matter most:** without 0008, check-ins on the new days fail the old `day in (1,3,7,14)` check; without 0010 (dose log, appointments, nurse notes) these fall back to server memory and are lost on redeploy.
   2. Vercel env: if `OPENAI_MODEL` is set to `gpt-5-mini`, change it to `gpt-5.4-mini` or delete it (gpt-5-mini was retired: 404 "deprecated"). Redeploy.
   3. Change the passwords of the two demo Supabase users (the old ones are public in git history).
   4. Staff table: set `phone_e164` and `receives_escalations = true` for the doctors/nurses who should get red-alert SMS.
@@ -26,7 +26,7 @@ Last updated 10 Dec 2026. This file alone should be enough to continue in a fres
   6. Optional `GROQ_API_KEY` (fallback when OpenAI fails; text only). Setting it sends check-in replies and nurse dictation to Groq too: decide on its data terms first.
   7. Create the WhatsApp template `medicine_reminder` (Utility, 2 variables, Taken / Not taken buttons) in every language you use, then set `WHATSAPP_REMINDER_TEMPLATE=medicine_reminder` (`docs/TWILIO_SETUP.md` §2). Without it, reminders reach only families who wrote in the last 24 h. Test once that the tapped button returns our payload `dose|<id>|taken`.
   8. SMS in India: DLT sender ID + templates before any SMS reaches Indian phones (`docs/TWILIO_SETUP.md`).
-  9. WhatsApp for everyone: replace Meta's test number with a real business number (section 10). The test number only answers numbers on its allowed list.
+  9. Demo phone today and WhatsApp for everyone: follow `docs/WHATSAPP_GO_LIVE.md`. WhatsApp for everyone: replace Meta's test number with a real business number (section 10). The test number only answers numbers on its allowed list.
 - Tests: 418 passing.
 
 ## 3. Hard rules (never break)
@@ -119,6 +119,9 @@ Webhook `app/api/whatsapp/webhook` checks Meta's signature (`lib/channels/whatsa
 ### 6.9 Dashboard and status
 - `app/(staff)/dashboard/*`: alerts first (red, then amber), then patients at home (condition left; Day N + health colour from the latest reply or open flag right), booked visits with Confirm / Seen / No-show / Cancel (`PATCH /api/appointments/[id]`, forward moves only), past patients, stats, live refresh.
 - `app/(staff)/patients/[id]`: pinned long-term conditions, allergies ("not recorded" shown separately from none) and open problems; recovery stage slider + wave (green up, amber flat, red down; never fills a missing day); medicines table with end dates and Taken/Not taken counts; visits; **nurse notes** (Wispr or typing → `POST /api/patients/[id]/notes/draft` sorts it into a report, never adds facts, rules-only in demo → nurse edits → Sign and save → Print sheet with the raw words); timeline from earlier stays to today.
+- `app/(staff)/nursing`: Nurse visits, 31 dictated report formats → draft → approve → `nurse_reports` (migration 0011). `app/(staff)/settings`: hospital name/numbers (admin). WhatsApp tablet photos: `lib/vision/*` (design in `docs/MEDICINE_PHOTO_AND_NURSE_REPORTS.md`).
+- `app/(staff)/handover`: shift handover sheet (I-PASS order) from alerts, home check-ins, dose replies, visits and 24 h nurse notes; print.
+- WhatsApp medicine questions are answered by code from the approved plan (`medicineQuestion`/`medicineAnswer`).
 - Plans now carry `conditions` and `allergies`; an allergy clash (e.g. penicillin vs amoxicillin) joins the dose warnings, and `POST /api/plans/[id]/approve` refuses (409) unless the nurse confirmed the warnings.
 - `/status` (`lib/status/checks.ts`): live checks of Supabase, OpenAI, Sarvam, WhatsApp token and number, Meta webhook target, account-app link, Twilio, cron secret, each with a Fix line. First place to look when something breaks.
 

@@ -1,0 +1,73 @@
+{
+  "procedure": "heart",
+  "version": "1.0.0-draft",
+  "signedBy": "DRAFT - must be reviewed and signed by a treating clinician before any real use",
+  "signedOn": "2026-12-13",
+  "required": [
+    "chestPain",
+    "breathless",
+    "swelling"
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "level": "red",
+      "all": [
+        {
+          "field": "chestPain",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Chest pain or pressure"
+    },
+    {
+      "id": "R2",
+      "level": "red",
+      "all": [
+        {
+          "field": "breathless",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Trouble breathing"
+    },
+    {
+      "id": "R3",
+      "level": "red",
+      "all": [
+        {
+          "field": "drowsy",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "Very drowsy or confused"
+    },
+    {
+      "id": "A1",
+      "level": "amber",
+      "all": [
+        {
+          "field": "swelling",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "reason": "New swelling of feet or legs (fluid build-up)"
+    },
+    {
+      "id": "A2",
+      "level": "amber",
+      "all": [
+        {
+          "field": "medicinesTaken",
+          "op": "eq",
+          "value": false
+        }
+      ],
+      "reason": "Not taking heart or BP medicines"
+    }
+  ]
+}

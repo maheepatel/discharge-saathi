@@ -2,7 +2,9 @@ import "server-only";
 import { z } from "zod";
 import { env } from "@/lib/config/env";
 import { MODEL, type Language } from "@/lib/config/constants";
-import { askMissingMessage, careTypeOf, RULEBOOKS, startMessage, type CareType } from "@/lib/agent/care";
+import { askMissingMessage, careTypeOf, heardRecap, RULEBOOKS, startMessage, type CareType } from "@/lib/agent/care";
+import { ruleAnswers, wantsQuestions, wantsReminder } from "@/lib/agent/answer-rules";
+import { istNow, slotForIstHour } from "@/lib/agent/dose-reminders";
 import { helpText, languageIntent, languageSetText, LANGUAGE_MENU, noPlanText, stoppedText, summaryEnglish, summaryTitle, translatedNote, wantsStop, wantsSummary } from "@/lib/agent/conversation";
 import { completeOpenCheckin, getConvo, lastCompletedAnswers, getLangMenuAt, saveConvo, setLangMenuAt } from "@/lib/agent/convo-store";
 import { RetryLater, type HandleCtx, type QueuedMessage } from "@/lib/agent/inbound-queue";
@@ -13,7 +15,7 @@ import { structuredText, textModelAvailable } from "@/lib/ai/structured";
 import { AnswerExtractionSchema, nextTurn, toCheckinAnswers, type Conversation } from "@/lib/agent/checkin-agent";
 import { agentText, speakable, type AgentKey } from "@/lib/agent/messages";
 import { planMessage } from "@/lib/agent/plan-message";
-import { slotMedicines, spokenPlan, type Slot } from "@/lib/text/medicine-chart";
+import { medicineAnswer, medicineQuestion, slotMedicines, spokenPlan, type Slot } from "@/lib/text/medicine-chart";
 import { PlanFieldsSchema, type PlanFields } from "@/lib/ai/schemas";
 import { sendSms } from "@/lib/channels/sms";
 import { redeemJoinCode } from "@/lib/stubs/part-b";
@@ -24,7 +26,9 @@ import { trackForBackup } from "@/lib/agent/sms-backup";
 import { createSupabaseAdminClient } from "@/lib/db/supabase-server";
 import { PatientRowSchema, type PatientRow, type StaffContext } from "@/lib/db/types";
 import { demoStore } from "@/lib/demo/store";
-import { DEMO_HOSPITAL } from "@/lib/demo/fixtures";
+import { demoHospitalName, opdHoursFor } from "@/lib/db/hospital";
+import { readMedicinePhoto } from "@/lib/vision/sarvam-image";
+import { photoAnswer } from "@/lib/vision/medicine-photo";
 import { createFlag } from "@/lib/flags/flags";
 import { stripAadhaar } from "@/lib/intake/sanitize";
 import { log } from "@/lib/log";
@@ -58,7 +62,7 @@ async function findPatient(phone: string): Promise<Found | null> {
     const p = [...store.patients].reverse().find((x) => x.phone_e164 === phone || linked.includes(x.id));
     if (!p) return null;
     const plan = store.plans.filter((x) => x.patient_id === p.id).at(-1);
-    return { patient: p, hospitalName: DEMO_HOSPITAL.name, approved: Boolean(plan?.approved_at), plan: plan?.fields, rawText: plan?.raw_text ?? null };
+    return { patient: p, hospitalName: demoHospitalName(), approved: Boolean(plan?.approved_at), plan: plan?.fields, rawText: plan?.raw_text ?? null };
   }
   const db = createSupabaseAdminClient();
   if (!db) return null;
@@ -404,8 +408,9 @@ async function preferredTime(text: string, requestId: string): Promise<{ date: s
 /** Offer free times as a tap list (with a short voice note saying what to do). */
 async function offerSlots(phone: string, patient: PatientRow, lang: Language, pref: { date: string | null; part: DayPart | null }, requestId: string): Promise<void> {
   const now = Date.now();
+  const hours = await opdHoursFor(patient.hospital_id);
   const taken = await takenSlots(patient.hospital_id, new Date(now).toISOString(), new Date(now + (OPD_HOURS.daysAhead + 1) * 86_400_000).toISOString());
-  const slots = freeSlots({ now, taken, count: 8, preferredDate: pref.date, part: pref.part });
+  const slots = freeSlots({ now, taken, count: 8, preferredDate: pref.date, part: pref.part, hours });
   const T = apptText(lang);
   if (!slots.length) {
     await say(phone, lang, T.none, requestId, "appt_none");
@@ -444,7 +449,7 @@ async function handleAppointmentTap(phone: string, startsAt: string, requestId: 
   if (!found || found.patient.status === "closed" || !found.approved) return;
   const { patient } = found;
   const lang = patient.language;
-  if (!isOpdSlot(startsAt, Date.now())) {
+  if (!isOpdSlot(startsAt, Date.now(), await opdHoursFor(patient.hospital_id))) {
     await offerSlots(phone, patient, lang, { date: null, part: null }, requestId);
     return;
   }
@@ -597,6 +602,12 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
     return;
   }
 
+  // Photo of a tablet strip / box: Sarvam reads it, code answers from the approved plan.
+  if (msg.imageId) {
+    await handleMedicinePhoto(msg, found, ctx, requestId);
+    return;
+  }
+
   // Words in: text as is, or the voice note through Sarvam speech-to-text.
   let transcript = msg.text ?? "";
   if (msg.audioId) {
@@ -624,6 +635,44 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   if (wantsSummary(transcript)) {
     ctx.commit();
     await sendSummary(msg.fromE164, found, lang, requestId);
+    return;
+  }
+  // "Ask questions" / "सवाल पूछो": this illness's 3 most important questions now
+  // (voice note + text), answered in one voice note, then ranked by the rules.
+  if (wantsQuestions(transcript) && !detectEmergency(transcript).emergency) {
+    ctx.commit();
+    const careQ = careOf(found);
+    await saveConvo(patient.id, freshConvo());
+    await say(msg.fromE164, lang, startMessage(lang, hospitalName, careQ), requestId, `questions_${careQ}`);
+    log.info("wa_questions_on_request", { requestId, care: careQ });
+    return;
+  }
+  // "Reminder": the tablets due at this time of day, with Taken buttons; if
+  // already sent (or none due now) the whole day's list instead.
+  if (wantsReminder(transcript) && !detectEmergency(transcript).emergency) {
+    ctx.commit();
+    const planR = fieldsOf(found.plan);
+    if (planR) {
+      const ist = istNow(Date.now());
+      const sent = await sendDoseReminder(patient, planR, slotForIstHour(ist.hour), ist.date, daysSinceDischarge(patient.discharge_date, Date.now()), requestId);
+      if (!sent) {
+        const all = medicineAnswer(planR, lang, patient.discharge_date ?? planR.dischargeDate, planR.medicines.map((_, i) => i));
+        await voiceThenText(msg.fromE164, lang, all.spoken, all.text, requestId, "reminder_list");
+      }
+      log.info("wa_reminder_on_request", { requestId, sent });
+    } else await sendText(msg.fromE164, noPlanText(lang), requestId);
+    return;
+  }
+  // "Paracetamol kab leni hai?" / "दवा कब लेनी है?": answered by code from the
+  // approved plan only (same lines as the medicine list). Symptoms or
+  // emergency words skip this and go to the rules.
+  const planNow = found.approved ? fieldsOf(found.plan) : null;
+  const medQ = planNow && !detectEmergency(transcript).emergency && !mentionsSymptoms(transcript) ? medicineQuestion(transcript, planNow) : null;
+  if (planNow && medQ) {
+    ctx.commit();
+    const a = medicineAnswer(planNow, lang, patient.discharge_date ?? planNow.dischargeDate, medQ);
+    await voiceThenText(msg.fromE164, lang, a.spoken, a.text, requestId, "medicine_answer");
+    log.info("wa_medicine_answer", { requestId, medicines: medQ.length });
     return;
   }
   // "Doctor se milna hai kal subah" (voice or text): book, change or cancel a visit.
@@ -654,10 +703,13 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   const stale = !convo || convo.done || Date.now() - convo.startedAt > CONVO_TTL_MS;
   const emergency = detectEmergency(transcript).emergency;
   const extracted = await extractAnswers(transcript, requestId);
-  // OpenAI down: retry later. An emergency never waits: the rules still see
-  // the emergency words, so it goes ahead with no answers on the form.
-  if (extracted === null && !emergency && !ctx.final) throw new RetryLater("openai");
-  const answers = extracted ?? {};
+  // Code reads the reply too ("no fever, pain 2", "1 no 2 no 3 yes"), so the
+  // check-in works with the AI down or out of quota; the AI's reading wins.
+  const watched = [...new Set([...book.required, "breathless", "drowsy", "bleeding", "chestPain"] as const)];
+  const ruled = ruleAnswers(transcript, watched);
+  // AI down and code read nothing: retry later. An emergency never waits.
+  if (extracted === null && !emergency && !ctx.final && Object.keys(ruled).length === 0) throw new RetryLater("openai");
+  const answers = { ...ruled, ...(extracted ?? {}) };
   ctx.commit();
   if (stale && !emergency && Object.keys(answers).length === 0) {
     await saveConvo(patient.id, freshConvo());
@@ -690,9 +742,37 @@ export async function handleInbound(msg: Inbound, requestId: string, ctx: Handle
   }
   log.info("wa_checkin_done", { requestId, level: turn.level, rules: turn.rules.join(","), care });
   await reply(msg.fromE164, lang, turn.level, hospitalName, requestId);
+  await sendText(msg.fromE164, heardRecap(lang, turn.answers, book.required, turn.level), requestId);
 }
 
 // Meta's webhook payload: only the fields we use (everything else ignored).
+const PHOTO_FAILED: Record<Language, string> = {
+  "en-IN": "Sorry, I could not read this photo right now. Please send a clear photo of the strip or box again, or ask your nurse.",
+  "hi-IN": "माफ़ कीजिए, अभी यह फ़ोटो पढ़ नहीं पाए। पत्ते या डिब्बे की साफ़ फ़ोटो दोबारा भेजें, या नर्स से पूछें।",
+  "ta-IN": "மன்னிக்கவும், இந்தப் படத்தை இப்போது படிக்க முடியவில்லை. அட்டை அல்லது பெட்டியின் தெளிவான படத்தை மீண்டும் அனுப்பவும், அல்லது நர்ஸிடம் கேளுங்கள்.",
+  "kn-IN": "ಕ್ಷಮಿಸಿ, ಈ ಫೋಟೋ ಈಗ ಓದಲು ಆಗಲಿಲ್ಲ. ಸ್ಟ್ರಿಪ್ ಅಥವಾ ಡಬ್ಬದ ಸ್ಪಷ್ಟ ಫೋಟೋ ಮತ್ತೆ ಕಳುಹಿಸಿ, ಅಥವಾ ನರ್ಸ್ ಅನ್ನು ಕೇಳಿ.",
+};
+
+async function handleMedicinePhoto(msg: Inbound, found: Found, ctx: HandleCtx, requestId: string): Promise<void> {
+  const { patient } = found;
+  const lang = patient.language;
+  const fields = fieldsOf(found.plan);
+  const media = await downloadMedia(msg.imageId!);
+  const reading = media && fields ? await readMedicinePhoto(media.bytes, media.mime, "en-IN", requestId) : null;
+  if (!reading && media && fields && !ctx.final) throw new RetryLater("vision");
+  ctx.commit();
+  if (!fields || !reading) {
+    await sendText(msg.fromE164, PHOTO_FAILED[lang], requestId);
+    log.info("wa_medicine_photo", { requestId, outcome: !media ? "download_failed" : "read_failed" });
+    return;
+  }
+  const discharge = patient.discharge_date ?? fields.dischargeDate;
+  const answer = photoAnswer(reading.read, reading.ocrText, fields, stripAadhaar(msg.text ?? ""), (i) => medicineAnswer(fields, "en-IN", discharge, [i]).spoken);
+  const text = (await translateText(answer.english, lang, requestId)) ?? answer.english;
+  await voiceThenText(msg.fromE164, lang, text, text, requestId, "medicine_photo");
+  log.info("wa_medicine_photo", { requestId, outcome: answer.outcome, engines: reading.engines.join("+") });
+}
+
 export const WebhookSchema = z.object({
   entry: z
     .array(
@@ -709,6 +789,7 @@ export const WebhookSchema = z.object({
                     type: z.string(),
                     text: z.object({ body: z.string() }).optional(),
                     audio: z.object({ id: z.string() }).optional(),
+                    image: z.object({ id: z.string(), caption: z.string().max(1000).optional(), mime_type: z.string().optional() }).optional(),
                     interactive: z
                       .object({
                         button_reply: z.object({ id: z.string().max(256) }).optional(),
