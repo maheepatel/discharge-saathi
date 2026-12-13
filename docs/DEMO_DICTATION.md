@@ -20,6 +20,8 @@ The names and numbers are made up. Read the dictation as written, at normal spee
 
 ## 1. Doctor dictation (summary input)
 
+Shortcut: **New discharge → Use demo summary** fills this whole summary. Say every medicine's time as morning / afternoon / night or "three times a day"; "through the day" gets no reminder.
+
 > Discharge summary for Lakshmi Devi, forty two year old female, admitted on ninth December with high grade fever for four days, body pain and headache.
 > NS1 antigen positive, diagnosis dengue fever without warning signs.
 > Lowest platelet count was sixty two thousand on day five, today platelets are one lakh twenty thousand and rising. Haematocrit stable at thirty eight percent. Blood pressure one ten by seventy, afebrile for the last forty eight hours.
@@ -27,8 +29,8 @@ The names and numbers are made up. Read the dictation as written, at normal spee
 >
 > Medicines.
 > Tablet Dolo 650, one tablet three times a day after food, only if temperature is above one hundred, for five days.
-> ORS, one packet in one litre of water, drink through the day, for five days.
-> Tablet Pantop 40, one tablet before breakfast, for five days.
+> ORS, one packet in one litre of water, three times a day, for five days.
+> Tablet Pantop 40, one tablet once daily in the morning before breakfast, for five days.
 > Tablet Cetirizine 10 mg, one tablet at night, for three days, for itching.
 >
 > Do not take any painkillers like Brufen, Combiflam, Disprin or aspirin.
@@ -51,6 +53,8 @@ The names and numbers are made up. Read the dictation as written, at normal spee
 To show the safety check, add "Tablet Brufen 400, twice a day" and watch the **dengue + NSAID** warning appear. Then remove it.
 
 ## 2. Nurse values (Nurse visits → Lakshmi Devi → Dengue / fever monitoring)
+
+Shortcut: **Fill demo values** under the Dictate button puts a ready round into the note for the chosen format. Formats with their own demo: vitals, dengue, diabetic, cardiac, post-op, postnatal, wound, discharge note and SBAR. Any other format gets a vitals round. Then press Make draft.
 
 Dictate it as one round. The words in the readings are the ones the form listens for.
 

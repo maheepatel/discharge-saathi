@@ -13,13 +13,21 @@ import { extractPatientDetails } from "@/lib/intake/patient-details";
 import { demoExtractPlan } from "@/lib/ai/demo-extract";
 import { ExcelImport } from "./excel-import";
 
+// The demo dengue discharge (docs/DEMO_DICTATION.md). Every medicine has a
+// morning / afternoon / night time, so each one gets a daily reminder.
 const SAMPLE =
-  "Patient name Asha K, WhatsApp 98765 43210, family speaks Hindi, discharged today. " +
-  "28 years, LSCS on 2026-11-28 under spinal. Uneventful recovery. " +
-  "Tab Paracetamol 500 mg TDS x 5 days. Tab Cefuroxime 500 mg BD x 5 days. Tab Iron 100 mg OD x 90 days. " +
-  "Known hypothyroid, no other long-term illness. Allergic to penicillin. Vegetarian, plenty of fluids, high protein diet. " +
-  "Dressing change on day 3, suture removal on day 7. Come back if fever, foul-smelling discharge from the wound, " +
-  "heavy bleeding or pain not settling. Review in Gynae OPD on 2026-12-07.";
+  "Discharge summary. Patient name Lakshmi Devi, WhatsApp 98765 43210, family speaks Kannada, 42 year old female, discharged today. " +
+  "Admitted on 9 December with high grade fever for four days, body pain and headache. NS1 antigen positive, diagnosis dengue fever without warning signs. " +
+  "Lowest platelet count 62,000 on day five, today platelets 1,20,000 and rising. Haematocrit stable at 38 percent. BP 110/70, afebrile for 48 hours. Discharged in stable condition. " +
+  "Medicines: Tab Dolo 650, one tablet three times a day after food, for 5 days. " +
+  "ORS, one packet in one litre of water, three times a day, for 5 days. " +
+  "Tab Pantop 40, one tablet once daily in the morning before breakfast, for 5 days. " +
+  "Tab Cetirizine 10 mg, one tablet at night, for 3 days. " +
+  "Do not take painkillers like Brufen, Combiflam, Disprin or aspirin. Known allergy to sulfa drugs. No long-term illness. " +
+  "Diet: at least 3 litres of fluids a day, water, coconut water, buttermilk, soups. Soft home food, rice, dal, khichdi, idli. Avoid oily, spicy and outside food. " +
+  "Activity: rest at home for one week, no heavy work, can bathe normally from tomorrow. No wound, no dressing needed. " +
+  "Warning signs, come back immediately or call 108: bleeding from gums or nose, black stools, vomiting again and again, severe stomach pain, very sleepy or confused, cold hands and feet, no urine for 6 hours. " +
+  "Follow up in medicine OPD with Dr. Arvind Rao on 16 December 2026 with CBC and platelet count report.";
 
 // Vercel rejects request bodies over 4.5 MB; keep a margin.
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
@@ -251,7 +259,7 @@ export function IntakeForm({ today, wispr }: { today: string; wispr: boolean }) 
                 ) : null}
               </label>
               <button type="button" onClick={() => setText(SAMPLE)} className="text-sm font-semibold text-brand hover:underline">
-                Use sample
+                Use demo summary
               </button>
             </div>
             {wispr ? (

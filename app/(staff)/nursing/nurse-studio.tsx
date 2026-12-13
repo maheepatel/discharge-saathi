@@ -11,6 +11,7 @@ import { PATIENT_TYPES, templateById, templatesFor, type Field, type PatientType
 import { WisprMic } from "../intake/wispr-mic";
 import { printReport, ReportCard, when, type SavedReport } from "./report-view";
 import { SpeechMic } from "./speech-mic";
+import { demoNote } from "@/lib/nursing/demo-notes";
 
 // Nurse visit: pick the patient (name or ID), the patient type and the report
 // format, dictate, then check the draft form, approve and save (and print).
@@ -276,6 +277,9 @@ export function NurseStudio({ patients, wispr, hospitalName, preselect, recent }
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {wispr ? <WisprMic disabled={busy !== null} onText={addSpoken} /> : null}
                 <SpeechMic disabled={busy !== null} onText={addSpoken} />
+                <button type="button" disabled={busy !== null} onClick={() => setRaw(demoNote(template.id))} className="text-sm font-semibold text-brand hover:underline disabled:opacity-50">
+                  Fill demo values
+                </button>
               </div>
               <textarea className={cx(input, "min-h-36")} value={raw} onChange={(e) => setRaw(e.target.value)} aria-label="Dictated note" placeholder="Dictated words appear here. You can also type." />
               <div className="mt-3 flex flex-wrap gap-2">

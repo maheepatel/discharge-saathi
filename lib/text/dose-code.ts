@@ -31,5 +31,9 @@ export function doseCode(frequency: string | null | undefined): DoseCode {
   else if (/\b(bd|bid)\b|twice|two times/.test(f)) code = "1-0-1";
   else if (/\bhs\b|bedtime|at night|night/.test(f)) code = "0-0-1";
   else if (/\bod\b|once|daily|every morning|in the morning/.test(f)) code = "1-0-0";
+  // Only a meal named ("before breakfast", "after dinner"): that meal's time.
+  else if (/breakfast|morning/.test(f)) code = "1-0-0";
+  else if (/lunch|afternoon/.test(f)) code = "0-1-0";
+  else if (/dinner|supper/.test(f)) code = "0-0-1";
   return { code, food };
 }

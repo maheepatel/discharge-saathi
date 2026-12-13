@@ -24,6 +24,13 @@ pnpm build                 # production build, before every push
 | Follow the rules | [ENGINEERING.md](ENGINEERING.md), [AI_PRACTICES.md](AI_PRACTICES.md), [QA_CHECKLIST.md](QA_CHECKLIST.md) |
 | Add keys | [SETUP.md](SETUP.md); keys only in `.env.local` |
 
+## 13 Dec 2026: demo prefill buttons, meal-time reminders
+- **New discharge → Use demo summary:** fills the full Lakshmi Devi dengue discharge (all 8 checklist items), replacing the old C-section sample.
+  - Checked in the browser: the draft made 4 medicines, all with reminder times (1-1-1, 1-1-1, 1-0-0, 0-0-1), sulfa allergy, follow-up 16 Dec, check-in days 1, 2, 3, 5, 7.
+  - The "No daily WhatsApp reminder" warning no longer appears.
+- **Fix:** a frequency that names only a meal ("before breakfast", "after dinner") now maps to that time of day. Before, "Pantop 40 before breakfast" got no reminder.
+- **Nurse visits → Fill demo values** (`lib/nursing/demo-notes.ts`): a ready dictation per format (vitals, dengue, diabetic, cardiac, post-op, postnatal, wound, discharge note, SBAR; other formats get a vitals round). It goes through the same rules, and the nurse still checks the draft. Tests check that each one fills at least 4 fields.
+
 ## 13 Dec 2026: fix "Dictate or type the note first" in Nurse visits
 - **Cause:** the browser speech recogniser kept the `onText` from the render where Dictate was pressed. Every phrase was appended to an empty note, so saying "done report" sent an empty note.
 - **Fix:** the mic now calls the newest handler through a ref, and the note is built from a ref so phrases that arrive close together are all kept. "Done" on an empty note no longer tries to make a draft.

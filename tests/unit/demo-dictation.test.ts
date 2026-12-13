@@ -1,22 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { extractByRules } from "@/lib/nursing/extract";
+import { demoNote } from "@/lib/nursing/demo-notes";
 import { TEMPLATES } from "@/lib/nursing/templates";
+import { doseSlots } from "@/lib/text/patient-dose";
 
-// The nurse round in docs/DEMO_DICTATION.md must fill the dengue form by rules alone.
-const round = `Dengue monitoring, ten a.m.
-Temperature 99.2, pulse 92, respiratory rate 18, BP 110/70, SpO2 98 percent on room air, alert, pain score 2.
-Platelet count 120000, haematocrit 38.
-Oral intake 1200 ml, IV fluids 500 ml, urine output 900 ml.
-No warning signs, no bleeding, no abdominal pain, no vomiting.
-Duty doctor informed, Dr. Rao. Plan: continue oral fluids, repeat platelets tomorrow morning.`;
-
-describe("demo nurse dictation", () => {
-  it("fills the dengue form", () => {
+describe("demo nurse values", () => {
+  it("dengue round fills the key readings", () => {
     const t = TEMPLATES.find((x) => x.id === "dengue")!;
-    const { values } = extractByRules(round, t);
-    expect(values.pulse).toBe("92");
-    expect(values.bp).toBe("110/70");
-    expect(values.platelets).toBe("120000");
-    expect(values.urine).toBe("900");
+    const { values } = extractByRules(demoNote("dengue"), t);
+    expect(values).toMatchObject({ pulse: "92", bp: "110/70", platelets: "120000", hct: "38", urine: "900" });
+  });
+  it.each(["vitals", "diabetic", "cardiac", "postop", "postnatal", "wound", "discharge_note", "sbar"])("%s demo fills at least 4 fields", (id) => {
+    const t = TEMPLATES.find((x) => x.id === id)!;
+    const filled = Object.values(extractByRules(demoNote(id), t).values).filter(Boolean).length;
+    expect(filled).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("meal-time frequencies get a reminder slot", () => {
+  it("before breakfast is morning, after dinner is night", () => {
+    expect(doseSlots("before breakfast")).toEqual([true, false, false]);
+    expect(doseSlots("after dinner")).toEqual([false, false, true]);
+    expect(doseSlots("weekly before breakfast")).toBeNull();
   });
 });
