@@ -21,7 +21,7 @@
 ## 1:15 to 1:50 · ⭐ USP: photo of the tablet
 5. **Send a photo of the Dolo 650 strip** with "ye kaunsi tablet hai?"
    - **The reply, as a voice note:** "Yes, this is Dolo 650 from your prescription. One tablet three times a day after food, until 18 December."
-6. **Send a photo of a Brufen strip.** The reply says it is **not in your prescription**, don't take it, ask the nurse, and the nurse gets the question.
+6. **Send a photo of a Brufen strip.** The reply says it is **NOT on your hospital's medicine list**: do not take it unless your doctor or nurse tells you to.
 **Say:** "The AI only reads the strip. Code matches it to the nurse-approved prescription, brand to salt. If it isn't on the plan, we never say yes."
 
 ## 1:50 to 2:15 · When something goes wrong
