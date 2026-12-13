@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Discharge-Saathi · Apni Boli. Apna Ilaj. (Scaler × Wispr Theme + Skit Deck)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --noir: #141519;
+    --noir-2: #1c1e24;
+    --cream: #f8f6f0;
+    --ink: #17181c;
+    --muted-dark: #4b505d;
+    --muted-light: #b6bac5;
+    --yellow: #eed25a;
+    --gold: #f0b938;
+    --cobalt: #4250b0;
+    --violet: #5a4cb8;
+    --lavender: #e6b8e3;
+    --sage: #7bb58d;
+    --coral: #df5b3c;
+    --teal: #0f7c74;
+    --sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: var(--sans); background: var(--noir); color: var(--cream); overflow: hidden; }
+
+  /* Subtle venue acoustic ripple background behind all dark slides */
+  .bg-ripples {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; opacity: 0.38;
+  }
+  .bg-ripples svg { width: 100%; height: 100%; }
+
+  /* Top Co-Branded Bar (SCALER x |ı|ı| Flow inspired) */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+    background: rgba(20, 21, 25, 0.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .co-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; letter-spacing: .04em; }
+  .wave-bars { display: inline-flex; align-items: center; gap: 2.5px; height: 18px; }
+  .wave-bars span { display: block; width: 3px; background: var(--yellow); border-radius: 99px; }
+  .wave-bars span:nth-child(1) { height: 7px; }
+  .wave-bars span:nth-child(2) { height: 15px; }
+  .wave-bars span:nth-child(3) { height: 10px; }
+  .wave-bars span:nth-child(4) { height: 17px; }
+  .wave-bars span:nth-child(5) { height: 8px; }
+  .sticker-tag {
+    background: var(--yellow); color: var(--ink); font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 4px 10px; border-radius: 99px; border: 2px solid #fff; box-shadow: 0 2px 0 #000;
+  }
+  .controls { display: flex; align-items: center; gap: 8px; }
+  .timer {
+    font-family: var(--mono); font-size: 13px; font-weight: 700; padding: 6px 11px; border-radius: 10px;
+    background: #23262f; color: var(--sage); border: 1px solid rgba(255,255,255,.16); cursor: pointer;
+  }
+  .btn {
+    border: 2px solid rgba(255,255,255,.22); background: var(--noir-2); color: var(--cream);
+    padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: var(--sans); text-decoration: none; transition: transform .1s, background .15s;
+  }
+  .btn:hover { transform: translateY(-1px); border-color: var(--yellow); }
+  .btn.pop {
+    background: var(--yellow); color: var(--ink); border-color: #fff; box-shadow: 0 3px 0 #000;
+  }
+
+  .progress { position: fixed; top: 60px; left: 0; height: 4px; background: var(--yellow); transition: width .25s ease; z-index: 41; }
+
+  /* Deck stage */
+  .deck { position: relative; z-index: 2; height: 100%; padding-top: 64px; padding-bottom: 58px; }
+  .slide {
+    display: none; height: 100%; padding: 22px clamp(20px, 4vw, 56px);
+    overflow-y: auto; max-width: 1220px; margin: 0 auto;
+    animation: fadeUp .2s ease;
+  }
+  .slide.active { display: block; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Typography matching the theme: Bold Sans + Editorial Italic Serif highlight */
+  .kicker {
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--sage); font-weight: 700; margin-bottom: 8px;
+  }
+  .hero-sans { font-size: clamp(28px, 4vw, 48px); font-weight: 800; line-height: 1.06; letter-spacing: -0.025em; }
+  .hero-serif-italic {
+    font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 1.12em; letter-spacing: -0.01em;
+  }
+  .sage-txt { color: var(--sage); }
+  .yellow-txt { color: var(--yellow); }
+  .cobalt-txt { color: var(--cobalt); }
+  .sub { font-size: 16.5px; color: var(--muted-light); max-width: 820px; margin-top: 10px; line-height: 1.5; }
+
+  /* Die-Cut Sticker Cards (white outer margin + dark inner stroke + solid pop fill) */
+  .sticker {
+    position: relative; border-radius: 20px; padding: 18px 20px;
+    border: 4px solid #fff; outline: 2px solid var(--ink);
+    box-shadow: 0 8px 0 rgba(0, 0, 0, 0.55); color: var(--ink);
+  }
+  .sticker.yellow { background: var(--yellow); }
+  .sticker.cobalt { background: var(--cobalt); color: #fff; }
+  .sticker.lavender { background: var(--lavender); }
+  .sticker.gold { background: var(--gold); }
+  .sticker.cream { background: var(--cream); }
+  .sticker.dark { background: var(--noir-2); color: var(--cream); border: 2px solid rgba(255,255,255,.22); outline: none; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+  .sticker h3 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+  .sticker .serif-callout { font-family: var(--serif); font-style: italic; font-size: 22px; color: var(--cobalt); line-height: 1.2; }
+  .sticker.cobalt .serif-callout { color: var(--yellow); }
+  .sticker.dark .serif-callout { color: var(--sage); }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+  @media (max-width: 860px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+  .stat-num { font-size: clamp(26px, 3vw, 36px); font-weight: 800; letter-spacing: -0.02em; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .tab {
+    border: 2px solid rgba(255,255,255,.24); background: #20232c; color: var(--cream);
+    padding: 7px 13px; border-radius: 99px; font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: var(--sans);
+  }
+  .tab.on { background: var(--yellow); color: var(--ink); border-color: #fff; box-shadow: 0 3px 0 #000; }
+
+  /* Skit beat cards */
+  .skit-beat {
+    background: var(--cream); color: var(--ink); border-radius: 14px; padding: 14px 16px;
+    border-left: 6px solid var(--coral); margin-bottom: 10px;
+  }
+  .skit-beat.good { border-left-color: var(--teal); }
+  .skit-role {
+    display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 99px; background: var(--ink); color: var(--yellow); margin-right: 6px;
+  }
+  .prop-sign {
+    background: var(--yellow); color: var(--ink); border: 4px solid #fff; outline: 2px solid #000;
+    border-radius: 18px; padding: 16px; text-align: center; box-shadow: 0 6px 0 #000;
+    transform: rotate(-1deg);
+  }
+  .prop-sign.tilt-r { transform: rotate(1.2deg); background: var(--cobalt); color: #fff; }
+
+  /* Architecture pipeline pills */
+  .pipe { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 14px; }
+  @media (max-width: 900px) { .pipe { grid-template-columns: repeat(2, 1fr); } }
+  .node {
+    padding: 11px 10px; border-radius: 14px; border: 2px solid rgba(255,255,255,.2);
+    background: var(--noir-2); color: var(--cream); cursor: pointer; text-align: left;
+  }
+  .node.on { background: var(--yellow); color: var(--ink); border-color: #fff; box-shadow: 0 4px 0 #000; }
+  .node .step { font-family: var(--mono); font-size: 10.5px; opacity: .75; }
+  .node .title { font-weight: 800; font-size: 13px; margin-top: 3px; }
+
+  /* WhatsApp phone mockup */
+  .phone {
+    border: 4px solid #fff; outline: 2px solid #000; border-radius: 24px; overflow: hidden;
+    background: #e5ddd5; color: #111; max-width: 440px; margin: 0 auto; box-shadow: 0 10px 0 rgba(0,0,0,.55);
+  }
+  .wa-head { background: #075e54; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .wa-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 250px; }
+  .bubble { max-width: 88%; padding: 10px 13px; border-radius: 12px; font-size: 13px; line-height: 1.45; white-space: pre-line; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .bubble.in { align-self: flex-start; background: #fff; }
+  .bubble.out { align-self: flex-end; background: #dcf8c6; }
+  .voice-chip { display: inline-flex; align-items: center; gap: 6px; background: #eef2ff; color: var(--cobalt); font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 99px; margin-bottom: 5px; }
+
+  .badge { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; text-transform: uppercase; }
+  .badge.red { background: var(--coral); color: #fff; }
+  .badge.green { background: var(--teal); color: #fff; }
+  .badge.yellow { background: var(--yellow); color: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 10px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,.14); text-align: left; }
+  th { font-family: var(--mono); font-size: 11px; text-transform: uppercase; color: var(--yellow); }
+
+  .bottombar {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 56px; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+    background: rgba(20, 21, 25, 0.94); border-top: 1px solid rgba(255,255,255,.12);
+  }
+  .dots { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dot {
+    border: 1px solid rgba(255,255,255,.24); background: transparent; color: var(--muted-light);
+    padding: 4px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .dot.on { background: var(--yellow); border-color: #fff; color: var(--ink); }
+
+  .notes-box {
+    position: fixed; left: 50%; bottom: 66px; transform: translateX(-50%); width: min(880px, calc(100% - 32px));
+    background: var(--yellow); color: var(--ink); padding: 12px 18px; border-radius: 14px; border: 3px solid #fff;
+    font-size: 14px; font-weight: 600; z-index: 50; display: none; box-shadow: 0 8px 0 rgba(0,0,0,.55);
+  }
+  body.show-notes .notes-box { display: block; }
+  code { font-family: var(--mono); font-size: .88em; background: rgba(255,255,255,.12); padding: 2px 6px; border-radius: 5px; }
+  .sticker.cream code, .sticker.yellow code, .sticker.lavender code { background: rgba(0,0,0,.09); color: var(--ink); }
+  input[type=range] { width: 100%; accent-color: var(--cobalt); margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<!-- Background acoustic ripples inspired directly by the campus hanging banners -->
+<div class="bg-ripples" aria-hidden="true">
+  <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
+    <g fill="none" stroke="#94a3b8" stroke-width="1">
+      <ellipse cx="930" cy="480" rx="120" ry="52" />
+      <ellipse cx="930" cy="470" rx="190" ry="82" />
+      <ellipse cx="930" cy="460" rx="260" ry="115" />
+      <ellipse cx="930" cy="445" rx="340" ry="150" />
+      <ellipse cx="930" cy="430" rx="430" ry="190" />
+      <ellipse cx="930" cy="415" rx="530" ry="235" />
+    </g>
+    <!-- India dot constellation motif from "Apni boli. Apna build." -->
+    <g fill="#f8fafc" opacity="0.55">
+      <circle cx="910" cy="115" r="3.5" /><circle cx="935" cy="128" r="2.2" /><circle cx="888" cy="148" r="2.8" />
+      <circle cx="945" cy="160" r="3" /><circle cx="855" cy="195" r="3.2" /><circle cx="905" cy="190" r="2.5" />
+      <circle cx="965" cy="188" r="2.5" /><circle cx="1015" cy="205" r="3" /><circle cx="1065" cy="192" r="2.6" />
+      <circle cx="838" cy="235" r="2.6" /><circle cx="892" cy="240" r="3.8" /><circle cx="952" cy="242" r="2.6" />
+      <circle cx="1002" cy="245" r="2.2" /><circle cx="875" cy="285" r="2.8" /><circle cx="912" cy="292" r="3.2" />
+      <circle cx="955" cy="290" r="2.4" /><circle cx="902" cy="342" r="3.6" /><circle cx="928" cy="365" r="2.6" />
+      <circle cx="912" cy="402" r="4" />
+    </g>
+  </svg>
+</div>
+
+<header class="topbar">
+  <div class="co-brand">
+    <span>SCALER ×</span>
+    <span class="wave-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>
+    <span>Flow · DISCHARGE-SAATHI</span>
+    <span class="sticker-tag">Team #12627</span>
+  </div>
+  <div class="controls">
+    <span class="timer" id="timer" title="Pitch timer (3:00)">03:00 ▶</span>
+    <button class="btn" id="notesBtn">Cue (N)</button>
+    <button class="btn" id="fsBtn">Fullscreen (F)</button>
+    <a class="btn pop" href="http://localhost:3000" target="_blank" rel="noreferrer">Open Ward App ↗</a>
+  </div>
+</header>
+<div class="progress" id="progress"></div>
+
+<main class="deck">
+
+  <!-- SLIDE 1: EVENT THEME HERO ("Apni boli. Apna build." -> Discharge-Saathi) -->
+  <section class="slide active" data-note="Mirror the campus theme right back at the judges: 'Scaler x Wispr says Apni boli. Apna build. Different languages. One language of innovation. Discharge-Saathi brings that exact promise to 6.5 crore Indian hospital discharges.'">
+    <div class="kicker">Apni boli. Apna ilaj. · Post-Discharge Voice Safety Net</div>
+    <h1 class="hero-sans">
+      Different languages.<br />
+      <span class="hero-serif-italic sage-txt">One safety net for every home.</span>
+    </h1>
+    <p class="sub">
+      <em>"The next discharge plan won't explain itself."</em> Doctor speaks once via Wispr Flow → Nurse approves after deterministic dose checks → Family hears it on WhatsApp in Hindi, Tamil, Kannada, or English.
+    </p>
+
+    <div class="sticker yellow" style="margin-top:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <strong style="font-size:15px;">I don't need to translate my recovery.</strong>
+          <span class="serif-callout" style="display:block;font-size:20px;">Click to hear the theme transition live →</span>
+        </div>
+        <div class="tabs" id="s1Langs" style="margin-top:0;">
+          <button class="tab on" data-l="en">Paper Sheet (Jargon)</button>
+          <button class="tab" data-l="hi">हिंदी Voice</button>
+          <button class="tab" data-l="ta">தமிழ் Voice</button>
+          <button class="tab" data-l="kn">ಕನ್ನಡ Voice</button>
+        </div>
+      </div>
+      <p id="s1Preview" style="margin-top:12px;font-size:16px;font-weight:600;line-height:1.5;background:rgba(255,255,255,.72);padding:12px 14px;border-radius:12px;"></p>
+    </div>
+
+    <div class="grid-4">
+      <div class="sticker cream"><div class="stat-num cobalt-txt">~20,000</div><p style="font-size:13px;font-weight:600;">30+ bed private hospitals</p></div>
+      <div class="sticker lavender"><div class="stat-num" style="color:var(--ink);">4</div><p style="font-size:13px;font-weight:600;">Voice languages (Hi/Ta/Kn/En)</p></div>
+      <div class="sticker cobalt"><div class="stat-num yellow-txt">474</div><p style="font-size:13px;">Automated safety tests (41 suites)</p></div>
+      <div class="sticker gold"><div class="stat-num" style="color:var(--ink);">₹0</div><p style="font-size:13px;font-weight:600;">App installs for families</p></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: 45-SECOND STAGE SKIT CHOREOGRAPHY + PROP CUTOUTS -->
+  <section class="slide" data-note="Do the skit in 45 seconds SHARP right before clicking into the real app! Keep the yellow speech-bubble cards visible so judges see the hackathon sticker visual language come alive on stage.">
+    <div class="kicker">Live Opening Hook · 45-Second Stage Skit (Fun + Crystal Clear)</div>
+    <h1 class="hero-sans" style="font-size:clamp(24px,3.2vw,38px);">
+      45-second skit: <span class="hero-serif-italic yellow-txt">make the whole jury nod &amp; laugh, then drop into real code.</span>
+    </h1>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;">
+      <div class="tabs" id="skitCast" style="margin-top:0;">
+        <button class="tab on" data-cast="3">3-Person Skit (Doc + Daughter + Nurse)</button>
+        <button class="tab" data-cast="2">2-Person Skit (Fast Back-and-Forth)</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="timer" id="skitClock" style="color:var(--yellow);">00:45 ▶</span>
+        <button class="btn" id="skitReset" type="button">Reset 45s</button>
+      </div>
+    </div>
+
+    <div class="grid-2" style="grid-template-columns:1.35fr 1fr;align-items:start;">
+      <div id="skitScriptBox"></div>
+      <div>
+        <div class="prop-sign">
+          <div style="font-size:12px;font-family:var(--mono);font-weight:700;">HOLD PROP CARD 1 (0:08)</div>
+          <div style="font-size:22px;font-weight:800;margin-top:4px;">I talk medicine.</div>
+          <div class="serif-callout" style="font-size:24px;">"Tab Dolo TDS × 5d.<br />Gingival bleeding = ??"</div>
+        </div>
+        <div class="prop-sign tilt-r" style="margin-top:14px;">
+          <div style="font-size:12px;font-family:var(--mono);font-weight:700;color:var(--yellow);">FLIP PROP CARD 2 (0:30)</div>
+          <div style="font-size:22px;font-weight:800;margin-top:4px;">Apni boli. Apna ilaj.</div>
+          <div class="serif-callout" style="font-size:24px;">"Morning 1 tablet after food.<br />Bleeding? Nurse calls in 2h."</div>
+        </div>
+        <div class="sticker dark" style="margin-top:14px;padding:12px 14px;">
+          <strong style="color:var(--yellow);font-size:13px;">Golden Rule for Hackathon Skits:</strong>
+          <p style="font-size:13px;color:var(--muted-light);margin-top:4px;">Stop skit strictly at <strong>0:45</strong> and step straight to Wispr Flow dictation + live Med-Rec trap. Never let comedy steal demo &amp; Build Depth (50%) time!</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: PROBLEM, MARKET & ROI (ALIGNED WITH BUSINESS_MODEL.md) -->
+  <section class="slide" data-note="Anchor unit economics strictly to BUSINESS_MODEL.md: ₹600/bed/month (50-60% GM), ₹21->₹30 episode cost vs ₹50+ manual calls, saving 7-15 nurse hours/day per 100 beds.">
+    <div class="kicker">Problem &amp; Market Opportunity · Jury Criterion 25%</div>
+    <h1 class="hero-sans" style="font-size:clamp(24px,3.2vw,38px);">
+      The next discharge sheet <span class="hero-serif-italic sage-txt">won't explain itself.</span>
+    </h1>
+    <div class="grid-3">
+      <div class="sticker yellow">
+        <div class="stat-num cobalt-txt">~34%</div>
+        <h3>Transition Med Errors</h3>
+        <p style="font-size:13.5px;">Indian hospital discharge transitions suffer widespread dosing slips — while <strong>61%</strong> of postpartum deaths occur days 8–42 at home.</p>
+      </div>
+      <div class="sticker lavender">
+        <div class="stat-num" style="color:var(--ink);">₹21 → ₹30</div>
+        <h3>Per 14-Day Recovery</h3>
+        <p style="font-size:13.5px;">Automated voice + WhatsApp + SMS costs ~₹30 all-in vs <strong>₹50+</strong> for manual nurse calls — and no unanswered phone tags.</p>
+      </div>
+      <div class="sticker cobalt">
+        <div class="stat-num yellow-txt">≈ ₹850 Cr</div>
+        <h3>India Ceiling / Year</h3>
+        <p style="font-size:13.5px;"><strong>11.9–14L</strong> private beds @ ₹600/bed/mo (+ <strong>38,466</strong> PM-JAY hospitals @ ₹120/discharge). 5-yr 1–2% target: <strong>₹10–17 Cr ARR</strong>.</p>
+      </div>
+    </div>
+
+    <div class="sticker cream" style="margin-top:18px;">
+      <div class="grid-2" style="margin-top:0;align-items:center;">
+        <div>
+          <h3>Interactive Hospital Pricing Calculator (<code>BUSINESS_MODEL.md</code>)</h3>
+          <label style="display:block;font-size:13px;font-weight:700;margin-top:8px;">
+            Hospitals: <span id="tHospVal" style="color:var(--cobalt);">5</span>
+            <input type="range" id="tHosp" min="1" max="100" value="5" />
+          </label>
+          <label style="display:block;font-size:13px;font-weight:700;margin-top:10px;">
+            Beds per hospital (@ ₹600/bed/mo): <span id="tBedsVal" style="color:var(--cobalt);">100</span>
+            <input type="range" id="tBeds" min="20" max="300" step="10" value="100" />
+          </label>
+        </div>
+        <div class="grid-3" style="margin-top:0;text-align:center;">
+          <div><div class="stat-num cobalt-txt" id="tRev" style="font-size:24px;">₹3.00L</div><p style="font-size:12px;">Monthly Rev</p></div>
+          <div><div class="stat-num" style="font-size:24px;color:var(--teal);">50–60%</div><p style="font-size:12px;">Gross Margin</p></div>
+          <div><div class="stat-num cobalt-txt" id="tHrs" style="font-size:24px;">1,500 hrs</div><p style="font-size:12px;">Nurse hrs saved/mo</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 4: BUILD DEPTH PIPELINE -->
+  <section class="slide" data-note="Mentors spend 50% on Build Depth: show how every single stage uses deterministic TypeScript & clinician-written rules — AI only extracts and translates.">
+    <div class="kicker">Let the talking do your workflow · Round 1 Build Depth (50%)</div>
+    <h1 class="hero-sans" style="font-size:clamp(24px,3.2vw,38px);">
+      AI translates &amp; structures. <span class="hero-serif-italic yellow-txt">Deterministic code decides safety.</span>
+    </h1>
+    <div class="pipe" id="pipeNodes">
+      <button class="node on" data-p="0"><div class="step">01 · INTAKE</div><div class="title">Wispr / Nurse / Excel</div></button>
+      <button class="node" data-p="1"><div class="step">02 · MED-REC</div><div class="title">10×, Brand &amp; Allergy</div></button>
+      <button class="node" data-p="2"><div class="step">03 · NURSE GATE</div><div class="title">409 Block + QR + I-PASS</div></button>
+      <button class="node" data-p="3"><div class="step">04 · FAMILY WA</div><div class="title">AHRQ + Pill Photo + OPD</div></button>
+      <button class="node" data-p="4"><div class="step">05 · RULES</div><div class="title">11 Care Rulebooks</div></button>
+      <button class="node" data-p="5"><div class="step">06 · ESCALATE</div><div class="title">Red SMS + Queue</div></button>
+    </div>
+    <div class="sticker cream" id="pipeDetail" style="margin-top:16px;"></div>
+  </section>
+
+  <!-- SLIDE 5: MED-REC GUARD INTERACTIVE TRAP -->
+  <section class="slide" data-note="Click through the clinical traps: proves this is zero-hallucination clinical software blocking unsafe prescriptions before a patient ever sees them.">
+    <div class="kicker">I talk code. In patient safety. · Deterministic Med-Rec Guard</div>
+    <h1 class="hero-sans" style="font-size:clamp(24px,3.2vw,38px);">
+      Slips caught in code <span class="hero-serif-italic sage-txt">before WhatsApp ever sends.</span>
+    </h1>
+    <div class="tabs" id="medTraps">
+      <button class="tab on" data-t="dup">Dolo 650 + Paracetamol</button>
+      <button class="tab" data-t="tenx">6500 mg (10× Slip)</button>
+      <button class="tab" data-t="dengue">Dengue + Ibuprofen</button>
+      <button class="tab" data-t="allergy">Penicillin Allergy</button>
+      <button class="tab" data-t="duration">Missing Antibiotic Days</button>
+    </div>
+    <div class="grid-2">
+      <div class="sticker dark">
+        <div class="kicker">Spoken Doctor Dictation</div>
+        <pre id="trapInput" style="font-family:var(--mono);font-size:13.5px;white-space:pre-wrap;line-height:1.55;margin-top:8px;"></pre>
+      </div>
+      <div class="sticker cream" id="trapOutput"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 6: 4-LANGUAGE WHATSAPP AGENT SIMULATOR -->
+  <section class="slide" data-note="Demonstrate 'Different languages. One language of care.' Toggle Hindi, Tamil, Kannada, English + Taken buttons, Tablet strip photo match, Voice OPD booking, and Red escalation.">
+    <div class="kicker">Fluent in my language · Family Experience</div>
+    <h1 class="hero-sans" style="font-size:clamp(24px,3.2vw,38px);">
+      "I speak Tamil, Kannada, Hindi." <span class="hero-serif-italic yellow-txt">Zero apps to install.</span>
+    </h1>
+    <div class="grid-2" style="align-items:start;">
+      <div>
+        <div class="sticker dark">
+          <h3>1 · Family Language</h3>
+          <div class="tabs" id="waLangs">
+            <button class="tab on" data-wl="hi-IN">हिंदी</button>
+            <button class="tab" data-wl="ta-IN">தமிழ்</button>
+            <button class="tab" data-wl="kn-IN">ಕನ್ನಡ</button>
+            <button class="tab" data-wl="en-IN">English</button>
+          </div>
+          <h3 style="margin-top:16px;">2 · Trigger Patient Action</h3>
+          <div class="tabs" id="waActions">
+            <button class="tab on" data-wa="card">AHRQ Dose Buttons</button>
+            <button class="tab" data-wa="photo">Tablet Photo + QUESTIONS</button>
+            <button class="tab" data-wa="book">Voice OPD Booking</button>
+            <button class="tab" data-wa="red">Dengue Red Reply</button>
+            <button class="tab" data-wa="pmjay">PM-JAY 14555 Q&amp;A</button>
+          </div>
+        </div>
+        <div class="sticker yellow" id="waNurseBox" style="margin-top:14px;"></div>
+      </div>
+      <div class="phone">
+        <div class="wa-head">
+          <div>
+            <div style="font-weight:800;font-size:14px;">Sunrise Hospital · Saathi</div>
+            <div style="font-size:11px;opacity:.85;" id="waLangLabel">WhatsApp Voice Agent · हिंदी</div>
+          </div>
+          <span class="badge yellow">Verified</span>
+        </div>
+        <div class="wa-body" id="waChat"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 7: LIVE PHYSICIAN VALIDATION REEL -->
+  <section class="slide" data-note="Play the edited 28s Dec 12 doctor call reel while saying aloud: 'Dr. G. Jayavardan reviewed intake, QR, and nursing live last night and asked for a TPR chart, diet field, and illness questions — shipped overnight in commit 0919a44.'">
+    <div class="kicker">Quiet mode → Build mode → Real Doctor Proof</div>
+    <h1 class="hero-sans" style="font-size:clamp(24px,3.2vw,38px);">
+      Reviewed live with a doctor — <span class="hero-serif-italic sage-txt">all 4 requests shipped overnight.</span>
+    </h1>
+    <div class="grid-2" style="grid-template-columns:1.45fr 1fr;align-items:start;">
+      <div class="sticker dark" style="padding:12px;">
+        <video id="doctorReel" src="../public/media/doctor-feedback-reel.mp4" controls muted loop playsinline preload="metadata" style="width:100%;border-radius:12px;display:block;background:#000;"></video>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:6px;">
+          <span style="font-family:var(--mono);font-size:12px;color:var(--muted-light);">28s · Muted B-roll (narrate over it)</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn" id="reelRestart" type="button">↺ Replay</button>
+            <button class="btn pop" id="reelSpeed" type="button">1× Speed</button>
+          </div>
+        </div>
+      </div>
+      <div class="sticker cream">
+        <span class="badge green">Dec 12 Call → Dec 13 Code</span>
+        <h3 style="margin-top:10px;">What Dr. G. Jayavardan asked for:</h3>
+        <ul style="margin:10px 0 0 18px;font-size:14px;display:grid;gap:7px;">
+          <li><strong>Day-by-Day TPR Chart:</strong> vitals, I/O, NEWS2 &amp; A4 print + CSV.</li>
+          <li><strong>Complete Summary + Diet:</strong> live 8-item check including diet &amp; allergies.</li>
+          <li><strong>Illness-Specific Voice Check-ins:</strong> <code>QUESTIONS</code> / <code>REMINDER</code> + Heart/Diabetes/Gastro.</li>
+          <li><strong>Calmer 2-Col Nurse UI:</strong> backed by <strong>474 passing unit tests</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 8: MOAT, RISKS & HONEST GTM -->
+  <section class="slide" data-note="Close strong: highlight India competitors vs our end-to-end loop, honest evidence boundary (never claim phone follow-up cuts 30-day readmissions), and our 3-pilot GTM.">
+    <div class="kicker">Moat, Risks &amp; Rollout · Round 2 Jury (50% Remaining)</div>
+    <h1 class="hero-sans" style="font-size:clamp(24px,3.2vw,38px);">
+      3 paid pilots, 90 days. <span class="hero-serif-italic yellow-txt">Measure minutes, safety &amp; rupees.</span>
+    </h1>
+    <div class="sticker dark">
+      <table>
+        <thead>
+          <tr><th>Gap in Market</th><th>Scribes (Eka Care / Augnito)</th><th>Bots (Mykare / Aakhyan)</th><th>Discharge-Saathi</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Clinician-in-the-loop</strong></td><td>Doctor-only OPD</td><td>Generic / 1 specialty</td><td><strong>15s Doc Dictation + 31 Nurse Formats + I-PASS</strong></td></tr>
+          <tr><td><strong>Safety Gate</strong></td><td>No Med-Rec Guard</td><td>No nurse review block</td><td><strong>409 API lock + Deterministic Rulebooks</strong></td></tr>
+          <tr><td><strong>Family Channel</strong></td><td>PDF / static alert</td><td>Voice call / narrow text</td><td><strong>4-Lang Sarvam Voice + AHRQ + Pill Photo + SMS</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid-3">
+      <div class="sticker yellow">
+        <h3>M1–M3 · 3 Paid Pilots</h3>
+        <p style="font-size:13.5px;">1 Maternity, 1 Surgery, 1 Fever ward @ <strong>₹600/bed/mo</strong>. Track nurse min/report, completion %, &amp; physician rulebook sign-off.</p>
+      </div>
+      <div class="sticker lavender">
+        <h3>Honest Evidence Line</h3>
+        <p style="font-size:13.5px;">We never overclaim 30-day readmission cuts. We prove <strong>7–15 nurse-hrs/day saved</strong>, <strong>₹30 vs ₹50+</strong> calls, &amp; IRDAI 3-hr cashless readiness.</p>
+      </div>
+      <div class="sticker cobalt">
+        <h3>Resilience &amp; Scale</h3>
+        <p style="font-size:13.5px;">Groq/Claude/Offline LLM chain + Twilio SMS failover + Aadhaar stripping + GeM Startup Runway for PM-JAY.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="notes-box" id="notesBox"></div>
+
+<footer class="bottombar">
+  <div class="dots" id="dots"></div>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <span id="counter" style="font-family:var(--mono);font-size:12px;color:var(--muted-light);">1 / 8</span>
+    <button class="btn" id="prevBtn">← Prev</button>
+    <button class="btn pop" id="nextBtn">Next →</button>
+  </div>
+</footer>
+
+<script>
+const SLIDES = [...document.querySelectorAll(".slide")];
+const TITLES = ["Apni Boli", "45s Skit", "Problem & TAM", "Build Depth", "Med-Rec", "WhatsApp", "Doctor Proof", "GTM & Ask"];
+let idx = 0;
+
+const dotsEl = document.getElementById("dots");
+TITLES.forEach((t, i) => {
+  const b = document.createElement("button");
+  b.className = "dot" + (i === 0 ? " on" : "");
+  b.textContent = `${i + 1}. ${t}`;
+  b.onclick = () => go(i);
+  dotsEl.appendChild(b);
+});
+
+const doctorReel = document.getElementById("doctorReel");
+function go(n) {
+  idx = (n + SLIDES.length) % SLIDES.length;
+  SLIDES.forEach((s, i) => s.classList.toggle("active", i === idx));
+  [...dotsEl.children].forEach((d, i) => d.classList.toggle("on", i === idx));
+  document.getElementById("counter").textContent = `${idx + 1} / ${SLIDES.length}`;
+  document.getElementById("progress").style.width = `${((idx + 1) / SLIDES.length) * 100}%`;
+  document.getElementById("notesBox").textContent = "Cue: " + (SLIDES[idx].dataset.note || "");
+  if (doctorReel) {
+    if (SLIDES[idx].contains(doctorReel)) doctorReel.play().catch(() => {});
+    else doctorReel.pause();
+  }
+}
+document.getElementById("prevBtn").onclick = () => go(idx - 1);
+document.getElementById("nextBtn").onclick = () => go(idx + 1);
+document.getElementById("notesBtn").onclick = () => document.body.classList.toggle("show-notes");
+document.getElementById("fsBtn").onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+  else document.exitFullscreen().catch(() => {});
+};
+addEventListener("keydown", (e) => {
+  if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(idx + 1); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); go(idx - 1); }
+  if (e.key.toLowerCase() === "n") document.body.classList.toggle("show-notes");
+  if (e.key.toLowerCase() === "f") document.getElementById("fsBtn").click();
+});
+
+// 3-min overall pitch timer
+let secs = 180, tick = null;
+const timerEl = document.getElementById("timer");
+function drawTimer() {
+  timerEl.textContent = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")} ${tick ? "⏸" : "▶"}`;
+}
+timerEl.onclick = () => {
+  if (tick) { clearInterval(tick); tick = null; drawTimer(); return; }
+  if (secs === 0) secs = 180;
+  tick = setInterval(() => { secs = Math.max(0, secs - 1); drawTimer(); if (secs === 0) { clearInterval(tick); tick = null; drawTimer(); } }, 1000);
+  drawTimer();
+};
+
+// Slide 1 Switcher
+const S1_TEXT = {
+  en: "Paper discharge sheet: 'Tab Paracetamol 650 mg TDS x 5d. Return if gingival bleeding.' — Family stares at English acronyms.",
+  hi: "🎙️ हिंदी वॉइस नोट: 'रमेश जी, पैरासिटामोल 1 गोली सुबह-दोपहर-रात खाने के बाद लें। अगर मसूड़ों से खून आए तो तुरंत अस्पताल आएँ या 108 कॉल करें।'",
+  ta: "🎙️ தமிழ் குரல் செய்தி: 'பாராசிட்டமால் 1 மாத்திரை காலை-மதியம்-இரவு சாப்பாட்டுக்குப் பிறகு எடுங்கள். ஈறுகளில் இரத்தம் வந்தால் உடனே 108 அழையுங்கள்.'",
+  kn: "🎙️ ಕನ್ನಡ ಧ್ವನಿ ಸಂದೇಶ: 'ಪ್ಯಾರಾಸಿಟಮಾಲ್ 1 ಮಾತ್ರೆ ಬೆಳಿಗ್ಗೆ-ಮಧ್ಯಾಹ್ನ-ರಾತ್ರಿ ಊಟದ ನಂತರ ತೆಗೆದುಕೊಳ್ಳಿ. ವಸಡುಗಳಿಂದ ರಕ್ತ ಬಂದರೆ ತಕ್ಷಣ 108 ಗೆ ಕರೆ ಮಾಡಿ.'",
+};
+function setS1(l) {
+  document.getElementById("s1Preview").textContent = S1_TEXT[l];
+  document.querySelectorAll("#s1Langs .tab").forEach((b) => b.classList.toggle("on", b.dataset.l === l));
+}
+document.querySelectorAll("#s1Langs .tab").forEach((b) => (b.onclick = () => setS1(b.dataset.l)));
+setS1("en");
+
+// Slide 2 Skit Script & 45s Stopwatch
+let sSecs = 45, sTick = null;
+const sClock = document.getElementById("skitClock");
+function drawSkitClock() { sClock.textContent = `00:${String(sSecs).padStart(2, "0")} ${sTick ? "⏸" : "▶"}`; }
+sClock.onclick = () => {
+  if (sTick) { clearInterval(sTick); sTick = null; drawSkitClock(); return; }
+  if (sSecs === 0) sSecs = 45;
+  sTick = setInterval(() => { sSecs = Math.max(0, sSecs - 1); drawSkitClock(); if (sSecs === 0) { clearInterval(sTick); sTick = null; drawSkitClock(); } }, 1000);
+  drawSkitClock();
+};
+document.getElementById("skitReset").onclick = () => { clearInterval(sTick); sTick = null; sSecs = 45; drawSkitClock(); };
+
+const SKITS = {
+  "3": [
+    { role: "DOCTOR (0:00–0:10)", cls: "", line: `[Looking exhausted, scribbles & thrusts white paper] "Ramesh ji discharged! Tab Paracetamol 650 TDS, avoid NSAIDs, return if gingival bleeding. Next patient!" [Walks off]` },
+    { role: "DAUGHTER (0:10–0:22)", cls: "", line: `[Holds Yellow Prop Card 1: 'TDS?? Gingival??'] "Wait—what is TDS?! Day 4 at home, Papa's gums are bleeding at 10 PM! Nobody called us!"` },
+    { role: "NURSE + SWITCH (0:22–0:35)", cls: "good", line: `[Steps in holding Phone / Prop Card 2] "What if the doctor just spoke into Wispr for 15 seconds—and Sister approved one QR card?"` },
+    { role: "LIVE HOOK (0:35–0:45)", cls: "good", line: `[Hits play on Kannada voice note for 3 sec, points to laptop] "He heard it in Kannada. Nurse saw ONLY Ramesh turn Red. Watch it run live right now →"` },
+  ],
+  "2": [
+    { role: "SPEAKER A (Doctor → Narrator · 0:00–0:15)", cls: "", line: `[Rattles fast] "Ramesh ji, Tab Paracetamol 650 TDS, return if gingival bleeding!" [Switches tone] "Every day 40 patients walk out hearing alien English."` },
+    { role: "SPEAKER B (Daughter · 0:15–0:28)", cls: "", line: `[Holds Prop Card 1] "I'm his daughter in Bengaluru. I read Kannada. On Day 4 his gums bleed at night—so I guess on WhatsApp instead of calling 108."` },
+    { role: "BOTH → LIVE APP (0:28–0:45)", cls: "good", line: `[Flip to Prop Card 2: 'Apni Boli. Apna Ilaj.'] "Instead of adding paperwork, Doctor speaks once via Wispr Flow—our code checks the doses, prints one QR, and WhatsApp talks to the family. Let's run it live →"` },
+  ],
+};
+function setCast(c) {
+  document.querySelectorAll("#skitCast .tab").forEach((b) => b.classList.toggle("on", b.dataset.cast === c));
+  document.getElementById("skitScriptBox").innerHTML = SKITS[c].map((b) => `
+    <div class="skit-beat ${b.cls}">
+      <span class="skit-role">${b.role}</span>
+      <p style="margin-top:6px;font-size:14.5px;font-weight:600;line-height:1.45;">${b.line}</p>
+    </div>
+  `).join("");
+}
+document.querySelectorAll("#skitCast .tab").forEach((b) => (b.onclick = () => setCast(b.dataset.cast)));
+setCast("3");
+
+// Slide 3 Pricing Calculator
+function updateCalc() {
+  const h = Number(document.getElementById("tHosp").value);
+  const beds = Number(document.getElementById("tBeds").value);
+  document.getElementById("tHospVal").textContent = h;
+  document.getElementById("tBedsVal").textContent = beds;
+  const revL = (h * beds * 600) / 100000;
+  document.getElementById("tRev").textContent = revL >= 100 ? `₹${(revL / 100).toFixed(2)} Cr` : `₹${revL.toFixed(2)}L`;
+  document.getElementById("tHrs").textContent = `${Math.round(h * beds * 3).toLocaleString()} hrs`;
+}
+document.getElementById("tHosp").oninput = updateCalc;
+document.getElementById("tBeds").oninput = updateCalc;
+updateCalc();
+
+// Slide 4 Architecture
+const PIPE = [
+  { t: "01 · Voice Intake &amp; 31 Nursing Formats", d: "15s dictation fills live 8-item check (including <code>diet</code>, <code>conditions</code>, <code>allergies</code>) or scans paper/Excel. Nurses get 31 templates + TPR flowsheet + <code>stripAadhaar()</code>." },
+  { t: "02 · Deterministic Med-Rec &amp; Allergy Guard", d: "Pure TypeScript checks doses before approval: 10× typos, brand duplicates (<code>Dolo + Paracetamol</code>), dual NSAIDs/PPIs, structured allergies/dengue conflicts, and missing days." },
+  { t: "03 · Nurse Review, QR &amp; I-PASS Handover", d: "API returns 409 if warnings aren't confirmed. Prints single-sheet QR + auto-builds <code>/handover</code> I-PASS shift report + configurable OPD slots in <code>/settings</code>." },
+  { t: "04 · Family Care (AHRQ + Tablet Photo + OPD)", d: "WhatsApp AHRQ card + Taken/Not taken buttons, tablet-strip photo verify against approved medicines, <code>QUESTIONS</code>/<code>REMINDER</code> triggers, and voice OPD booking." },
+  { t: "05 · 11 Clinician-Structured Rulebooks", d: "Re-tiered rules (<code>minDay</code> &amp; <code>prev</code>) across 11 pathways cut check-in alert fatigue from <strong>74% → ~13%</strong>. Unsigned pathways show explicit <code>DRAFT</code>." },
+  { t: "06 · Red Dashboard, Instant SMS &amp; Queue", d: "Durable Postgres inbound queue with 6-step backoff. Red alerts SMS ward + on-call phones immediately and fall back to SMS whenever WhatsApp drops." },
+];
+function setPipe(i) {
+  document.querySelectorAll("#pipeNodes .node").forEach((n, j) => n.classList.toggle("on", j === i));
+  document.getElementById("pipeDetail").innerHTML = `<h3>${PIPE[i].t}</h3><p style="margin-top:6px;font-size:15px;">${PIPE[i].d}</p>`;
+}
+document.querySelectorAll("#pipeNodes .node").forEach((n) => (n.onclick = () => setPipe(Number(n.dataset.p))));
+setPipe(0);
+
+// Slide 5 Med-Rec Simulator
+const TRAPS = {
+  dup: { in: "Notes: Post-op fever.\n1) Tab Dolo 650 mg · 1-1-1 · 5 days\n2) Tab Paracetamol 500 mg · SOS · 5 days", out: `<h3>🚨 Guard Blocked Approval (HTTP 409)</h3><p style="margin-top:8px;"><strong>Paracetamol:</strong> Duplicate active ingredient already listed as Dolo 650 mg. Check to avoid accidental double dosing.</p>` },
+  tenx: { in: "Notes: C-section.\n1) Tab Paracetamol 6500 mg · 1-1-1 · 5 days", out: `<h3>🚨 Guard Blocked Approval (HTTP 409)</h3><p style="margin-top:8px;"><strong>6500 mg</strong> exceeds adult single dose (1 g) and daily max (4 g). <em>Did the doctor say 650 mg?</em></p>` },
+  dengue: { in: "Notes: Dengue fever, platelets 78,000.\n1) Tab Ibuprofen 400 mg · 1-0-1 · 3 days", out: `<h3>🚨 Guard Blocked Approval (HTTP 409)</h3><p style="margin-top:8px;"><strong>Dengue / low-platelet context:</strong> Avoid NSAID (Ibuprofen) due to bleeding risk.</p>` },
+  allergy: { in: "Notes: Known penicillin allergy.\n1) Tab Amoxiclav 625 mg · 1-0-1 · 5 days", out: `<h3>🚨 Guard Blocked Approval (HTTP 409)</h3><p style="margin-top:8px;"><strong>Allergy clash:</strong> Penicillin allergy conflicts with Amoxiclav — confirm with prescribing doctor.</p>` },
+  duration: { in: "Notes: Appendectomy.\n1) Tab Cefuroxime 500 mg · 1-0-1 · (no days)", out: `<h3>🚨 Guard Blocked Approval (HTTP 409)</h3><p style="margin-top:8px;"><strong>Missing duration:</strong> Add antibiotic course length so daily reminders stop on time.</p>` },
+};
+function setTrap(k) {
+  document.querySelectorAll("#medTraps .tab").forEach((b) => b.classList.toggle("on", b.dataset.t === k));
+  document.getElementById("trapInput").textContent = TRAPS[k].in;
+  document.getElementById("trapOutput").innerHTML = TRAPS[k].out;
+}
+document.querySelectorAll("#medTraps .tab").forEach((b) => (b.onclick = () => setTrap(b.dataset.t)));
+setTrap("dup");
+
+// Slide 6 WhatsApp Sim
+let waLang = "hi-IN", waAct = "card";
+const WA_LANG_LABEL = { "hi-IN": "हिंदी", "ta-IN": "தமிழ்", "kn-IN": "ಕನ್ನಡ", "en-IN": "English" };
+const WA_DATA = {
+  card: {
+    "hi-IN": [["out", "START K7M4P9Q2"], ["in", "🎙️ 0:42 Voice note (Sarvam)", "✅ *जुड़ गए!* Sunrise Hospital।\n*Paracetamol:* सुबह 1 · दोपहर 1 · रात 1 (खाने के बाद)\n\n[ ✓ ले ली ]  [ ✕ नहीं ली ]"]],
+    "ta-IN": [["out", "START K7M4P9Q2"], ["in", "🎙️ 0:44 Voice note (Sarvam)", "✅ *இணைக்கப்பட்டது!*\n*Paracetamol:* காலை 1 · மதியம் 1 · இரவு 1\n\n[ ✓ எடுத்தேன் ]  [ ✕ எடுக்கவில்லை ]"]],
+    "kn-IN": [["out", "START K7M4P9Q2"], ["in", "🎙️ 0:43 Voice note (Sarvam)", "✅ *ಜೋಡಿಸಲಾಗಿದೆ!*\n*Paracetamol:* ಬೆಳಿಗ್ಗೆ 1 · ಮಧ್ಯಾಹ್ನ 1 · ರಾತ್ರಿ 1\n\n[ ✓ ತೆಗೆದುಕೊಂಡೆ ]  [ ✕ ತೆಗೆದುಕೊಳ್ಳಲಿಲ್ಲ ]"]],
+    "en-IN": [["out", "START K7M4P9Q2"], ["in", "🎙️ 0:38 Voice note (Sarvam)", "✅ *Connected!* Sunrise Hospital.\n*Paracetamol:* Morning 1 · Afternoon 1 · Night 1\n\n[ ✓ Taken ]  [ ✕ Not taken ]"]],
+    nurse: `<span class="badge green">Approved &amp; Linked</span><p style="margin-top:6px;font-weight:600;">AHRQ "My Medicines List" + 08:00/13:00/20:00 IST dose buttons log adherence live.</p>`,
+  },
+  photo: {
+    "hi-IN": [["out", "📷 [दवाई के पत्ते की फोटो: Dolo 650] + QUESTIONS"], ["in", "🎙️ 0:18 Matched + Safe Rule", "💊 *Dolo 650* आपकी मन्ज़ूर सूची में है (सुबह-दोपहर-रात 1 गोली)।\n❓ रोज़मर्रा के सवालों के लिए *QUESTIONS* या समय के लिए *REMINDER* लिखें।"]],
+    "ta-IN": [["out", "📷 [மாத்திரை அட்டை: Dolo 650] + QUESTIONS"], ["in", "🎙️ 0:18 Matched + Safe Rule", "💊 *Dolo 650* உங்கள் பட்டியலில் உள்ளது.\n❓ கேள்விகளுக்கு *QUESTIONS* அல்லது *REMINDER* அனுப்பவும்."]],
+    "kn-IN": [["out", "📷 [ಮಾತ್ರೆ ಫೋಟೋ: Dolo 650] + QUESTIONS"], ["in", "🎙️ 0:18 Matched + Safe Rule", "💊 *Dolo 650* ನಿಮ್ಮ ಪಟ್ಟಿಯಲ್ಲಿದೆ.\n❓ ಪ್ರಶ್ನೆಗಳಿಗೆ *QUESTIONS* ಅಥವಾ *REMINDER* ಕಳುಹಿಸಿ."]],
+    "en-IN": [["out", "📷 [Photo: Dolo 650 strip] + QUESTIONS"], ["in", "🎙️ 0:16 Matched + Safe Rule", "💊 *Matched approved plan:* Dolo 650 (1-1-1 after food).\n❓ Type *QUESTIONS* for rule-verified care guidance or *REMINDER* for today's tablets."]],
+    nurse: `<span class="badge green">Pill ID + Answer Rules</span><p style="margin-top:6px;font-weight:600;">Matches strip strictly to patient's approved medicines; answers bath/diet questions from deterministic rules.</p>`,
+  },
+  book: {
+    "hi-IN": [["out", "🎙️ 'कल सुबह डॉक्टर से मिलना है'"], ["in", "🎙️ 0:14 Slots", "📅 *Dr. Anjali Rao · कल के खाली समय:* 1️⃣ 09:30 AM · 2️⃣ 10:15 AM"]],
+    "ta-IN": [["out", "🎙️ 'நாளை காலை மருத்துவரை பார்க்க வேண்டும்'"], ["in", "🎙️ 0:14 Slots", "📅 *Dr. Anjali Rao:* 1️⃣ 09:30 AM · 2️⃣ 10:15 AM"]],
+    "kn-IN": [["out", "🎙️ 'ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಡಾಕ್ಟರ್ ಅನ್ನು ಭೇಟಿಯಾಗಬೇಕು'"], ["in", "🎙️ 0:14 Slots", "📅 *Dr. Anjali Rao:* 1️⃣ 09:30 AM · 2️⃣ 10:15 AM"]],
+    "en-IN": [["out", "🎙️ 'Need to see the doctor tomorrow morning'"], ["in", "🎙️ 0:12 Slots", "📅 *Dr. Anjali Rao · Tomorrow:* 1️⃣ 09:30 AM · 2️⃣ 10:15 AM"]],
+    nurse: `<span class="badge green">OPD Slot Booked</span><p style="margin-top:6px;font-weight:600;">Saved in appointments using configurable /settings clinic hours.</p>`,
+  },
+  red: {
+    "hi-IN": [["out", "🎙️ 'मसूड़ों से खून आ रहा है'"], ["in", "🎙️ 0:14 Red Alert + SMS", "🔴 *नर्स 2 घंटे में फ़ोन करेंगी।* आपातकाल में *108* कॉल करें।"]],
+    "ta-IN": [["out", "🎙️ 'ஈறுகளில் இரத்தம் வருகிறது'"], ["in", "🎙️ 0:14 Red Alert + SMS", "🔴 *செவிலியர் 2 மணி நேரத்தில் அழைப்பார்.* *108* அழையுங்கள்."]],
+    "kn-IN": [["out", "🎙️ 'ವಸಡುಗಳಿಂದ ರಕ್ತ ಬರುತ್ತಿದೆ'"], ["in", "🎙️ 0:14 Red Alert + SMS", "🔴 *ನರ್ಸ್ 2 ಗಂಟೆಗಳಲ್ಲಿ ಕರೆ ಮಾಡುತ್ತಾರೆ.* *108* ಗೆ ಕರೆ ಮಾಡಿ."]],
+    "en-IN": [["out", "🎙️ 'Gums bleeding since morning'"], ["in", "🎙️ 0:12 Red Alert + SMS", "🔴 *Nurse will call within 2 hours.* Call *108 now* if severe."]],
+    nurse: `<span class="badge red">RED · CALL NOW</span><p style="margin-top:6px;font-weight:600;">Immediate SMS dispatched to ward + on-call doctor phones.</p>`,
+  },
+  pmjay: {
+    "hi-IN": [["out", "दवाई के अलग पैसे मांग रहे हैं"], ["in", "🎙️ 0:16 PM-JAY 14555", "Ayushman Bharat में डिस्चार्ज के 15 दिन तक दवाई और जांच शामिल हैं। *14555* कॉल करें।"]],
+    "ta-IN": [["out", "மருந்துக்கு தனியாக பணம் கேட்கிறார்கள்"], ["in", "🎙️ 0:16 PM-JAY 14555", "டிஸ்சார்ஜ் ஆன 15 நாட்கள் மருந்து சேர்க்கப்பட்டுள்ளன. *14555* அழையுங்கள்."]],
+    "kn-IN": [["out", "ಔಷಧಿಗೆ ಹೆಚ್ಚುವರಿ ಹಣ ಕೇಳುತ್ತಿದ್ದಾರೆ"], ["in", "🎙️ 0:16 PM-JAY 14555", "ಡಿಸ್ಚಾರ್ಜ್ ನಂತರ 15 ದಿನಗಳ ಔಷಧಿ ಉಚಿತ. *14555* ಗೆ ಕರೆ ಮಾಡಿ."]],
+    "en-IN": [["out", "Hospital charging extra for post-op meds"], ["in", "🎙️ 0:15 PM-JAY 14555", "PM-JAY covers medicines &amp; follow-up for 15 days post-discharge. Call *14555*."]],
+    nurse: `<span class="badge yellow">Cited Benefit JSON</span><p style="margin-top:6px;font-weight:600;">Answered from reviewed benefits JSON — zero LLM hallucination.</p>`,
+  },
+};
+function renderWa() {
+  document.querySelectorAll("#waLangs .tab").forEach((b) => b.classList.toggle("on", b.dataset.wl === waLang));
+  document.querySelectorAll("#waActions .tab").forEach((b) => b.classList.toggle("on", b.dataset.wa === waAct));
+  document.getElementById("waLangLabel").textContent = `WhatsApp Voice Agent · ${WA_LANG_LABEL[waLang]}`;
+  document.getElementById("waChat").innerHTML = WA_DATA[waAct][waLang].map((m) =>
+    m[0] === "out" ? `<div class="bubble out">${m[1]}</div>` : `<div class="bubble in"><div class="voice-chip">▶ ${m[1]}</div>\n${m[2]}</div>`
+  ).join("");
+  document.getElementById("waNurseBox").innerHTML = WA_DATA[waAct].nurse;
+}
+document.querySelectorAll("#waLangs .tab").forEach((b) => (b.onclick = () => { waLang = b.dataset.wl; renderWa(); }));
+document.querySelectorAll("#waActions .tab").forEach((b) => (b.onclick = () => { waAct = b.dataset.wa; renderWa(); }));
+renderWa();
+
+// Slide 7 Reel Controls
+document.getElementById("reelRestart").onclick = () => {
+  if (!doctorReel) return;
+  doctorReel.currentTime = 0;
+  doctorReel.play().catch(() => {});
+};
+document.getElementById("reelSpeed").onclick = (e) => {
+  if (!doctorReel) return;
+  doctorReel.playbackRate = doctorReel.playbackRate === 1 ? 1.5 : 1;
+  e.target.textContent = `${doctorReel.playbackRate}× Speed`;
+};
+
+go(0);
+</script>
+</body>
+</html>
